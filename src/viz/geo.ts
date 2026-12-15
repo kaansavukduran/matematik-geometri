@@ -106,14 +106,12 @@ export function geo(v: Geo): string {
   for (const a of v.arcs ?? []) {
     const c = sp(a.c);
     const p0 = sp(a.from);
-    const p1 = sp(a.to);
     const r = Math.hypot(p0[0] - c[0], p0[1] - c[1]);
     const a0 = Math.atan2(get(a.from)[1] - get(a.c)[1], get(a.from)[0] - get(a.c)[0]);
     let a1 = Math.atan2(get(a.to)[1] - get(a.c)[1], get(a.to)[0] - get(a.c)[0]);
     while (a1 <= a0) a1 += 2 * Math.PI;
     const large = a1 - a0 > Math.PI ? 1 : 0;
     const end: P = [c[0] + r * Math.cos(a1), c[1] - r * Math.sin(a1)];
-    void p1;
     s += path(`M${r2(p0[0])} ${r2(p0[1])}A${r2(r)} ${r2(r)} 0 ${large} 0 ${r2(end[0])} ${r2(end[1])}`, { tone: a.tone ?? 'acc', w: 2.6 });
     if (a.label) {
       const am = (a0 + a1) / 2;
@@ -193,7 +191,6 @@ export function geo(v: Geo): string {
       const lr = R + 9 + Math.min(10, o.label.length * 2.2);
       front += text(B[0] + lr * Math.cos(am), B[1] + lr * Math.sin(am) + 4.5, o.label, { size: 12.5, tone, bold: true, halo: true });
     }
-    void a0;
   }
   // ---- right-angle marks
   for (const rg of v.rights ?? []) {

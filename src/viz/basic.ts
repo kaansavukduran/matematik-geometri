@@ -117,49 +117,48 @@ export function blocks(v: Blocks): string {
   const o = n % 10;
   const u = 5; // one unit cube
   let s = '';
-  let x = 8;
+  let x = 0;
   const top = 8;
   const hundred = (x0: number, tone: Tone) => {
     let g = rect(x0, top, 10 * u, 10 * u, { tone, fill: col(tone), op: 0.3, w: 1.2 });
     for (let i = 1; i < 10; i++) g += line(x0 + i * u, top, x0 + i * u, top + 10 * u, { tone, w: 0.5, op: 0.7 }) + line(x0, top + i * u, x0 + 10 * u, top + i * u, { tone, w: 0.5, op: 0.7 });
     return g;
   };
-  const parts: [number, string][] = [];
+  const parts: string[] = [];
   if (th) {
-    const x0 = x;
     // a thousand: ten hundreds drawn as a thick stack
     s += hundred(x + 6, 'vio') + hundred(x + 3, 'vio') + hundred(x, 'vio');
-    x += 10 * u + 16;
-    parts.push([(x0 + x - 10) / 2, `${th} binlik`]);
+    x += 10 * u + 18;
+    parts.push(`${th} binlik`);
   }
   if (h) {
-    const x0 = x;
     for (let i = 0; i < h; i++) {
       s += hundred(x, 'info');
       x += 10 * u + 5;
     }
-    x += 6;
-    parts.push([(x0 + x - 11) / 2, `${h} yüzlük`]);
+    x += 7;
+    parts.push(`${h} yüzlük`);
   }
   if (t) {
-    const x0 = x;
     for (let i = 0; i < t; i++) {
       s += rect(x, top, u, 10 * u, { tone: 'ok', fill: col('ok'), op: 0.35, w: 1.2 });
       for (let k = 1; k < 10; k++) s += line(x, top + k * u, x + u, top + k * u, { tone: 'ok', w: 0.5, op: 0.7 });
       x += u + 4;
     }
-    x += 7;
-    parts.push([(x0 + x - 11) / 2, `${t} onluk`]);
+    x += 8;
+    parts.push(`${t} onluk`);
   }
   if (o || n === 0) {
-    const x0 = x;
     for (let i = 0; i < o; i++) s += rect(x + (i % 2) * (u + 3), top + 9 * u - Math.floor(i / 2) * (u + 3), u, u, { tone: 'acc', fill: col('acc'), op: 0.5, w: 1.2 });
-    x += 2 * (u + 3) + 4;
-    parts.push([(x0 + x - 4) / 2, `${o} birlik`]);
+    x += 2 * (u + 3);
+    parts.push(`${o} birlik`);
   }
-  const W = Math.max(x + 6, 160);
-  for (const [cx, label] of parts) s += text(cx, top + 10 * u + 18, label, { size: parts.length > 3 ? 10 : 11.5, tone: 'dim' });
-  return svg(W, top + 10 * u + 26, s, `Onluk taban blokları: ${n}`);
+  // the drawing is centred; the caption is one line, so the parts never overlap
+  const used = Math.max(x, 1);
+  const W = Math.max(used + 16, 200);
+  const body = `<g transform="translate(${r2((W - used) / 2)} 0)">${s}</g>`;
+  const caption = text(W / 2, top + 10 * u + 19, parts.join(' + '), { size: 11.5, tone: 'dim' });
+  return svg(W, top + 10 * u + 28, body + caption, `Onluk taban blokları: ${n}`);
 }
 
 export function dots(v: Dots): string {
@@ -246,7 +245,7 @@ export function ruler(v: Ruler): string {
     s += line(pad + i * u, 36, pad + i * u, big ? 48 : 43, { tone: 'fg', w: big ? 1.3 : 0.8 });
     if (big) s += text(pad + i * u, 62, i, { size: 11 });
   }
-  if (v.unit) s += text(W - pad + 6, 62, v.unit, { size: 10, tone: 'dim', anchor: 'end' });
+  if (v.unit) s += text(W - pad + 8, 30, v.unit, { size: 10.5, tone: 'dim', anchor: 'end' });
   return svg(W, 76, s, `Cetvel: ${from} ile ${v.to} arası`);
 }
 
@@ -282,11 +281,9 @@ export function balance(v: Balance): string {
   const arm = 100;
   const rad = (tilt * Math.PI) / 180;
   const lx = cx - arm * Math.cos(rad);
-  const ly = by - arm * Math.sin(rad) * -1 * -1;
   const rx = cx + arm * Math.cos(rad);
   const ry = by + arm * Math.sin(rad);
   const lyy = by - arm * Math.sin(rad);
-  void ly;
   let s = '';
   // stand
   s += path(`M${cx - 26} 132L${cx} ${by}L${cx + 26} 132Z`, { tone: 'dim', fill: col('dim'), op: 0.25 });

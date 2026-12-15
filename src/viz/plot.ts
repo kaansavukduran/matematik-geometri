@@ -1,6 +1,6 @@
 // Coordinate plots, data charts and the unit circle.
 import type { Chart, Plot, Tone, UnitCircle } from '../content/types';
-import { arrowHead, circle, col, line, niceStep, num, path, r2, rect, svg, text } from './svg';
+import { arrowHead, circle, col, line, nextId, niceStep, num, path, r2, rect, svg, text } from './svg';
 
 const FN_TONES: Tone[] = ['acc', 'info', 'ok', 'vio'];
 
@@ -17,7 +17,8 @@ export function plot(v: Plot): string {
   const Y = (y: number) => pt + ((y1 - y) / (y1 - y0)) * (H - pt - pb);
   const tx = v.tick ?? niceStep(x1 - x0, 8);
   const ty = v.tick ?? niceStep(y1 - y0, 7);
-  let s = '';
+  const clip = nextId('pc');
+  let s = `<clipPath id="${clip}"><rect x="${r2(X(x0))}" y="${r2(Y(y1))}" width="${r2(X(x1) - X(x0))}" height="${r2(Y(y0) - Y(y1))}"/></clipPath>`;
   // grid
   for (let x = Math.ceil(x0 / tx) * tx; x <= x1 + 1e-9; x += tx) s += line(X(x), Y(y0), X(x), Y(y1), { tone: 'dim', w: 0.5, op: 0.4 });
   for (let y = Math.ceil(y0 / ty) * ty; y <= y1 + 1e-9; y += ty) s += line(X(x0), Y(y), X(x1), Y(y), { tone: 'dim', w: 0.5, op: 0.4 });
@@ -26,7 +27,7 @@ export function plot(v: Plot): string {
   const ay = Math.min(Math.max(0, x0), x1);
   s += line(X(x0), Y(ax), X(x1) + 8, Y(ax), { w: 1.3 }) + arrowHead(X(x1) + 8, Y(ax), 0, 'fg', 6);
   s += line(X(ay), Y(y0), X(ay), Y(y1) - 8, { w: 1.3 }) + arrowHead(X(ay), Y(y1) - 8, -Math.PI / 2, 'fg', 6);
-  s += text(X(x1) + 8, Y(ax) + 14, v.xLabel ?? 'x', { size: 11, tone: 'dim', anchor: 'end' });
+  s += text(X(x1) + 10, Y(ax) - 7, v.xLabel ?? 'x', { size: 11, tone: 'dim', anchor: 'end' });
   s += text(X(ay) + 8, Y(y1) - 2, v.yLabel ?? 'y', { size: 11, tone: 'dim', anchor: 'start' });
   for (let x = Math.ceil(x0 / tx) * tx; x <= x1 + 1e-9; x += tx) {
     if (Math.abs(x) < 1e-9 && ay === 0 && x0 < 0) continue;
@@ -43,11 +44,11 @@ export function plot(v: Plot): string {
     let d = `M${r2(X(from))} ${r2(Y(0))}`;
     for (let i = 0; i <= n; i++) {
       const x = from + ((to - from) * i) / n;
-      const y = Math.min(Math.max(f(x), y0), y1);
-      d += `L${r2(X(x))} ${r2(Y(y))}`;
+      const y = f(x);
+      d += `L${r2(X(x))} ${r2(Y(Number.isFinite(y) ? Math.min(Math.max(y, y0 - (y1 - y0)), y1 + (y1 - y0)) : 0))}`;
     }
     d += `L${r2(X(to))} ${r2(Y(0))}Z`;
-    s += path(d, { tone: v.area.tone ?? 'ok', fill: col(v.area.tone ?? 'ok'), op: 0.3, w: 0 });
+    s += `<g clip-path="url(#${clip})">${path(d, { tone: v.area.tone ?? 'ok', fill: col(v.area.tone ?? 'ok'), op: 0.3, w: 0 })}</g>`;
   }
   for (const x of v.vlines ?? []) s += line(X(x), Y(y0), X(x), Y(y1), { tone: 'dim', dash: true, w: 1.2 });
   for (const y of v.hlines ?? []) s += line(X(x0), Y(y), X(x1), Y(y), { tone: 'dim', dash: true, w: 1.2 });
@@ -65,18 +66,18 @@ export function plot(v: Plot): string {
     for (let k = 0; k <= n; k++) {
       const x = a + ((b - a) * k) / n;
       const y = fn.f(x);
-      const ok = Number.isFinite(y) && y >= y0 - span * 0.5 && y <= y1 + span * 0.5;
-      // a jump over the whole window is a break (tan, 1/x)
-      const jump = pen && Math.abs(y - prevY) > span * 1.5;
+      // the curve may leave the window: the clip rectangle cuts it at the edge
+      const ok = Number.isFinite(y) && y >= y0 - span * 4 && y <= y1 + span * 4;
+      // a jump from above the window to below it is a break (tan, 1/x)
+      const jump = pen && ((y > y1 && prevY < y0) || (y < y0 && prevY > y1));
       if (!ok || jump) pen = false;
       if (ok) {
-        const yc = Math.min(Math.max(y, y0 - span * 0.02), y1 + span * 0.02);
-        d += `${pen ? 'L' : 'M'}${r2(X(x))} ${r2(Y(yc))}`;
+        d += `${pen ? 'L' : 'M'}${r2(X(x))} ${r2(Y(y))}`;
         pen = true;
       }
       prevY = y;
     }
-    s += `<g clip-path="inset(0)">${path(d, { tone, w: 2.2, dash: fn.dash })}</g>`;
+    if (d) s += `<g clip-path="url(#${clip})">${path(d, { tone, w: 2.2, dash: fn.dash })}</g>`;
     if (fn.label) legend.push([fn.label, tone, !!fn.dash]);
   });
   for (const g of v.segs ?? []) {
@@ -120,10 +121,10 @@ export function chart(v: Chart): string {
     });
     return svg(W, Math.max(titleH + 168, titleH + 30 + data.length * 20), s, v.title ?? 'Daire grafiği');
   }
-  const H = 200 + titleH;
+  const H = 210 + titleH;
   const pl = 34;
   const pb = 30;
-  const top = titleH + 12;
+  const top = titleH + 22;
   const maxV = Math.max(...data.map((d) => d.value), 1);
   const st = niceStep(maxV, 5);
   const yMax = Math.ceil(maxV / st) * st;
@@ -156,7 +157,7 @@ export function chart(v: Chart): string {
       s += text(x, H - 12, p.label, { size: data.length > 6 ? 9.5 : 11 });
     });
   }
-  if (v.unit) s += text(pl - 4, top - 6, v.unit, { size: 10, tone: 'dim', anchor: 'start' });
+  if (v.unit) s += text(pl - 4, top - 10, v.unit, { size: 10, tone: 'dim', anchor: 'start' });
   return svg(W, H, s, v.title ?? (v.kind === 'bar' ? 'Sütun grafiği' : 'Çizgi grafiği'));
 }
 
