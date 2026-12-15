@@ -521,7 +521,7 @@ export const EVENTS: HistEvent[] = [
     year: 1525,
     when: '1525',
     who: 'Christoff Rudolff',
-    where: 'Viyana',
+    where: 'Viyana (kitap Strazburg\'da basıldı)',
     title: 'Kök işareti',
     text: '$\\sqrt{\\ }$ işareti ilk kez Rudolff\'un cebir kitabında basıldı. Latince *radix* ("kök") sözünün baş harfi olan r\'den türediği düşünülür.\n\nÜstündeki çizgi sonradan eklendi.',
     use: 'Alanı bilinen bir karenin kenarını bulmak karekök almaktır.',
