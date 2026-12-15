@@ -1,7 +1,7 @@
 {
   "name": "matematik-kadikoy",
-  "version": "0.1.0",
-  "description": "Matematik Kadıköy: sayı saymaktan türev ve integrale, adım adım matematik ve geometri",
+  "version": "0.2.0",
+  "description": "Matematik Kadıköy: saymaktan ispatlara, Riemann hipotezine; adım adım matematik ve geometri",
   "private": true,
   "type": "module",
   "scripts": {

@@ -238,6 +238,7 @@ button.crumb:hover { color: var(--fg); }
 .t-tyt { --board: #0f2a1d; --wp: radial-gradient(900px 520px at 75% 15%, #2f8f5b 0%, transparent 60%), radial-gradient(800px 600px at 10% 100%, #14563b 0%, transparent 65%), linear-gradient(150deg, #081f14, #12382a); }
 .t-ayt { --board: #1d1838; --wp: radial-gradient(900px 520px at 25% 10%, #5b4bb0 0%, transparent 60%), radial-gradient(800px 600px at 95% 95%, #8a3f7a 0%, transparent 60%), linear-gradient(160deg, #15112c, #2a2050); }
 .t-geometri { --board: #0c2733; --wp: radial-gradient(800px 480px at 50% 110%, #1793d1 0%, transparent 70%), linear-gradient(160deg, #0d1b26, #14303f); }
+.t-ileri { --board: #10161f; --wp: radial-gradient(900px 520px at 70% 15%, #3a4a6b 0%, transparent 60%), radial-gradient(800px 600px at 5% 100%, #4a2d5e 0%, transparent 65%), linear-gradient(150deg, #0a0d14, #1a1f2e); }
 .t-tarih { --board: #2b1f10; --wp: radial-gradient(900px 500px at 80% 10%, #b8782a 0%, transparent 60%), radial-gradient(800px 600px at 5% 100%, #6b3a1c 0%, transparent 65%), linear-gradient(140deg, #21160a, #3a2814); }
 
 /* ---------- the lesson map (Öğren, Pratik) ---------- */

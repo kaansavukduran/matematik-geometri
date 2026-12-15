@@ -77,7 +77,7 @@ export function openSettings(app: App) {
       h('h3', { class: 'set-h' }, 'Kaydım'),
       h('p', { class: 'p-note' }, 'Kayıt yalnız bu tarayıcıda durur. Başka cihaza taşımak için dosya olarak indir, orada yükle.'),
       h('div', { class: 'set-row' }, h('button', { class: 'btn', type: 'button', onclick: exportIt }, 'Dosyaya indir'), h('button', { class: 'btn', type: 'button', onclick: () => file.click() }, 'Dosyadan yükle'), h('button', { class: 'btn danger', type: 'button', onclick: () => void reset() }, 'Kaydı sil'), file),
-      h('p', { class: 'p-note about' }, 'Matematik Kadıköy · açık kaynak · formüller KaTeX ile çizilir.'),
+      h('p', { class: 'p-note about' }, `Matematik Kadıköy ${__VERSION__} · açık kaynak · formüller KaTeX ile çizilir.`),
     ),
   );
 }
