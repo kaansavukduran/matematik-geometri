@@ -1,7 +1,7 @@
 # Plan ve durum
 
 Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
-**Toplam: 110/410 ders hazır.**
+**Toplam: 184/410 ders hazır.**
 
 
 ## İlkokul (39/39 ders)
@@ -14,7 +14,7 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ✓ **Şekiller ve örüntüler**: Nokta, doğru, doğru parçası, ışın · Açı: dar, dik, geniş · Üçgen, kare, dikdörtgen, çember · Simetri · Örüntüler · Küp, prizma, silindir, küre
 - ✓ **Veri**: Çetele ve sıklık tablosu · Sütun grafiği
 
-## Ortaokul (43/65 ders)
+## Ortaokul (56/65 ders)
 
 - ✓ **Doğal sayılar ve işlemler**: Milyonlar ve milyarlar · İşlem önceliği ve parantez · Kare, küp ve üs
 - ✓ **Çarpanlar ve katlar**: Çarpan ve kat · Bölünebilme kuralları · Asal sayılar ve asal çarpanlar · EBOB: en büyük ortak bölen · EKOK: en küçük ortak kat
@@ -25,17 +25,17 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ✓ **Cebire giriş**: Harf sayının yerini tutar: değişken · Cebirsel ifadeler ve benzer terimler · Denklem: terazi fikri · Birinci dereceden denklem çözme · Denklem kurma · Eşitsizlikler
 - ✓ **Üslü ve kareköklü ifadeler**: Üs kuralları · Sıfırıncı kuvvet ve negatif üs · Bilimsel gösterim · Karekök · Kareköklü ifadelerle işlemler · Gerçek sayılar: rasyonel ve irrasyonel
 - ✓ **Özdeşlikler ve çarpanlara ayırma**: Dağılma özelliği · Tam kare özdeşlikleri · İki kare farkı · Çarpanlara ayırma
-- ○ **Koordinat sistemi ve doğrular**: Koordinat sistemi · Doğrusal ilişkiler ve grafik · Eğim · İki bilinmeyenli denklem sistemleri
+- ✓ **Koordinat sistemi ve doğrular**: Koordinat sistemi · Doğrusal ilişkiler ve grafik · Eğim · İki bilinmeyenli denklem sistemleri
 - ○ **Açılar ve çokgenler**: Açı ölçme ve açı çeşitleri · Paralel doğrularda açılar · Üçgenler ve iç açılar toplamı · Üçgen eşitsizliği · Dörtgenler · Çokgenler
-- ○ **Alan, çember ve Pisagor**: Üçgen ve dörtgenlerin alanı · Çember ve π · Dairenin alanı · Pisagor teoremi · Eşlik ve benzerlik · Öteleme, yansıma, dönme
+- ✓ **Alan, çember ve Pisagor**: Üçgen ve dörtgenlerin alanı · Çember ve π · Dairenin alanı · Pisagor teoremi · Eşlik ve benzerlik · Öteleme, yansıma, dönme
 - ○ **Geometrik cisimler**: Prizmalar: yüzey alanı ve hacim · Silindir · Piramit, koni ve küre
-- ○ **Veri ve olasılık**: Ortalama, ortanca, tepe değer · Çizgi ve daire grafiği · Olasılık
+- ✓ **Veri ve olasılık**: Ortalama, ortanca, tepe değer · Çizgi ve daire grafiği · Olasılık
 
-## Lise I: temel matematik (20/67 ders)
+## Lise I: temel matematik (31/67 ders)
 
 - ✓ **Mantık**: Önermeler ve doğruluk değeri · Ve, veya, değil · İse ve ancak ve ancak · Her ve bazı: niceleyiciler
 - ✓ **Kümeler**: Küme, eleman, gösterim · Alt küme ve alt küme sayısı · Birleşim, kesişim, fark, tümleyen · Küme problemleri · Sıralı ikili ve kartezyen çarpım
-- ○ **Sayılar**: Sayı kümeleri · Tek, çift ve ardışık sayılar · Sayı basamakları ve çözümleme · Sayı tabanları: ikilik, beşlik, onaltılık · Bölme ve kalan · Bölünebilme kuralları · Asal çarpanlar ve bölen sayısı · EBOB ve EKOK problemleri · Faktöriyel · Rasyonel sayılar ve sıralama · Ondalık ve devirli ondalık sayılar
+- ✓ **Sayılar**: Sayı kümeleri · Tek, çift ve ardışık sayılar · Sayı basamakları ve çözümleme · Sayı tabanları: ikilik, beşlik, onaltılık · Bölme ve kalan · Bölünebilme kuralları · Asal çarpanlar ve bölen sayısı · EBOB ve EKOK problemleri · Faktöriyel · Rasyonel sayılar ve sıralama · Ondalık ve devirli ondalık sayılar
 - ○ **Eşitsizlik ve mutlak değer**: Aralıklar ve basit eşitsizlikler · Eşitsizliklerin özellikleri · Mutlak değer · Mutlak değerli denklem ve eşitsizlikler
 - ○ **Üslü ve köklü sayılar**: Üslü sayılar · Üslü denklemler · Köklü sayılar · Paydayı rasyonel yapma: eşlenik
 - ○ **Çarpanlara ayırma ve denklemler**: Özdeşlikler · Çarpanlara ayırma yöntemleri · Rasyonel ifadeleri sadeleştirme · Oran ve orantı · Birinci dereceden denklemler · Denklem sistemleri
@@ -70,24 +70,24 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ○ **Analitik geometri**: Noktanın analitiği · Doğrunun denklemi · İki doğrunun durumu ve uzaklık · Dönüşümler: öteleme, yansıma, dönme · Çemberin denklemi
 - ○ **Katı cisimler**: Prizmalar · Piramit · Silindir ve koni · Küre
 
-## İleri matematik (8/66 ders)
+## İleri matematik (52/66 ders)
 
-- ○ **Matematikçi gibi düşünmek: ispat**: İspat nedir? Tanım, aksiyom, teorem · Doğrudan ispat · Olmayana ergi: √2 rasyonel değildir · Tümevarım · Güvercin yuvası ilkesi · Karşı örnek ve yanlış ispatlar
-- ○ **Kümeler ve sonsuzluk**: Birebir ve örten eşlemeler · Hilbert oteli: sayılabilir sonsuzluk · Kesirler de sayılabilir · Cantor'un köşegen yöntemi · Sonsuzluğun basamakları · Russell paradoksu ve aksiyomlar
-- ○ **Sayılar kuramı**: Öklid algoritması · Bezout eşitliği ve Diofant denklemleri · Asallar sonsuzdur · Modüler aritmetik · Fermat'nın küçük teoremi · Euler'in phi fonksiyonu · RSA: asallarla şifreleme
-- ○ **Algoritmalar**: Algoritma nedir? · İkili arama · Sıralama algoritmaları · Ne kadar hızlı? Büyük O gösterimi · Özyineleme: Hanoi kuleleri · En kısa yol: Dijkstra
-- ○ **Çizge kuramı**: Çizge: nokta ve çizgi · Königsberg köprüleri ve Euler yolu · Ağaçlar · Euler formülü: K − A + Y = 2 · Harita boyama ve dört renk
-- ○ **Lineer cebir**: Vektörler · Matrisler · Matris çarpımı ve dönüşümler · Determinant: alanın çarpanı · Gauss eleme yöntemi · Özvektör ve özdeğer
+- ✓ **Matematikçi gibi düşünmek: ispat**: İspat nedir? Tanım, aksiyom, teorem · Doğrudan ispat · Olmayana ergi: √2 rasyonel değildir · Tümevarım · Güvercin yuvası ilkesi · Karşı örnek ve yanlış ispatlar
+- ✓ **Kümeler ve sonsuzluk**: Birebir ve örten eşlemeler · Hilbert oteli: sayılabilir sonsuzluk · Kesirler de sayılabilir · Cantor'un köşegen yöntemi · Sonsuzluğun basamakları · Russell paradoksu ve aksiyomlar
+- ✓ **Sayılar kuramı**: Öklid algoritması · Bezout eşitliği ve Diofant denklemleri · Asallar sonsuzdur · Modüler aritmetik · Fermat'nın küçük teoremi · Euler'in phi fonksiyonu · RSA: asallarla şifreleme
+- ✓ **Algoritmalar**: Algoritma nedir? · İkili arama · Sıralama algoritmaları · Ne kadar hızlı? Büyük O gösterimi · Özyineleme: Hanoi kuleleri · En kısa yol: Dijkstra
+- ✓ **Çizge kuramı**: Çizge: nokta ve çizgi · Königsberg köprüleri ve Euler yolu · Ağaçlar · Euler formülü: K − A + Y = 2 · Harita boyama ve dört renk
+- ✓ **Lineer cebir**: Vektörler · Matrisler · Matris çarpımı ve dönüşümler · Determinant: alanın çarpanı · Gauss eleme yöntemi · Özvektör ve özdeğer
 - ○ **Soyut cebir**: Grup nedir? · Simetri grupları · Alt grup ve Lagrange teoremi · Halka ve cisim · Galois: beşinci dereceden denklem
 - ○ **Gerçel analiz**: Gerçel sayılar ve tamlık · Limitin kesin tanımı · Sonsuz toplamlar · Taylor serisi · e ve π: aşkın sayılar
 - ○ **Karmaşık sayılar ve zeta**: Kutupsal biçim ve Euler formülü · Birimin kökleri · Cebirin temel teoremi · Zeta fonksiyonu ve Basel problemi
 - ✓ **Olasılık ve istatistik**: Beklenen değer · Büyük sayılar yasası · Normal dağılım · Monte Carlo: rastgelelikle hesap
 - ✓ **Topoloji ve yeni geometriler**: Topoloji: fincan ile simit · Möbius şeridi · Öklid dışı geometriler · Fraktallar ve kesirli boyut
-- ○ **Çözülen ve çözülemeyen problemler**: Fermat'nın son teoremi · Poincaré sanısı · Goldbach ve ikiz asallar · Collatz sanısı · Asal sayılar teoremi · Riemann hipotezi · P ve NP · Gödel: ispatlanamayan doğrular
+- ✓ **Çözülen ve çözülemeyen problemler**: Fermat'nın son teoremi · Poincaré sanısı · Goldbach ve ikiz asallar · Collatz sanısı · Asal sayılar teoremi · Riemann hipotezi · P ve NP · Gödel: ispatlanamayan doğrular
 
-## Üniversite matematiği (0/78 ders)
+## Üniversite matematiği (6/78 ders)
 
-- ○ **Çok değişkenli analiz**: İki değişkenli fonksiyonlar ve yüzeyler · Kısmi türev · Gradyan ve yönlü türev · Ekstremum ve Lagrange çarpanları · Katlı integral · Diverjans, rotasyonel ve Green teoremi
+- ✓ **Çok değişkenli analiz**: İki değişkenli fonksiyonlar ve yüzeyler · Kısmi türev · Gradyan ve yönlü türev · Ekstremum ve Lagrange çarpanları · Katlı integral · Diverjans, rotasyonel ve Green teoremi
 - ○ **Diferansiyel denklemler**: Diferansiyel denklem nedir? · Değişkenlerine ayrılabilen denklemler · Birinci mertebe lineer denklemler · İkinci mertebe ve titreşim · Sistemler ve faz düzlemi · Laplace dönüşümü
 - ○ **Vektör uzayları**: Vektör uzayı ve alt uzay · Doğrusal bağımsızlık, taban, boyut · Lineer dönüşüm, çekirdek, görüntü · İç çarpım ve Gram–Schmidt · Köşegenleştirme · Tekil değer ayrışımı
 - ○ **Cebir: gruptan cisme**: Homomorfizma ve izomorfizma · Normal alt grup ve bölüm grubu · Halka ve ideal · Polinom halkaları ve indirgenemezlik · Cisim genişlemeleri · Sonlu cisimler
