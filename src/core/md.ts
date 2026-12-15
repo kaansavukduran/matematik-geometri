@@ -1,0 +1,82 @@
+// Text with light markup → HTML. Math goes through KaTeX. Every other character is escaped.
+import katex from 'katex';
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** problems of the last render calls (the content check reads this) */
+export const mathErrors: string[] = [];
+
+/** In Turkish the decimal sign is a comma: `3,5` must not get the space that LaTeX puts after a comma.
+ *  A comma between two digits with no space becomes `{,}`. Write a point as `(2, 3)` with a space. */
+const decimalComma = (texSrc: string) => texSrc.replace(/(\d),(?=\d)/g, '$1{,}');
+
+export function math(texSrc: string, display = false): string {
+  try {
+    return katex.renderToString(decimalComma(texSrc), { displayMode: display, throwOnError: true, strict: 'ignore', output: 'html' });
+  } catch (e) {
+    mathErrors.push(`${texSrc} → ${(e as Error).message}`);
+    return `<code class="tex-err">${esc(texSrc)}</code>`;
+  }
+}
+
+function inline(s: string): string {
+  // math first, so that * and _ inside a formula stay as they are
+  const parts = s.split(/(\$[^$]+\$)/g);
+  return parts
+    .map((p) => {
+      if (p.length > 2 && p.startsWith('$') && p.endsWith('$')) return math(p.slice(1, -1));
+      return esc(p)
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>');
+    })
+    .join('');
+}
+
+/** block level: paragraphs, lists, centred formulas */
+export function md(src: string): string {
+  const out: string[] = [];
+  const blocks = src.trim().split(/\n\s*\n/);
+  for (const block of blocks) {
+    const lines = block.split('\n').map((l) => l.trim());
+    let para: string[] = [];
+    let list: string[] = [];
+    const flushPara = () => {
+      if (para.length) out.push(`<p>${para.join('<br>')}</p>`);
+      para = [];
+    };
+    const flushList = () => {
+      if (list.length) out.push(`<ul>${list.map((l) => `<li>${l}</li>`).join('')}</ul>`);
+      list = [];
+    };
+    for (const line of lines) {
+      if (!line) continue;
+      const disp = /^\$\$(.+)\$\$$/.exec(line);
+      if (disp) {
+        flushPara();
+        flushList();
+        out.push(`<div class="tex-block">${math(disp[1], true)}</div>`);
+      } else if (line.startsWith('- ')) {
+        flushPara();
+        list.push(inline(line.slice(2)));
+      } else {
+        flushList();
+        para.push(inline(line));
+      }
+    }
+    flushPara();
+    flushList();
+  }
+  return out.join('');
+}
+
+/** one line without a paragraph around it (options, labels) */
+export const mdInline = (src: string): string => inline(src.trim());
+
+/** the text without markup: for length checks and aria labels */
+export function plain(src: string): string {
+  return src
+    .replace(/\$\$?([^$]+)\$\$?/g, (_m, t: string) => t.replace(/\\(?:d?frac|tfrac)\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}^_]/g, ''))
+    .replace(/\*\*?/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}

@@ -1,0 +1,29 @@
+{
+  "name": "matematik-kadikoy",
+  "version": "0.1.0",
+  "description": "Matematik Kadıköy: sayı saymaktan türev ve integrale, adım adım matematik ve geometri",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "check": "vitest run tests/content.test.ts",
+    "e2e": "node tests/e2e/flow.cjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/ubuntu-mono": "^5.3.1",
+    "katex": "^0.19.1"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.8",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

@@ -1,0 +1,465 @@
+// The curriculum map: the single list of stages, modules and lessons, in learning order.
+// The lesson texts are in src/content/<stage>/<file>.ts; a module file exports the lessons with the ids below.
+import type { StageId } from './types';
+
+export interface LessonPlan {
+  id: string;
+  title: string;
+}
+export interface ModulePlan {
+  /** file name in the stage folder, without '.ts' */
+  file: string;
+  title: string;
+  lessons: LessonPlan[];
+}
+export interface StagePlan {
+  id: StageId;
+  title: string;
+  /** short name for narrow places */
+  short: string;
+  blurb: string;
+  /** options in a test question of this stage */
+  options: 4 | 5;
+  modules: ModulePlan[];
+}
+
+const m = (file: string, title: string, lessons: [string, string][]): ModulePlan => ({ file, title, lessons: lessons.map(([id, t]) => ({ id, title: t })) });
+
+export const PLAN: StagePlan[] = [
+  {
+    id: 'ilkokul',
+    title: 'İlkokul',
+    short: 'İlkokul',
+    blurb: 'Saymak, dört işlem, kesirler, ölçme ve şekiller. Hiçbir ön bilgi gerekmez.',
+    options: 4,
+    modules: [
+      m('01-sayilar', 'Sayılar ve sayma', [
+        ['ilk-sayma', 'Saymak ve rakamlar'],
+        ['ilk-basamak', 'Onluk ve birlik: basamak değeri'],
+        ['ilk-yuzler', 'Yüzlükler ve binlikler'],
+        ['ilk-karsilastir', 'Sayıları karşılaştırma ve sıralama'],
+        ['ilk-sayi-dogrusu', 'Sayı doğrusu ve ritmik sayma'],
+        ['ilk-yuvarlama', 'Yuvarlama ve tahmin'],
+      ]),
+      m('02-toplama-cikarma', 'Toplama ve çıkarma', [
+        ['ilk-toplama', 'Toplama nedir?'],
+        ['ilk-eldeli', 'Eldeli toplama'],
+        ['ilk-cikarma', 'Çıkarma nedir?'],
+        ['ilk-onluk-bozma', 'Onluk bozarak çıkarma'],
+        ['ilk-top-cik-iliski', 'Toplama ile çıkarma arasındaki bağ'],
+        ['ilk-top-cik-problem', 'Toplama ve çıkarma problemleri'],
+      ]),
+      m('03-carpma-bolme', 'Çarpma ve bölme', [
+        ['ilk-carpma', 'Çarpma: tekrarlı toplama'],
+        ['ilk-carpim-tablosu', 'Çarpım tablosu'],
+        ['ilk-carpma-ozellik', 'Çarpmanın özellikleri'],
+        ['ilk-cok-basamak-carpma', 'Çok basamaklı çarpma'],
+        ['ilk-bolme', 'Bölme: eşit paylaştırma'],
+        ['ilk-kalan', 'Kalanlı bölme'],
+        ['ilk-uzun-bolme', 'Bölme işlemi adım adım'],
+        ['ilk-dort-islem-problem', 'Dört işlem problemleri'],
+      ]),
+      m('04-kesirler', 'Kesirlerle tanışma', [
+        ['ilk-yarim-ceyrek', 'Bütün, yarım, çeyrek'],
+        ['ilk-pay-payda', 'Pay ve payda'],
+        ['ilk-kesir-karsilastir', 'Kesirleri karşılaştırma'],
+        ['ilk-kesir-kadar', 'Bir çokluğun kesir kadarı'],
+        ['ilk-kesir-toplama', 'Paydası eşit kesirlerde toplama ve çıkarma'],
+      ]),
+      m('05-olcme', 'Ölçme', [
+        ['ilk-uzunluk', 'Uzunluk ölçme'],
+        ['ilk-zaman', 'Saat ve zaman'],
+        ['ilk-para', 'Para'],
+        ['ilk-tartma-sivi', 'Tartma ve sıvı ölçme'],
+        ['ilk-cevre', 'Çevre'],
+        ['ilk-alan', 'Alan: birim kareler'],
+      ]),
+      m('06-sekiller', 'Şekiller ve örüntüler', [
+        ['ilk-nokta-dogru', 'Nokta, doğru, doğru parçası, ışın'],
+        ['ilk-aci', 'Açı: dar, dik, geniş'],
+        ['ilk-sekiller', 'Üçgen, kare, dikdörtgen, çember'],
+        ['ilk-simetri', 'Simetri'],
+        ['ilk-oruntu', 'Örüntüler'],
+        ['ilk-cisimler', 'Küp, prizma, silindir, küre'],
+      ]),
+      m('07-veri', 'Veri', [
+        ['ilk-cetele', 'Çetele ve sıklık tablosu'],
+        ['ilk-sutun-grafik', 'Sütun grafiği'],
+      ]),
+    ],
+  },
+  {
+    id: 'ortaokul',
+    title: 'Ortaokul',
+    short: 'Ortaokul',
+    blurb: 'Kesirler, tam sayılar, oran, cebir, üslü ve köklü sayılar, geometri, veri ve olasılık.',
+    options: 4,
+    modules: [
+      m('01-dogal-sayilar', 'Doğal sayılar ve işlemler', [
+        ['ort-buyuk-sayilar', 'Milyonlar ve milyarlar'],
+        ['ort-islem-onceligi', 'İşlem önceliği ve parantez'],
+        ['ort-us-giris', 'Kare, küp ve üs'],
+      ]),
+      m('02-carpanlar-katlar', 'Çarpanlar ve katlar', [
+        ['ort-carpan-kat', 'Çarpan ve kat'],
+        ['ort-bolunebilme', 'Bölünebilme kuralları'],
+        ['ort-asal', 'Asal sayılar ve asal çarpanlar'],
+        ['ort-ebob', 'EBOB: en büyük ortak bölen'],
+        ['ort-ekok', 'EKOK: en küçük ortak kat'],
+      ]),
+      m('03-kesirler', 'Kesirler', [
+        ['ort-denk-kesir', 'Denk kesirler ve sadeleştirme'],
+        ['ort-kesir-turleri', 'Basit, bileşik ve tam sayılı kesir'],
+        ['ort-kesir-toplama', 'Kesirlerde toplama ve çıkarma'],
+        ['ort-kesir-carpma', 'Kesirlerde çarpma'],
+        ['ort-kesir-bolme', 'Kesirlerde bölme'],
+      ]),
+      m('04-ondalik-yuzde', 'Ondalık gösterim ve yüzde', [
+        ['ort-ondalik', 'Ondalık gösterim'],
+        ['ort-ondalik-islem', 'Ondalık sayılarla işlemler'],
+        ['ort-yuzde', 'Yüzde'],
+        ['ort-yuzde-hesap', 'Yüzde hesapları: artış, azalış, indirim'],
+      ]),
+      m('05-tam-rasyonel', 'Tam sayılar ve rasyonel sayılar', [
+        ['ort-negatif', 'Negatif sayılar'],
+        ['ort-tam-toplama', 'Tam sayılarda toplama ve çıkarma'],
+        ['ort-tam-carpma', 'Tam sayılarda çarpma ve bölme'],
+        ['ort-mutlak-deger', 'Mutlak değer'],
+        ['ort-rasyonel', 'Rasyonel sayılar'],
+        ['ort-rasyonel-islem', 'Rasyonel sayılarla işlemler'],
+      ]),
+      m('06-oran-oranti', 'Oran ve orantı', [
+        ['ort-oran', 'Oran'],
+        ['ort-dogru-oranti', 'Doğru orantı'],
+        ['ort-ters-oranti', 'Ters orantı'],
+        ['ort-olcek', 'Ölçek ve haritalar'],
+      ]),
+      m('07-cebir', 'Cebire giriş', [
+        ['ort-degisken', 'Harf sayının yerini tutar: değişken'],
+        ['ort-cebirsel-ifade', 'Cebirsel ifadeler ve benzer terimler'],
+        ['ort-denklem-terazi', 'Denklem: terazi fikri'],
+        ['ort-denklem-cozme', 'Birinci dereceden denklem çözme'],
+        ['ort-denklem-problem', 'Denklem kurma'],
+        ['ort-esitsizlik', 'Eşitsizlikler'],
+      ]),
+      m('08-uslu-koklu', 'Üslü ve kareköklü ifadeler', [
+        ['ort-us-kurallari', 'Üs kuralları'],
+        ['ort-negatif-us', 'Sıfırıncı kuvvet ve negatif üs'],
+        ['ort-bilimsel', 'Bilimsel gösterim'],
+        ['ort-karekok', 'Karekök'],
+        ['ort-karekok-islem', 'Kareköklü ifadelerle işlemler'],
+        ['ort-irrasyonel', 'Gerçek sayılar: rasyonel ve irrasyonel'],
+      ]),
+      m('09-ozdeslik', 'Özdeşlikler ve çarpanlara ayırma', [
+        ['ort-dagilma', 'Dağılma özelliği'],
+        ['ort-tam-kare', 'Tam kare özdeşlikleri'],
+        ['ort-iki-kare-farki', 'İki kare farkı'],
+        ['ort-carpanlara-ayirma', 'Çarpanlara ayırma'],
+      ]),
+      m('10-dogrusal', 'Koordinat sistemi ve doğrular', [
+        ['ort-koordinat', 'Koordinat sistemi'],
+        ['ort-dogrusal-iliski', 'Doğrusal ilişkiler ve grafik'],
+        ['ort-egim', 'Eğim'],
+        ['ort-denklem-sistemi', 'İki bilinmeyenli denklem sistemleri'],
+      ]),
+      m('11-acilar-cokgenler', 'Açılar ve çokgenler', [
+        ['ort-acilar', 'Açı ölçme ve açı çeşitleri'],
+        ['ort-paralel-acilar', 'Paralel doğrularda açılar'],
+        ['ort-ucgen', 'Üçgenler ve iç açılar toplamı'],
+        ['ort-ucgen-esitsizligi', 'Üçgen eşitsizliği'],
+        ['ort-dortgenler', 'Dörtgenler'],
+        ['ort-cokgenler', 'Çokgenler'],
+      ]),
+      m('12-alan-cember-pisagor', 'Alan, çember ve Pisagor', [
+        ['ort-alan', 'Üçgen ve dörtgenlerin alanı'],
+        ['ort-cember', 'Çember ve π'],
+        ['ort-daire-alan', 'Dairenin alanı'],
+        ['ort-pisagor', 'Pisagor teoremi'],
+        ['ort-eslik-benzerlik', 'Eşlik ve benzerlik'],
+        ['ort-donusum', 'Öteleme, yansıma, dönme'],
+      ]),
+      m('13-cisimler', 'Geometrik cisimler', [
+        ['ort-prizma', 'Prizmalar: yüzey alanı ve hacim'],
+        ['ort-silindir', 'Silindir'],
+        ['ort-piramit-koni-kure', 'Piramit, koni ve küre'],
+      ]),
+      m('14-veri-olasilik', 'Veri ve olasılık', [
+        ['ort-ortalama', 'Ortalama, ortanca, tepe değer'],
+        ['ort-grafikler', 'Çizgi ve daire grafiği'],
+        ['ort-olasilik', 'Olasılık'],
+      ]),
+    ],
+  },
+  {
+    id: 'tyt',
+    title: 'Lise · TYT Matematik',
+    short: 'TYT',
+    blurb: 'Mantık, kümeler, sayılar, problemler, fonksiyonlar, polinomlar, sayma ve olasılık.',
+    options: 5,
+    modules: [
+      m('01-mantik', 'Mantık', [
+        ['tyt-onerme', 'Önermeler ve doğruluk değeri'],
+        ['tyt-baglaclar', 'Ve, veya, değil'],
+        ['tyt-ise', 'İse ve ancak ve ancak'],
+        ['tyt-niceleyici', 'Her ve bazı: niceleyiciler'],
+      ]),
+      m('02-kumeler', 'Kümeler', [
+        ['tyt-kume', 'Küme, eleman, gösterim'],
+        ['tyt-alt-kume', 'Alt küme ve alt küme sayısı'],
+        ['tyt-kume-islem', 'Birleşim, kesişim, fark, tümleyen'],
+        ['tyt-kume-problem', 'Küme problemleri'],
+        ['tyt-kartezyen', 'Sıralı ikili ve kartezyen çarpım'],
+      ]),
+      m('03-sayilar', 'Sayılar', [
+        ['tyt-sayi-kumeleri', 'Sayı kümeleri'],
+        ['tyt-tek-cift', 'Tek, çift ve ardışık sayılar'],
+        ['tyt-basamak', 'Sayı basamakları ve çözümleme'],
+        ['tyt-bolme', 'Bölme ve kalan'],
+        ['tyt-bolunebilme', 'Bölünebilme kuralları'],
+        ['tyt-asal-carpan', 'Asal çarpanlar ve bölen sayısı'],
+        ['tyt-ebob-ekok', 'EBOB ve EKOK problemleri'],
+        ['tyt-faktoriyel', 'Faktöriyel'],
+        ['tyt-rasyonel', 'Rasyonel sayılar ve sıralama'],
+        ['tyt-devirli', 'Ondalık ve devirli ondalık sayılar'],
+      ]),
+      m('04-esitsizlik-mutlak', 'Eşitsizlik ve mutlak değer', [
+        ['tyt-aralik', 'Aralıklar ve basit eşitsizlikler'],
+        ['tyt-esitsizlik-ozellik', 'Eşitsizliklerin özellikleri'],
+        ['tyt-mutlak-deger', 'Mutlak değer'],
+        ['tyt-mutlak-denklem', 'Mutlak değerli denklem ve eşitsizlikler'],
+      ]),
+      m('05-uslu-koklu', 'Üslü ve köklü sayılar', [
+        ['tyt-uslu', 'Üslü sayılar'],
+        ['tyt-uslu-denklem', 'Üslü denklemler'],
+        ['tyt-koklu', 'Köklü sayılar'],
+        ['tyt-eslenik', 'Paydayı rasyonel yapma: eşlenik'],
+      ]),
+      m('06-cebir', 'Çarpanlara ayırma ve denklemler', [
+        ['tyt-ozdeslikler', 'Özdeşlikler'],
+        ['tyt-carpan-ayirma', 'Çarpanlara ayırma yöntemleri'],
+        ['tyt-rasyonel-ifade', 'Rasyonel ifadeleri sadeleştirme'],
+        ['tyt-oran-oranti', 'Oran ve orantı'],
+        ['tyt-denklem', 'Birinci dereceden denklemler'],
+        ['tyt-denklem-sistemi', 'Denklem sistemleri'],
+      ]),
+      m('07-problemler', 'Problemler', [
+        ['tyt-sayi-problem', 'Sayı ve kesir problemleri'],
+        ['tyt-yas-problem', 'Yaş problemleri'],
+        ['tyt-isci-problem', 'İşçi ve havuz problemleri'],
+        ['tyt-hareket-problem', 'Hareket problemleri'],
+        ['tyt-yuzde-problem', 'Yüzde problemleri'],
+        ['tyt-kar-zarar', 'Kâr ve zarar problemleri'],
+        ['tyt-karisim', 'Karışım problemleri'],
+        ['tyt-grafik-problem', 'Grafik ve tablo problemleri'],
+        ['tyt-mantik-problem', 'Sayısal mantık problemleri'],
+      ]),
+      m('08-fonksiyon', 'Fonksiyonlar', [
+        ['tyt-fonksiyon', 'Fonksiyon nedir?'],
+        ['tyt-fonk-gosterim', 'Tanım, değer ve görüntü kümesi'],
+        ['tyt-fonk-grafik', 'Fonksiyon grafiği okuma'],
+        ['tyt-fonk-turleri', 'Birebir, örten, sabit, birim, doğrusal'],
+        ['tyt-bileske', 'Bileşke fonksiyon'],
+        ['tyt-ters-fonk', 'Ters fonksiyon'],
+      ]),
+      m('09-polinom', 'Polinomlar', [
+        ['tyt-polinom', 'Polinom kavramı'],
+        ['tyt-polinom-islem', 'Polinomlarda işlemler'],
+        ['tyt-polinom-bolme', 'Polinom bölmesi ve kalan teoremi'],
+        ['tyt-polinom-carpan', 'Polinomları çarpanlara ayırma'],
+      ]),
+      m('10-ikinci-derece', 'İkinci dereceden denklemler', [
+        ['tyt-ikinci-derece', 'İkinci dereceden denklem'],
+        ['tyt-diskriminant', 'Diskriminant ve kök formülü'],
+        ['tyt-kok-katsayi', 'Kökler ile katsayılar arasındaki bağ'],
+        ['tyt-karmasik', 'Karmaşık sayılar: i ile tanışma'],
+      ]),
+      m('11-sayma-olasilik', 'Sayma ve olasılık', [
+        ['tyt-sayma', 'Toplama ve çarpma yoluyla sayma'],
+        ['tyt-permutasyon', 'Permütasyon'],
+        ['tyt-tekrarli-perm', 'Tekrarlı permütasyon'],
+        ['tyt-kombinasyon', 'Kombinasyon'],
+        ['tyt-binom', 'Pascal üçgeni ve binom açılımı'],
+        ['tyt-olasilik', 'Olasılık'],
+        ['tyt-kosullu', 'Koşullu olasılık ve bağımsız olaylar'],
+      ]),
+      m('12-veri', 'Veri ve istatistik', [
+        ['tyt-merkezi-egilim', 'Ortalama, ortanca, mod'],
+        ['tyt-yayilim', 'Açıklık, çeyrekler, standart sapma'],
+        ['tyt-veri-grafik', 'Histogram ve kutu grafiği'],
+      ]),
+    ],
+  },
+  {
+    id: 'ayt',
+    title: 'AYT Matematik',
+    short: 'AYT',
+    blurb: 'Parabol, trigonometri, logaritma, diziler, limit, türev ve integral.',
+    options: 5,
+    modules: [
+      m('01-fonksiyon-ileri', 'Fonksiyonlarda uygulamalar', [
+        ['ayt-fonk-donusum', 'Grafik dönüşümleri: öteleme ve simetri'],
+        ['ayt-tek-cift', 'Tek ve çift fonksiyon'],
+        ['ayt-parcali', 'Parçalı ve mutlak değer fonksiyonu'],
+        ['ayt-artan-azalan', 'Artan, azalan ve ortalama değişim hızı'],
+      ]),
+      m('02-parabol', 'Parabol ve eşitsizlikler', [
+        ['ayt-parabol', 'Parabol'],
+        ['ayt-tepe', 'Tepe noktası ve simetri ekseni'],
+        ['ayt-parabol-dogru', 'Parabol ile doğru'],
+        ['ayt-isaret', 'İşaret tablosu'],
+        ['ayt-ikinci-esitsizlik', 'İkinci dereceden eşitsizlikler'],
+        ['ayt-esitsizlik-sistemi', 'Eşitsizlik sistemleri'],
+      ]),
+      m('03-trigonometri-1', 'Trigonometri: temeller', [
+        ['ayt-aci-olcu', 'Derece ve radyan'],
+        ['ayt-dik-ucgen-trig', 'Dik üçgende sinüs, kosinüs, tanjant'],
+        ['ayt-birim-cember', 'Birim çember'],
+        ['ayt-trig-ozdeslik', 'Temel trigonometrik özdeşlikler'],
+        ['ayt-indirgeme', 'Bölgeler ve indirgeme'],
+        ['ayt-trig-grafik', 'Trigonometrik grafikler ve periyot'],
+      ]),
+      m('04-trigonometri-2', 'Trigonometri: formüller ve denklemler', [
+        ['ayt-toplam-fark', 'Toplam ve fark formülleri'],
+        ['ayt-iki-kat', 'İki kat açı formülleri'],
+        ['ayt-sinus-kosinus', 'Sinüs ve kosinüs teoremi'],
+        ['ayt-ters-trig', 'Ters trigonometrik fonksiyonlar'],
+        ['ayt-trig-denklem', 'Trigonometrik denklemler'],
+      ]),
+      m('05-logaritma', 'Üstel fonksiyon ve logaritma', [
+        ['ayt-ustel', 'Üstel fonksiyon'],
+        ['ayt-logaritma', 'Logaritma nedir?'],
+        ['ayt-log-kurallar', 'Logaritma kuralları'],
+        ['ayt-taban-degistirme', 'Taban değiştirme'],
+        ['ayt-e-ln', 'e sayısı ve doğal logaritma'],
+        ['ayt-log-denklem', 'Üstel ve logaritmik denklemler'],
+        ['ayt-log-uygulama', 'Logaritma nerede? Deprem, ses, pH'],
+      ]),
+      m('06-diziler', 'Diziler', [
+        ['ayt-dizi', 'Dizi ve genel terim'],
+        ['ayt-aritmetik', 'Aritmetik dizi'],
+        ['ayt-geometrik', 'Geometrik dizi'],
+        ['ayt-toplam-sembolu', 'Toplam sembolü ve dizi toplamları'],
+      ]),
+      m('07-limit', 'Limit ve süreklilik', [
+        ['ayt-limit-fikri', 'Limit fikri: yaklaşmak'],
+        ['ayt-sag-sol', 'Sağdan ve soldan limit'],
+        ['ayt-limit-kurallar', 'Limit kuralları'],
+        ['ayt-belirsizlik', '0/0 belirsizliği'],
+        ['ayt-sonsuz-limit', 'Sonsuzda limit'],
+        ['ayt-sureklilik', 'Süreklilik'],
+      ]),
+      m('08-turev-1', 'Türev: tanım ve kurallar', [
+        ['ayt-degisim-orani', 'Anlık değişim oranı'],
+        ['ayt-turev-tanim', 'Türevin tanımı ve teğetin eğimi'],
+        ['ayt-turev-kurallar', 'Kuvvet ve toplam kuralı'],
+        ['ayt-carpim-bolum', 'Çarpım ve bölüm türevi'],
+        ['ayt-zincir', 'Zincir kuralı'],
+        ['ayt-teget-normal', 'Teğet ve normal denklemi'],
+      ]),
+      m('09-turev-2', 'Türev: uygulamalar', [
+        ['ayt-artan-azalan-turev', 'Türev ile artan ve azalan'],
+        ['ayt-ekstremum', 'Yerel maksimum ve minimum'],
+        ['ayt-ikinci-turev', 'İkinci türev ve büküm noktası'],
+        ['ayt-optimizasyon', 'Maksimum ve minimum problemleri'],
+        ['ayt-turev-grafik', 'Türev grafiğini yorumlama'],
+      ]),
+      m('10-integral', 'İntegral', [
+        ['ayt-ters-turev', 'Belirsiz integral'],
+        ['ayt-integral-kurallar', 'İntegral alma kuralları'],
+        ['ayt-degisken-degistirme', 'Değişken değiştirme'],
+        ['ayt-riemann', 'Alan fikri ve Riemann toplamı'],
+        ['ayt-belirli-integral', 'Belirli integral ve temel teorem'],
+        ['ayt-integral-alan', 'İntegral ile alan'],
+        ['ayt-iki-egri-alan', 'İki eğri arasındaki alan'],
+      ]),
+    ],
+  },
+  {
+    id: 'geometri',
+    title: 'Geometri · TYT ve AYT',
+    short: 'Geometri',
+    blurb: 'Açılar, üçgenler, dörtgenler, çember, analitik geometri ve katı cisimler.',
+    options: 5,
+    modules: [
+      m('01-acilar', 'Doğruda ve üçgende açılar', [
+        ['geo-temel', 'Nokta, doğru, düzlem, açı'],
+        ['geo-dogruda-aci', 'Doğruda açılar'],
+        ['geo-paralel', 'Paralel doğrular ve kesen'],
+        ['geo-ucgen-aci', 'Üçgende açılar'],
+        ['geo-aci-kenar', 'Açı-kenar bağıntıları'],
+      ]),
+      m('02-ozel-ucgenler', 'Özel üçgenler', [
+        ['geo-dik-ucgen', 'Dik üçgen ve Pisagor'],
+        ['geo-ozel-uclu', '30-60-90 ve 45-45-90 üçgenleri'],
+        ['geo-oklid', 'Öklid bağıntıları'],
+        ['geo-ikizkenar', 'İkizkenar üçgen'],
+        ['geo-eskenar', 'Eşkenar üçgen'],
+      ]),
+      m('03-yardimci-elemanlar', 'Açıortay, kenarortay, yükseklik', [
+        ['geo-aciortay', 'Açıortay'],
+        ['geo-kenarortay', 'Kenarortay ve ağırlık merkezi'],
+        ['geo-yukseklik', 'Yükseklik ve orta dikme'],
+      ]),
+      m('04-benzerlik-alan', 'Benzerlik ve alan', [
+        ['geo-eslik', 'Üçgenlerde eşlik'],
+        ['geo-benzerlik', 'Üçgenlerde benzerlik'],
+        ['geo-thales', 'Thales ve temel orantı teoremi'],
+        ['geo-ucgen-alan', 'Üçgenin alanı'],
+        ['geo-alan-oran', 'Alan oranları'],
+        ['geo-alan-formulleri', 'Sinüslü alan ve Heron formülü'],
+      ]),
+      m('05-cokgen-dortgen', 'Çokgenler ve dörtgenler', [
+        ['geo-cokgen', 'Çokgenler'],
+        ['geo-dortgen', 'Dörtgenler'],
+        ['geo-yamuk', 'Yamuk'],
+        ['geo-paralelkenar', 'Paralelkenar'],
+        ['geo-eskenar-dortgen', 'Eşkenar dörtgen ve deltoid'],
+        ['geo-dikdortgen-kare', 'Dikdörtgen ve kare'],
+      ]),
+      m('06-cember', 'Çember ve daire', [
+        ['geo-cember-temel', 'Çemberin elemanları'],
+        ['geo-cember-aci', 'Çemberde açılar'],
+        ['geo-kiris-teget', 'Kiriş ve teğet'],
+        ['geo-cember-uzunluk', 'Çemberde uzunluk: kuvvet'],
+        ['geo-daire', 'Daire: çevre, alan, dilim'],
+      ]),
+      m('07-analitik', 'Analitik geometri', [
+        ['geo-nokta-analitik', 'Noktanın analitiği'],
+        ['geo-dogru-denklem', 'Doğrunun denklemi'],
+        ['geo-dogru-durum', 'İki doğrunun durumu ve uzaklık'],
+        ['geo-donusum', 'Dönüşümler: öteleme, yansıma, dönme'],
+        ['geo-cember-analitik', 'Çemberin denklemi'],
+      ]),
+      m('08-kati-cisimler', 'Katı cisimler', [
+        ['geo-prizma', 'Prizmalar'],
+        ['geo-piramit', 'Piramit'],
+        ['geo-silindir-koni', 'Silindir ve koni'],
+        ['geo-kure', 'Küre'],
+      ]),
+    ],
+  },
+];
+
+export const stagePlan = (id: StageId): StagePlan => PLAN.find((s) => s.id === id)!;
+
+export interface Where {
+  stage: StagePlan;
+  module: ModulePlan;
+  lesson: LessonPlan;
+  /** index of the module in the stage, index of the lesson in the module */
+  mi: number;
+  li: number;
+}
+
+const index = new Map<string, Where>();
+PLAN.forEach((stage) => stage.modules.forEach((module, mi) => module.lessons.forEach((lesson, li) => index.set(lesson.id, { stage, module, lesson, mi, li }))));
+
+export const where = (lessonId: string): Where | undefined => index.get(lessonId);
+
+/** every lesson in learning order */
+export const ORDER: string[] = PLAN.flatMap((s) => s.modules.flatMap((mo) => mo.lessons.map((l) => l.id)));
+
+export function nextLesson(id: string): string | null {
+  const i = ORDER.indexOf(id);
+  return i >= 0 && i + 1 < ORDER.length ? ORDER[i + 1] : null;
+}
