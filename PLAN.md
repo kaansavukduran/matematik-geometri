@@ -1,7 +1,7 @@
 # Plan ve durum
 
 Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
-**Toplam: 92/332 ders hazır.**
+**Toplam: 106/332 ders hazır.**
 
 
 ## İlkokul (39/39 ders)
@@ -14,7 +14,7 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ✓ **Şekiller ve örüntüler**: Nokta, doğru, doğru parçası, ışın · Açı: dar, dik, geniş · Üçgen, kare, dikdörtgen, çember · Simetri · Örüntüler · Küp, prizma, silindir, küre
 - ✓ **Veri**: Çetele ve sıklık tablosu · Sütun grafiği
 
-## Ortaokul (33/65 ders)
+## Ortaokul (43/65 ders)
 
 - ✓ **Doğal sayılar ve işlemler**: Milyonlar ve milyarlar · İşlem önceliği ve parantez · Kare, küp ve üs
 - ✓ **Çarpanlar ve katlar**: Çarpan ve kat · Bölünebilme kuralları · Asal sayılar ve asal çarpanlar · EBOB: en büyük ortak bölen · EKOK: en küçük ortak kat
@@ -23,8 +23,8 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ✓ **Tam sayılar ve rasyonel sayılar**: Negatif sayılar · Tam sayılarda toplama ve çıkarma · Tam sayılarda çarpma ve bölme · Mutlak değer · Rasyonel sayılar · Rasyonel sayılarla işlemler
 - ✓ **Oran ve orantı**: Oran · Doğru orantı · Ters orantı · Ölçek ve haritalar
 - ✓ **Cebire giriş**: Harf sayının yerini tutar: değişken · Cebirsel ifadeler ve benzer terimler · Denklem: terazi fikri · Birinci dereceden denklem çözme · Denklem kurma · Eşitsizlikler
-- ○ **Üslü ve kareköklü ifadeler**: Üs kuralları · Sıfırıncı kuvvet ve negatif üs · Bilimsel gösterim · Karekök · Kareköklü ifadelerle işlemler · Gerçek sayılar: rasyonel ve irrasyonel
-- ○ **Özdeşlikler ve çarpanlara ayırma**: Dağılma özelliği · Tam kare özdeşlikleri · İki kare farkı · Çarpanlara ayırma
+- ✓ **Üslü ve kareköklü ifadeler**: Üs kuralları · Sıfırıncı kuvvet ve negatif üs · Bilimsel gösterim · Karekök · Kareköklü ifadelerle işlemler · Gerçek sayılar: rasyonel ve irrasyonel
+- ✓ **Özdeşlikler ve çarpanlara ayırma**: Dağılma özelliği · Tam kare özdeşlikleri · İki kare farkı · Çarpanlara ayırma
 - ○ **Koordinat sistemi ve doğrular**: Koordinat sistemi · Doğrusal ilişkiler ve grafik · Eğim · İki bilinmeyenli denklem sistemleri
 - ○ **Açılar ve çokgenler**: Açı ölçme ve açı çeşitleri · Paralel doğrularda açılar · Üçgenler ve iç açılar toplamı · Üçgen eşitsizliği · Dörtgenler · Çokgenler
 - ○ **Alan, çember ve Pisagor**: Üçgen ve dörtgenlerin alanı · Çember ve π · Dairenin alanı · Pisagor teoremi · Eşlik ve benzerlik · Öteleme, yansıma, dönme
@@ -70,7 +70,7 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ○ **Analitik geometri**: Noktanın analitiği · Doğrunun denklemi · İki doğrunun durumu ve uzaklık · Dönüşümler: öteleme, yansıma, dönme · Çemberin denklemi
 - ○ **Katı cisimler**: Prizmalar · Piramit · Silindir ve koni · Küre
 
-## İleri matematik (0/66 ders)
+## İleri matematik (4/66 ders)
 
 - ○ **Matematikçi gibi düşünmek: ispat**: İspat nedir? Tanım, aksiyom, teorem · Doğrudan ispat · Olmayana ergi: √2 rasyonel değildir · Tümevarım · Güvercin yuvası ilkesi · Karşı örnek ve yanlış ispatlar
 - ○ **Kümeler ve sonsuzluk**: Birebir ve örten eşlemeler · Hilbert oteli: sayılabilir sonsuzluk · Kesirler de sayılabilir · Cantor'un köşegen yöntemi · Sonsuzluğun basamakları · Russell paradoksu ve aksiyomlar
@@ -81,6 +81,6 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ○ **Soyut cebir**: Grup nedir? · Simetri grupları · Alt grup ve Lagrange teoremi · Halka ve cisim · Galois: beşinci dereceden denklem
 - ○ **Gerçel analiz**: Gerçel sayılar ve tamlık · Limitin kesin tanımı · Sonsuz toplamlar · Taylor serisi · e ve π: aşkın sayılar
 - ○ **Karmaşık sayılar ve zeta**: Kutupsal biçim ve Euler formülü · Birimin kökleri · Cebirin temel teoremi · Zeta fonksiyonu ve Basel problemi
-- ○ **Olasılık ve istatistik**: Beklenen değer · Büyük sayılar yasası · Normal dağılım · Monte Carlo: rastgelelikle hesap
+- ✓ **Olasılık ve istatistik**: Beklenen değer · Büyük sayılar yasası · Normal dağılım · Monte Carlo: rastgelelikle hesap
 - ○ **Topoloji ve yeni geometriler**: Topoloji: fincan ile simit · Möbius şeridi · Öklid dışı geometriler · Fraktallar ve kesirli boyut
 - ○ **Çözülen ve çözülemeyen problemler**: Fermat'nın son teoremi · Poincaré sanısı · Goldbach ve ikiz asallar · Collatz sanısı · Asal sayılar teoremi · Riemann hipotezi · P ve NP · Gödel: ispatlanamayan doğrular
