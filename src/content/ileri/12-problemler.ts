@@ -170,10 +170,10 @@ const fermatSon: Lesson = {
       const ans = Math.min(...cands);
       const largest = Math.max(...cands);
       return numQ({
-        text: `$x^{${n}} + y^{${n}} = z^{${n}}$ denkleminin çözümü olmadığını göstermek için, $${n}$\'yi bölen ve $4$ ya da tek asal olan bir $p$ üssü için ispatı bilmek yeter. Böyle **en küçük** $p$ kaçtır?`,
+        text: `$x^{${n}} + y^{${n}} = z^{${n}}$ denkleminin çözümü olmadığını göstermek için, $${n}$ sayısını bölen ve $4$ ya da tek asal olan bir $p$ üssü için ispatı bilmek yeter. Böyle **en küçük** $p$ kaçtır?`,
         ans,
         wrong: [2, largest === ans ? n : largest, n / 2, ans + 1],
-        sol: [`$${n}$\'nin bölenleri arasında $4$ veya tek asal olanlar: $${cands.join(', ')}$`, `En küçüğü: $${ans}$`, `$x^{${n}} = (x^{${n / ans}})^{${ans}}$ olduğu için bir çözüm, $${ans}$ üssü için çözüm verirdi.`],
+        sol: [`$${n}$ sayısının bölenleri arasında $4$ veya tek asal olanlar: $${cands.join(', ')}$`, `En küçüğü: $${ans}$`, `$x^{${n}} = (x^{${n / ans}})^{${ans}}$ olduğu için bir çözüm, $${ans}$ üssü için çözüm verirdi.`],
       });
     },
     // near misses: x^n + y^n − z^n never 0 for n > 2
@@ -181,7 +181,7 @@ const fermatSon: Lesson = {
       const n = lv + 1;
       const x = r.int(2, lv === 1 ? 12 : 9);
       const y = r.int(x, lv === 1 ? 15 : 12);
-      const z = Math.round((x ** n + y ** n) ** (1 / n));
+      const z = Math.max(y + 1, Math.round((x ** n + y ** n) ** (1 / n)));
       const d = x ** n + y ** n - z ** n;
       return numQ({
         text: `$${x}^{${n}} + ${y}^{${n}} - ${z}^{${n}}$ kaçtır?${n > 2 ? ' (Fermat\'ya göre bu fark $0$ olamaz.)' : ''}`,
@@ -195,6 +195,7 @@ const fermatSon: Lesson = {
 };
 
 // ---------------------------------------------------------------- Poincaré sanısı
+const cap = (t: string) => (t[0] === 'i' ? 'İ' : t[0].toUpperCase()) + t.slice(1);
 const poincare: Lesson = {
   id: 'ileri-poincare',
   goal: 'Basit bağlantılılık kavramını, Poincaré sanısının ne söylediğini ve Perelman\'ın ispatının önemini açıklayabilirsin.',
@@ -328,9 +329,9 @@ const poincare: Lesson = {
       const wrong = r.shuffle(lv === 3 ? yes : no).slice(0, 4);
       return mcq({
         text: lv === 3 ? 'Hangisi basit bağlantılı **değildir**?' : `Hangisi basit bağlantılı${ask}? (Her ilmek bir noktaya büzülebilmeli.)`,
-        right: right[0].toUpperCase() + right.slice(1),
-        wrong: wrong.map((w) => w[0].toUpperCase() + w.slice(1)),
-        sol: lv === 3 ? [`${right[0].toUpperCase() + right.slice(1)} üzerinde bir "delik" vardır; onun çevresine dolanan ilmek büzülemez.`, 'Ötekilerde her ilmek bir noktaya büzülür.'] : [`${right[0].toUpperCase() + right.slice(1)} üzerinde her ilmek büzülebilir.`, 'Ötekilerin her birinde çevresine ilmek dolanan bir delik vardır.'],
+        right: cap(right),
+        wrong: wrong.map(cap),
+        sol: lv === 3 ? [`${cap(right)} üzerinde bir "delik" vardır; onun çevresine dolanan ilmek büzülemez.`, 'Ötekilerde her ilmek bir noktaya büzülür.'] : [`${cap(right)} üzerinde her ilmek büzülebilir.`, 'Ötekilerin her birinde çevresine ilmek dolanan bir delik vardır.'],
       });
     },
     // counting on gridded surfaces
@@ -616,7 +617,7 @@ const collatzL: Lesson = {
       const odd = w.slice(0, -1).filter((v) => v % 2).length;
       const show = w.slice(0, 6).join(' \\to ');
       return numQ({
-        text: `Collatz kuralıyla $${n}$\'den başlayınca kaç adımda $1$\'e varılır?`,
+        text: `Collatz kuralıyla $${n}$ sayısından başlayınca kaç adımda $1$\'e varılır?`,
         ans: s,
         wrong: [s + 1, s - 1, odd, Math.max(...w) === s ? s + 2 : Math.max(...w)],
         sol: [`Yolun başı: $${show} \\to \\dots$`, `Yolda $${w.length}$ sayı var; aralarındaki ok sayısı $${s}$.`, `Adım sayısı: $${s}$`],
@@ -630,7 +631,7 @@ const collatzL: Lesson = {
       const sorted = [...new Set(w)].sort((a, b) => b - a);
       const firstOdd = w.find((v) => v % 2 === 1 && v !== 1) ?? n;
       return numQ({
-        text: `Collatz kuralıyla $${n}$\'den başlanıyor. Yolda ulaşılan **en büyük** sayı kaçtır?`,
+        text: `Collatz kuralıyla $${n}$ sayısından başlanıyor. Yolda ulaşılan **en büyük** sayı kaçtır?`,
         ans: mx,
         wrong: [3 * firstOdd + 1, sorted[1] ?? mx + 2, n === mx ? mx + 1 : n, w.length - 1],
         sol: [w.length <= 14 ? `Yol: $${w.join(' \\to ')}$` : `Yolun başı: $${w.slice(0, 10).join(' \\to ')} \\to \\dots$`, `En büyük değer: $${mx}$`],
@@ -647,7 +648,7 @@ const collatzL: Lesson = {
       } while (w.length <= k + 1);
       const ans = w[k];
       return numQ({
-        text: `$${n}$\'den başlayıp Collatz kuralını $${k}$ kez uygularsan hangi sayıyı elde edersin?`,
+        text: `$${n}$ sayısından başlayıp Collatz kuralını $${k}$ kez uygularsan hangi sayıyı elde edersin?`,
         ans,
         wrong: [w[k - 1], w[k + 1], ans % 2 ? 3 * ans + 1 : ans / 2 === w[k + 1] ? ans * 2 : ans / 2, w[k - 2] ?? ans + 1],
         sol: [`$${w.slice(0, k + 1).join(' \\to ')}$`, `$${k}$. adımın sonucu: $${ans}$`],
@@ -764,7 +765,7 @@ const asalSayma: Lesson = {
       const ps = primesUpTo(x);
       const k = ps.length;
       return numQ({
-        text: `$\\pi(${x})$ kaçtır? ($${x}$\'e kadar olan asalların sayısı)`,
+        text: `$\\pi(${x})$ kaçtır? ($${x}$ ve daha küçük asalların sayısı)`,
         ans: k,
         wrong: [k + 1, k - 1, Math.round(x / Math.log(x)) === k ? k + 2 : Math.round(x / Math.log(x)), Math.floor(x / 2)],
         sol: [ps.length <= 15 ? `Asallar: $${ps.join(', ')}$` : `Asallar: $${ps.slice(0, 12).join(', ')}, \\dots, ${ps.slice(-2).join(', ')}$`, `$\\pi(${x}) = ${k}$`],
@@ -1008,7 +1009,7 @@ const riemann: Lesson = {
         text: `$-${a}$ ile $0$ arasında (ikisi dahil) zetanın kaç aşikâr sıfırı vardır?`,
         ans,
         wrong: [a, ans + 1, ans - 1, a % 2 ? Math.ceil(a / 2) + 1 : a - 1],
-        sol: ['Aşikâr sıfırlar: $-2, -4, -6, \\dots$ ($0$ sıfır değildir).', `$-${a}$\'e kadar olan negatif çift sayıların adedi: $\\lfloor ${a} / 2 \\rfloor = ${ans}$`],
+        sol: ['Aşikâr sıfırlar: $-2, -4, -6, \\dots$ ($0$ sıfır değildir).', `$-${a}$ ile $0$ arasındaki negatif çift sayıların adedi: $\\lfloor ${a} / 2 \\rfloor = ${ans}$`],
       });
     },
   ],
@@ -1139,7 +1140,7 @@ const pnp: Lesson = {
         text: `$${tex(N)}$ iki asalın çarpımı. Deneme bölmesiyle $2, 3, 4, 5, \\dots$ sırayla bölüyorsun. İlk çarpanı bulana kadar (o dahil) kaç bölme yaparsın?`,
         ans: p - 1,
         wrong: [p, q - 1, Math.floor(Math.sqrt(N)) - 1 === p - 1 ? q : Math.floor(Math.sqrt(N)) - 1, primesUpTo(p).length],
-        sol: [`En küçük çarpan $${p}$: $${tex(N)} = ${p} \\cdot ${q}$`, `Denenen sayılar $2$\'den $${p}$\'ye: $${p} - 2 + 1 = ${p - 1}$ bölme.`, `Denetim ise tek çarpma: $${p} \\cdot ${q} = ${tex(N)}$`],
+        sol: [`En küçük çarpan $${p}$: $${tex(N)} = ${p} \\cdot ${q}$`, `Denenen sayılar $2, 3, \\dots, ${p}$: $${p} - 2 + 1 = ${p - 1}$ bölme.`, `Denetim ise tek çarpma: $${p} \\cdot ${q} = ${tex(N)}$`],
       });
     },
     // where 2^n overtakes n^k
