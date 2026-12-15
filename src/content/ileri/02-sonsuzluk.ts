@@ -1,0 +1,1119 @@
+// İleri · Kümeler ve sonsuzluk
+import type { Geo, Lesson } from '../types';
+import { fracQ, mcq, numQ } from '../../core/q';
+import { comb, gcd, tex } from '../../core/num';
+
+// ---------------------------------------------------------------- helpers
+/** the Turkish case ending of a number as it is read aloud: ek(6, 'e') = "'ya", ek(40, 'den') = "'tan" */
+function ek(n: number, kind: 'e' | 'i' | 'de' | 'den' | 'in'): string {
+  const ones = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+  const tens = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+  const m = Math.abs(Math.round(n));
+  const word = m === 0 ? 'sıfır' : m % 10 ? ones[m % 10] : m % 100 ? tens[(m % 100) / 10] : m % 1000 ? 'yüz' : m % 1e6 ? 'bin' : 'milyon';
+  const vowels = [...word].filter((c) => 'aeıioöuü'.includes(c));
+  const v = vowels[vowels.length - 1];
+  const back = 'aıou'.includes(v);
+  const last = word[word.length - 1];
+  const endsVowel = 'aeıioöuü'.includes(last);
+  const hard = 'çfhkpsşt'.includes(last);
+  const four = back ? ('ou'.includes(v) ? 'u' : 'ı') : 'öü'.includes(v) ? 'ü' : 'i';
+  const two = back ? 'a' : 'e';
+  switch (kind) {
+    case 'e':
+      return `'${endsVowel ? 'y' : ''}${two}`;
+    case 'i':
+      return `'${endsVowel ? 'y' : ''}${four}`;
+    case 'in':
+      return `'${endsVowel ? 'n' : ''}${four}n`;
+    case 'de':
+      return `'${hard ? 't' : 'd'}${two}`;
+    default:
+      return `'${hard ? 't' : 'd'}${two}n`;
+  }
+}
+
+/** arrows from the elements of A (left) to the elements of B (right) */
+function arrows(left: string[], right: string[], map: [number, number][]): Geo {
+  const pts: Record<string, [number, number]> = {};
+  const texts: { at: [number, number]; s: string; tone?: 'dim' }[] = [
+    { at: [0, left.length + 0.3], s: 'A', tone: 'dim' },
+    { at: [3, right.length + 0.3], s: 'B', tone: 'dim' },
+  ];
+  left.forEach((s, i) => {
+    pts[`P${i + 1}`] = [0, left.length - i - 0.5];
+    texts.push({ at: [-0.35, left.length - i - 0.5], s });
+  });
+  right.forEach((s, i) => {
+    pts[`Q${i + 1}`] = [3, right.length - i - 0.5];
+    texts.push({ at: [3.35, right.length - i - 0.5], s });
+  });
+  return {
+    t: 'geo',
+    pts,
+    segs: map.map(([a, b]) => ({ s: `P${a + 1}Q${b + 1}`, arrow: true })),
+    texts,
+    hide: Object.keys(pts),
+  };
+}
+
+const BIJ = 'Birebir ve örten (eşleme)';
+const INJ = 'Birebir ama örten değil';
+const SUR = 'Örten ama birebir değil';
+const NONE = 'Ne birebir ne örten';
+const NOTF = 'Fonksiyon değil';
+const KINDS = [BIJ, INJ, SUR, NONE, NOTF];
+
+/** the position of an integer in the list 0, 1, −1, 2, −2, … (the first place is 1) */
+const zPos = (z: number) => (z > 0 ? 2 * z : -2 * z + 1);
+const zAt = (k: number) => (k % 2 === 0 ? k / 2 : -(k - 1) / 2);
+
+/** positive fractions in lowest terms, diagonal by diagonal (p + q = 2, 3, …), p going down */
+const QLIST: [number, number][] = (() => {
+  const out: [number, number][] = [];
+  for (let s = 2; out.length < 400; s++) for (let p = s - 1; p >= 1; p--) if (gcd(p, s - p) === 1) out.push([p, s - p]);
+  return out;
+})();
+const qPos = (p: number, q: number) => QLIST.findIndex(([a, b]) => a === p && b === q) + 1;
+
+/** the fraction table: row p, column q; the cell of (hp, hq) is bold */
+const qTable = (hp = 0, hq = 0) => ({
+  t: 'table' as const,
+  head: ['', '$q = 1$', '$q = 2$', '$q = 3$', '$q = 4$'],
+  rows: [1, 2, 3, 4].map((p) => [`$p = ${p}$`, ...[1, 2, 3, 4].map((q) => (p === hp && q === hq ? `**$\\frac{${p}}{${q}}$**` : `$\\frac{${p}}{${q}}$`))]),
+});
+
+// ---------------------------------------------------------------- Eşlemeler
+const eslemeler: Lesson = {
+  id: 'ileri-eslemeler',
+  goal: 'Bir fonksiyonun birebir, örten ya da eşleme olup olmadığını tanımla denetleyebilir; eleman sayısını eşlemeyle açıklayabilirsin.',
+  steps: [
+    {
+      k: 'explain',
+      tag: 'neden',
+      text: 'Bir sinema salonu düşün. Hiç saymadan seyirci sayısının koltuk sayısına eşit olduğunu anlayabilir misin?\n\nEvet: herkes bir koltuğa oturdu, hiçbir koltuk boş kalmadı ve kimse kimsenin kucağında değil. **Eşleştirmek**, saymaktan daha temel bir fikirdir.',
+    },
+    {
+      k: 'explain',
+      text: '$f: A \\to B$ fonksiyonu $A$\'nın her elemanını $B$\'nin **tek** bir elemanına götürür.\n\n$f$ **birebir**dir: farklı elemanlar farklı yerlere gider. Kesin dille: $f(a) = f(b)$ ise $a = b$. Şekilde iki ok aynı yere gitmiyor.',
+      viz: arrows(['1', '2', '3'], ['a', 'b', 'c', 'd'], [[0, 0], [1, 2], [2, 3]]),
+      rule: 'Birebir: f(a) = f(b) ise a = b. Farklı elemanlar farklı yerlere gider.',
+    },
+    {
+      k: 'explain',
+      text: '$f$ **örten**dir: $B$\'nin her elemanına en az bir ok gelir. Hiçbir eleman açıkta kalmaz.\n\nŞekildeki fonksiyon örtendir ama birebir değildir: $1$ ve $2$ aynı yere gidiyor.',
+      viz: arrows(['1', '2', '3', '4'], ['a', 'b', 'c'], [[0, 0], [1, 0], [2, 1], [3, 2]]),
+      rule: 'Örten: B\'nin her y elemanı için f(x) = y olan en az bir x vardır.',
+    },
+    {
+      k: 'quiz',
+      text: '$f: \\{-2, -1, 0, 1, 2\\} \\to \\{0, 1, 4\\}$, $f(x) = x^2$. Bu fonksiyon için hangisi doğrudur?',
+      options: ['Birebir ve örten', 'Birebir ama örten değil', 'Örten ama birebir değil', 'Ne birebir ne örten', 'Fonksiyon değil'],
+      answer: 2,
+      why: '$0$, $1$ ve $4$\'ün hepsine ok gelir: örten. Ama $f(-1) = f(1) = 1$: iki farklı eleman aynı yere gider, birebir değil.',
+    },
+    {
+      k: 'explain',
+      text: 'Hem birebir hem örten fonksiyona **eşleme** (bire bir eşleme) denir. Her elemanın karşı tarafta **tam bir** eşi vardır.\n\nSinemada seyirci ile koltuk arasındaki eşleşme budur. Eşlemenin tersi de bir eşlemedir: okları ters çevir.',
+      viz: arrows(['1', '2', '3'], ['a', 'b', 'c'], [[0, 1], [1, 2], [2, 0]]),
+    },
+    {
+      k: 'explain',
+      text: '"$A$\'nın $3$ elemanı var" ne demek? $\\{1, 2, 3\\}$ ile $A$ arasında bir eşleme var demek. Saymak budur: elemanlara $1, 2, 3$ etiketlerini birebir ve eksiksiz dağıtmak.\n\nİki sonlu kümenin eleman sayısı eşittir, ancak ve ancak aralarında bir eşleme vardır.',
+      rule: 'İki küme arasında eşleme varsa bu kümeler aynı büyüklüktedir (aynı kardinaliteye sahiptir).',
+    },
+    {
+      k: 'example',
+      text: '**Teorem.** $A$\'nın $m$, $B$\'nin $n$ elemanı olsun ve $m > n$. O zaman $A$\'dan $B$\'ye birebir fonksiyon yoktur.',
+      lines: [
+        'Olmayana ergi: $f: A \\to B$ birebir olsun.',
+        '$A$\'nın $m$ elemanı $m$ farklı yere gider.',
+        'Bu yerler $B$\'nin elemanlarıdır, öyleyse $B$\'nin en az $m$ elemanı vardır.',
+        'Yani $n \\geq m$. Oysa $m > n$ idi. Çelişki.',
+        'Bu, güvercin yuvası ilkesinin fonksiyon diliyle söylenişidir.',
+      ],
+    },
+    {
+      k: 'input',
+      text: '$A = \\{1, 2, 3\\}$, $B = \\{a, b, c, d, e\\}$. $A$\'dan $B$\'ye kaç tane **birebir** fonksiyon vardır?',
+      answer: 60,
+      hints: ['$1$\'in gideceği yer için kaç seçenek var?', '$1$ için 5, $2$ için kalan 4, $3$ için kalan 3 seçenek.'],
+      solution: '$1$ için $5$, $2$ için $4$, $3$ için $3$ seçenek: $5 \\cdot 4 \\cdot 3 = 60$.',
+    },
+    {
+      k: 'explain',
+      tag: 'dikkat',
+      text: '"Her elemandan tek bir ok çıkar" birebirlik değildir; fonksiyon olmanın tanımıdır.\n\nBirebirlik **gelen** oklarla ilgilidir: hiçbir elemana iki ok gelmez. Örtenlik de gelen oklarla ilgilidir: her elemana en az bir ok gelir.',
+    },
+    {
+      k: 'quiz',
+      text: '$A$\'nın $5$, $B$\'nin $3$ elemanı var. Hangisi **mümkündür**?',
+      options: ['$A$\'dan $B$\'ye birebir bir fonksiyon', '$A$\'dan $B$\'ye bir eşleme', '$B$\'den $A$\'ya örten bir fonksiyon', '$A$\'dan $B$\'ye örten bir fonksiyon', '$B$\'den $A$\'ya bir eşleme'],
+      answer: 3,
+      why: '$A$\'nın 5 elemanı $B$\'nin 3 elemanını kapsayabilir: örten olur. $5 > 3$ olduğu için birebir olamaz; eşleme de olamaz. $B$\'den $A$\'ya ise yalnız 3 ok çıkar; 5 elemanı kapsayamaz.',
+    },
+    {
+      k: 'explain',
+      tag: 'tarih',
+      when: '1874',
+      who: 'Georg Cantor',
+      text: 'Cantor iki kümeyi saymadan, elemanlarını eşleştirerek karşılaştırdı. Bu fikir sonsuz kümelere de uygulanabiliyordu.\n\nSonuç şaşırtıcıydı: bazı sonsuz kümeler arasında eşleme kurulabiliyor, bazıları arasında kurulamıyordu.',
+    },
+    {
+      k: 'explain',
+      tag: 'kullanim',
+      text: 'Bir şifreleme fonksiyonu birebir olmalıdır; yoksa iki farklı mesaj aynı şifreye düşer ve geri çözülemez.\n\nT.C. kimlik numarası da bir eşlemedir: her vatandaşa tek numara, her numaraya tek vatandaş.',
+    },
+    {
+      k: 'explain',
+      tag: 'ozet',
+      text: '- Birebir: farklı girdi, farklı çıktı.\n- Örten: her hedef elemana ok gelir.\n- Eşleme = birebir + örten; aynı büyüklük demektir.\n\nKarıştırma: "her elemandan bir ok çıkar" fonksiyon olmaktır; birebirlik gelen okları sayar.',
+    },
+  ],
+  gens: [
+    // count functions between two finite sets
+    (r, lv) => {
+      const m = r.int(2, lv === 1 ? 4 : 5);
+      const n = r.int(lv === 2 ? m : 2, lv === 1 ? 4 : 6);
+      if (lv === 1) {
+        return numQ({
+          text: `$A$\'nın $${m}$, $B$\'nin $${n}$ elemanı var. $A$\'dan $B$\'ye kaç farklı fonksiyon tanımlanabilir?`,
+          ans: n ** m,
+          wrong: [m ** n, m * n, comb(n, m) || n + m, n ** (m - 1)],
+          sol: [`$A$\'nın her elemanı $B$\'nin $${n}$ elemanından birine gidebilir.`, `$${m}$ eleman, her biri için $${n}$ seçenek: $${n}^${m} = ${n ** m}$`],
+        });
+      }
+      if (lv === 2) {
+        let p = 1;
+        for (let i = 0; i < m; i++) p *= n - i;
+        return numQ({
+          text: `$A$\'nın $${m}$, $B$\'nin $${n}$ elemanı var. $A$\'dan $B$\'ye kaç tane **birebir** fonksiyon vardır?`,
+          ans: p,
+          wrong: [n ** m, comb(n, m), m ** n, p / m],
+          sol: [`İlk eleman için $${n}$, ikinci için $${n - 1}$, ... seçenek: kullanılan yer bir daha kullanılmaz.`, `$${Array.from({ length: m }, (_, i) => n - i).join(' \\cdot ')} = ${p}$`],
+        });
+      }
+      // onto functions from an m-element set onto a 2- or 3-element set
+      const k = r.pick([2, 3]);
+      const mm = r.int(k + 1, k === 2 ? 7 : 5);
+      const ans = k === 2 ? 2 ** mm - 2 : 3 ** mm - 3 * 2 ** mm + 3;
+      return numQ({
+        text: `$A$\'nın $${mm}$, $B$\'nin $${k}$ elemanı var. $A$\'dan $B$\'ye kaç tane **örten** fonksiyon vardır?`,
+        ans,
+        wrong: k === 2 ? [2 ** mm, 2 ** mm - 1, mm * 2, 2 ** (mm - 1)] : [3 ** mm, 3 ** mm - 3 * 2 ** mm, 3 ** mm - 2 ** mm, 3 ** mm - 3],
+        sol:
+          k === 2
+            ? [`Bütün fonksiyonlar: $2^${mm} = ${2 ** mm}$.`, 'Örten olmayanlar her şeyi tek bir elemana gönderir: $2$ tane.', `$${2 ** mm} - 2 = ${ans}$`]
+            : [`Bütün fonksiyonlar: $3^${mm} = ${3 ** mm}$.`, `Bir elemanı açıkta bırakanlar: her biri için $2^${mm}$, üç seçenek: $3 \\cdot ${2 ** mm}$. Ama iki elemanı açıkta bırakan $3$ fonksiyon iki kez çıkarıldı.`, `$${3 ** mm} - ${3 * 2 ** mm} + 3 = ${ans}$`],
+      });
+    },
+    // classify a function given by a table
+    (r, lv) => {
+      const m = lv === 1 ? 3 : r.int(3, 5);
+      const n = lv === 1 ? 3 : r.int(3, 5);
+      const target = r.pick(lv === 3 ? [BIJ, INJ, SUR, NONE] : [BIJ, SUR, NONE, INJ]);
+      let vals: number[] = [];
+      for (let t = 0; t < 300; t++) {
+        vals = Array.from({ length: m }, () => r.int(0, n - 1));
+        const inj = new Set(vals).size === m;
+        const sur = new Set(vals).size === n;
+        const kind = inj && sur ? BIJ : inj ? INJ : sur ? SUR : NONE;
+        if (kind === target) break;
+      }
+      const inj = new Set(vals).size === m;
+      const sur = new Set(vals).size === n;
+      const kind = inj && sur ? BIJ : inj ? INJ : sur ? SUR : NONE;
+      const B = 'abcde'.slice(0, n).split('');
+      const miss = B.filter((_, i) => !vals.includes(i));
+      const dup = vals.findIndex((v, i) => vals.indexOf(v) !== i);
+      return mcq({
+        text: `$f: \\{${Array.from({ length: m }, (_, i) => i + 1).join(', ')}\\} \\to \\{${B.join(', ')}\\}$ fonksiyonu tablodaki gibidir. Hangisi doğrudur?`,
+        viz: { t: 'table', head: ['$x$', ...vals.map((_, i) => `$${i + 1}$`)], rows: [['$f(x)$', ...vals.map((v) => `$${B[v]}$`)]] },
+        right: kind,
+        wrong: KINDS.filter((x) => x !== kind),
+        sol: [
+          inj ? 'Bütün değerler farklı: birebir.' : `$f(${vals.indexOf(vals[dup]) + 1}) = f(${dup + 1}) = ${B[vals[dup]]}$: birebir değil.`,
+          sur ? 'Hedef kümenin her elemanı en az bir kez çıkıyor: örten.' : `$${miss.join(', ')}$ hiç çıkmıyor: örten değil.`,
+          `Cevap: ${kind}`,
+        ],
+      });
+    },
+    // classify a rule on an infinite set
+    (r, lv) => {
+      const items: [string, string, string][] = [
+        ['f: \\mathbb{N} \\to \\mathbb{N}, \\; f(n) = n + 1', INJ, 'Farklı $n$ farklı $n + 1$ verir; ama $0$ hiçbir $n + 1$\'e eşit değil.'],
+        ['f: \\mathbb{Z} \\to \\mathbb{Z}, \\; f(n) = n + 1', BIJ, 'Tersi $n - 1$ de $\\mathbb{Z}$\'de tanımlı: her tam sayının tek bir ön görüntüsü var.'],
+        ['f: \\mathbb{N} \\to \\mathbb{N}, \\; f(n) = 2n', INJ, '$2a = 2b$ ise $a = b$; ama tek sayılara ok gelmez.'],
+        ['f: \\mathbb{Z} \\to \\mathbb{Z}, \\; f(n) = -n', BIJ, 'Kendi tersidir: $f(f(n)) = n$.'],
+        ['f: \\mathbb{Z} \\to \\mathbb{Z}, \\; f(n) = n^2', NONE, '$f(-1) = f(1)$: birebir değil. $2$ bir kare değil: örten değil.'],
+        ['f: \\mathbb{N} \\to \\mathbb{N}, \\; f(n) = n^2', INJ, 'Negatif yok, $a^2 = b^2$ ise $a = b$; ama $2$ bir kare değil.'],
+        ['f: \\mathbb{N} \\to \\mathbb{N}, \\; f(n) = \\lfloor n/2 \\rfloor', SUR, '$f(0) = f(1) = 0$: birebir değil. $f(2k) = k$: her $k$\'ya ok gelir. ($\\lfloor x \\rfloor$: $x$\'i aşmayan en büyük tam sayı.)'],
+        ['f: \\mathbb{Z} \\to \\mathbb{Z}, \\; f(n) = 3n + 1', INJ, '$3a + 1 = 3b + 1$ ise $a = b$; ama $f(n) = 0$ olacak tam sayı yok.'],
+        ['f: \\mathbb{Z} \\to \\mathbb{Z}, \\; f(n) = n - 7', BIJ, 'Tersi $n + 7$: her tam sayının tek ön görüntüsü var.'],
+        ['f: \\mathbb{N} \\to \\mathbb{N}, \\; f(n) = n/2', NOTF, '$f(1) = \\frac{1}{2}$ doğal sayı değil: kural $\\mathbb{N}$\'ye gitmiyor.'],
+        ['f: \\mathbb{Z} \\to \\mathbb{N}, \\; f(n) = |n|', SUR, '$|-3| = |3|$: birebir değil. Her doğal sayı kendisinin mutlak değeri: örten.'],
+        ['f: \\mathbb{N} \\to \\mathbb{N}, \\; f(n) = n \\bmod 3', NONE, 'Değerler yalnız $0, 1, 2$: örten değil. $f(0) = f(3)$: birebir değil. ($n \\bmod 3$: $3$\'e bölümden kalan.)'],
+      ];
+      const pool = lv === 1 ? items.slice(0, 6) : lv === 2 ? items.slice(2, 10) : items.slice(5);
+      const [f, kind, why] = r.pick(pool);
+      return mcq({
+        text: `$\\mathbb{N} = \\{0, 1, 2, \\dots\\}$ ve $\\mathbb{Z}$ tam sayılar olsun. $${f}$ için hangisi doğrudur?`,
+        right: kind,
+        wrong: KINDS.filter((x) => x !== kind),
+        sol: [why, `Cevap: ${kind}`],
+      });
+    },
+  ],
+};
+
+// ---------------------------------------------------------------- Hilbert oteli
+const hilbert: Lesson = {
+  id: 'ileri-hilbert-oteli',
+  goal: 'Hilbert oteli örnekleriyle sayılabilir sonsuzluğu açıklayabilir ve ℕ ile bir alt kümesi arasında eşleme kurabilirsin.',
+  steps: [
+    {
+      k: 'explain',
+      tag: 'neden',
+      text: 'Bir otelin sonsuz çok odası var: $1, 2, 3, \\dots$ Bütün odalar dolu. Kapıdan yeni bir misafir giriyor.\n\nResepsiyon diyor ki: "Yerimiz var." Hiç kimseyi çıkarmadan bu nasıl olur?',
+    },
+    {
+      k: 'explain',
+      text: 'Anons: "$n$ numaralı odadaki misafir $n + 1$ numaralı odaya geçsin."\n\nHerkesin gideceği bir oda var, kimse açıkta kalmıyor. $1$ numara boşalıyor. Sürgüyle yeni misafir sayısını değiştir: $n \\to n + k$ kaydırması $k$ oda boşaltır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yeni misafir', min: 1, max: 4, value: 1 },
+        view: (k) => ({ t: 'numline', min: 1, max: 9, marks: Array.from({ length: k }, (_, i) => ({ x: i + 1, label: 'boş', tone: 'ok' as const })), jumps: [1, 2, 3].map((n) => ({ from: n, to: n + k })) }),
+        caption: (k) => `$n \\to n + ${k}$: $1$${k > 1 ? ` ile $${k}$ arası` : ''} boşalır.`,
+      },
+      rule: 'Dolu Hilbert oteline k yeni misafir: n numaralı misafir n + k\'ye geçer, 1..k boşalır.',
+    },
+    {
+      k: 'quiz',
+      text: 'Otel dolu ve $5$ yeni misafir geliyor. Herkes $n \\to n + 5$ kuralıyla taşınıyor. $17$ numaralı odadaki misafir hangi odaya gider?',
+      options: ['$12$', '$85$', '$17$', '$22$', '$5$'],
+      answer: 3,
+      why: '$17 + 5 = 22$. $12$ ters yöne kaydırmaktan, $85$ çarpmaktan gelir. Boşalan odalar $1$\'den $5$\'e kadardır.',
+    },
+    {
+      k: 'explain',
+      text: 'Şimdi sonsuz uzunlukta bir otobüs geliyor: yolcular $1, 2, 3, \\dots$ Kaydırma işe yaramaz; sonsuz oda boşaltmak gerek.\n\nAnons: "$n$ numaradaki misafir $2n$\'ye geçsin." Eskiler çift odalara gider, **tek** odaların hepsi boşalır. Otobüsün $k$. yolcusu $2k - 1$ numaraya girer.',
+      viz: { t: 'table', head: ['Eski misafir $n$', '$1$', '$2$', '$3$', '$4$'], rows: [['Yeni oda $2n$', '$2$', '$4$', '$6$', '$8$'], ['Yolcu $k$ → $2k - 1$', '$1$', '$3$', '$5$', '$7$']] },
+    },
+    {
+      k: 'example',
+      text: 'Bu yerleşimin işe yaradığını ispatla: her misafir bir oda alır ve hiçbir odada iki kişi kalmaz.',
+      lines: [
+        'Eskiler: $n \\to 2n$ birebir, çünkü $2a = 2b$ ise $a = b$.',
+        'Yeniler: $k \\to 2k - 1$ birebir, çünkü $2a - 1 = 2b - 1$ ise $a = b$.',
+        'Eskiler çift odaya, yeniler tek odaya gider: iki grup çakışmaz.',
+        'Her çift oda $2n$ bir eski misafire, her tek oda $2k - 1$ bir yeni yolcuya ait.',
+        'Sonuç: misafirler ile odalar arasında bir eşleme var.',
+      ],
+    },
+    {
+      k: 'explain',
+      text: '$\\mathbb{N}$ ile eşlenebilen kümeye **sayılabilir sonsuz** denir. Böyle bir kümenin elemanlarına $1., 2., 3., \\dots$ diye sıra numarası verilebilir.\n\n$n \\leftrightarrow 2n$ eşlemesi gösteriyor: çift sayılar, doğal sayılar kadardır. Parça, bütünle aynı büyüklükte. Sonlu kümelerde bu imkânsızdır.',
+      rule: 'Sayılabilir sonsuz küme: ℕ ile arasında eşleme olan küme. Çift sayılar sayılabilir sonsuzdur (n ↔ 2n).',
+    },
+    {
+      k: 'quiz',
+      text: 'Pozitif tam sayılar $\\{1, 2, 3, \\dots\\}$ ile pozitif **tek** sayılar arasında hangisi bir eşlemedir?',
+      options: ['$n \\to 2n$', '$n \\to 2n - 1$', '$n \\to n + 1$', '$n \\to n^2$', '$n \\to 2n + 3$'],
+      answer: 1,
+      why: '$2n - 1$: $1, 3, 5, \\dots$ Her tek sayıya tam bir ok gelir. $2n$ çift sayılara gider. $2n + 3$ birebirdir ama $1$ ve $3$\'e ok gelmez: örten değil.',
+    },
+    {
+      k: 'input',
+      text: 'Sonsuz otobüsün yolcuları $k \\to 2k - 1$ kuralıyla yerleşiyor. $25$. yolcu kaç numaralı odaya girer?',
+      answer: 49,
+      hints: ['$k = 25$ koy.'],
+      solution: '$2 \\cdot 25 - 1 = 49$. Tek numaralı bir oda: eski misafirlerin hiçbiri orada değil.',
+    },
+    {
+      k: 'explain',
+      tag: 'dikkat',
+      text: '"Sonsuz + 1 = sonsuz" bir sayı işlemi değildir. Söylenen şudur: bir sayılabilir sonsuz kümeye bir eleman eklenince yine $\\mathbb{N}$ ile eşlenebilir.\n\nSonlu otelde bu hile çalışmaz: son odadaki misafirin gideceği oda yoktur.',
+    },
+    {
+      k: 'quiz',
+      text: 'Bütün odaları dolu Hilbert oteli için hangisi **doğrudur**?',
+      options: ['Yeni bir misafir ancak biri çıkarsa yerleşir.', 'Sonlu sayıda yeni misafir yerleşir, sonsuz sayıda yerleşmez.', 'Sonsuz çok yeni misafir de yerleştirilebilir.', 'Misafir sayısı oda sayısından fazladır.', 'Yeni misafir gelince bazı odalarda iki kişi kalır.'],
+      answer: 2,
+      why: '$n \\to 2n$ taşıması tek odaların hepsini boşaltır; sayılabilir sonsuz yeni misafir oraya sığar. Hiçbir odada iki kişi kalmaz.',
+    },
+    {
+      k: 'explain',
+      tag: 'tarih',
+      when: '1638 – 1920\'ler',
+      who: 'Galileo, David Hilbert',
+      text: 'Galileo 1638\'de bir tuhaflık fark etti: kare sayılar ($1, 4, 9, \\dots$) doğal sayılarla tek tek eşlenebiliyor; oysa doğal sayıların çoğu kare değil.\n\nHilbert 1920\'lerde Göttingen\'deki derslerinde sonsuzluğun bu davranışını otel örneğiyle anlattı.',
+    },
+    {
+      k: 'explain',
+      tag: 'kullanim',
+      text: 'Bilgisayar programları sonlu metinlerdir. Bu yüzden bütün olası programlar bir listeye dizilebilir: sayılabilir sonsuzdurlar.\n\nBir arama motorunun dizini de yeni sayfa geldikçe büyür; her sayfaya bir sıra numarası verilmesi, bu fikrin gündelik hâlidir.',
+    },
+    {
+      k: 'explain',
+      tag: 'ozet',
+      text: '- $n \\to n + k$: $k$ yeni misafire yer açar.\n- $n \\to 2n$: sonsuz yeni misafire yer açar.\n- Sayılabilir sonsuz: $\\mathbb{N}$ ile eşlenebilen küme.\n\nKarıştırma: sonlu kümede parça bütünden küçüktür; sonsuz kümede parça bütünle aynı büyüklükte olabilir.',
+    },
+  ],
+  gens: [
+    // where does a guest go
+    (r, lv) => {
+      if (lv === 1) {
+        const k = r.int(2, 30);
+        const n = r.int(5, 200);
+        return numQ({
+          text: `Hilbert oteli dolu. $${k}$ yeni misafir için herkes $n \\to n + ${k}$ kuralıyla taşınıyor. $${n}$ numaralı odadaki misafir hangi odaya gider?`,
+          ans: n + k,
+          wrong: [n - k > 0 ? n - k : n * k, n * k, n + k - 1, k],
+          sol: [`Yeni oda $n + ${k}$: $${n} + ${k} = ${n + k}$`, `$1$'den $${k}$${ek(k, 'e')} kadar olan odalar yeni misafirlere kalır.`],
+        });
+      }
+      if (lv === 2) {
+        const n = r.int(10, 300);
+        const old = r.bool();
+        return numQ({
+          text: old
+            ? `Sonsuz bir otobüs geliyor. Eski misafirler $n \\to 2n$, otobüs yolcuları $k \\to 2k - 1$ kuralıyla yerleşiyor. Eskiden $${n}$ numarada kalan misafir hangi odaya gider?`
+            : `Sonsuz bir otobüs geliyor. Eski misafirler $n \\to 2n$, otobüs yolcuları $k \\to 2k - 1$ kuralıyla yerleşiyor. Otobüsün $${n}$. yolcusu hangi odaya girer?`,
+          ans: old ? 2 * n : 2 * n - 1,
+          wrong: old ? [2 * n - 1, n + 1, 2 * n + 1, n] : [2 * n, 2 * n + 1, n, n + 1],
+          sol: [old ? `Eski misafir: $2 \\cdot ${n} = ${2 * n}$` : `Yolcu: $2 \\cdot ${n} - 1 = ${2 * n - 1}$`],
+        });
+      }
+      const bus = r.int(0, 2);
+      const n = r.int(5, 120);
+      const room = 3 * n - bus;
+      const who = bus === 0 ? `Eskiden $${n}$ numarada kalan misafir` : `${bus}. otobüsün $${n}$. yolcusu`;
+      return numQ({
+        text: `İki sonsuz otobüs geliyor. Eski misafirler $n \\to 3n$, 1. otobüsün yolcuları $k \\to 3k - 1$, 2. otobüsün yolcuları $k \\to 3k - 2$ kuralıyla yerleşiyor. ${who} hangi odaya gider?`,
+        ans: room,
+        wrong: [3 * n, 3 * n - 1, 3 * n - 2, 2 * n, 3 * n + 1].filter((x) => x !== room),
+        sol: ['Odalar $3$\'e bölümden kalana göre üç gruba ayrılır: kalan $0$ eskilere, $2$ birinci otobüse, $1$ ikinci otobüse.', `${who}: $${bus === 0 ? `3 \\cdot ${n}` : `3 \\cdot ${n} - ${bus}`} = ${room}$`],
+      });
+    },
+    // who is in this room
+    (r, lv) => {
+      if (lv < 3) {
+        const room = r.int(10, lv === 1 ? 80 : 400);
+        const even = room % 2 === 0;
+        return numQ({
+          text: `Eski misafirler $n \\to 2n$, sonsuz otobüsün yolcuları $k \\to 2k - 1$ kuralıyla yerleşti. Şimdi $${room}$ numaralı odada kalan kişi ${even ? 'eskiden kaç numaralı odadaydı' : 'otobüsün kaçıncı yolcusudur'}?`,
+          ans: even ? room / 2 : (room + 1) / 2,
+          wrong: even ? [room * 2, room / 2 + 1, room - 1, room] : [(room - 1) / 2, room * 2 - 1, room, (room + 3) / 2],
+          sol: even ? [`Oda çift: bir eski misafir. $2n = ${room}$`, `$n = ${room / 2}$`] : [`Oda tek: bir otobüs yolcusu. $2k - 1 = ${room}$`, `$k = ${(room + 1) / 2}$`],
+        });
+      }
+      const room = r.int(20, 400);
+      const rem = room % 3;
+      const idx = rem === 0 ? room / 3 : (room + (3 - rem)) / 3;
+      const grp = rem === 0 ? 'eski misafirlerden' : rem === 2 ? '1. otobüsün yolcularından' : '2. otobüsün yolcularından';
+      return numQ({
+        text: `Eski misafirler $n \\to 3n$, 1. otobüs $k \\to 3k - 1$, 2. otobüs $k \\to 3k - 2$ kuralıyla yerleşti. $${room}$ numaralı odadaki kişi kendi grubunun kaçıncı kişisidir?`,
+        ans: idx,
+        wrong: [Math.floor(room / 3), idx + 1, room, Math.floor(room / 2)],
+        sol: [`$${room}$${ek(room, 'i')} $3$'e böl: kalan $${rem}$. Bu oda ${grp} birine ait.`, rem === 0 ? `$3n = ${room}$, $n = ${idx}$` : `$3k - ${3 - rem} = ${room}$, $k = ${idx}$`],
+      });
+    },
+    // empty rooms after a move
+    (r, lv) => {
+      const N = lv === 3 ? r.int(30, 500) : r.int(20, 200);
+      if (lv === 3) {
+        const s = Math.floor(Math.sqrt(N));
+        return numQ({
+          text: `Otel dolu. Herkes $n \\to n^2$ kuralıyla taşınıyor (Galileo'nun kareleri). $1$'den $${N}$${ek(N, 'e')} kadar olan odalardan kaç tanesi **boş** kalır?`,
+          ans: N - s,
+          wrong: [s, N - s + 1, N - s - 1, Math.floor(N / 2)],
+          sol: [`Dolu odalar kare sayılardır: $1, 4, 9, \\dots, ${s * s}$.`, `$${s}^2 \\leq ${N} < ${s + 1}^2$: $${s}$ dolu oda.`, `Boş: $${N} - ${s} = ${N - s}$`],
+        });
+      }
+      const a = lv === 1 ? 2 : 3;
+      const full = Math.floor(N / a);
+      return numQ({
+        text: `Otel dolu. Herkes $n \\to ${a}n$ kuralıyla taşınıyor. $1$'den $${N}$${ek(N, 'e')} kadar olan odalardan kaç tanesi **boş** kalır?`,
+        ans: N - full,
+        wrong: [full, N - full + 1, N - full - 1, N],
+        sol: [`Dolu odalar $${a}$${ek(a, 'in')} katlarıdır: $${a}, ${2 * a}, \\dots, ${a * full}$, toplam $${full}$ oda.`, `Boş: $${N} - ${full} = ${N - full}$`],
+      });
+    },
+  ],
+};
+
+// ---------------------------------------------------------------- Kesirler sayılabilir
+const kesirler: Lesson = {
+  id: 'ileri-kesirler-sayilabilir',
+  goal: 'ℤ\'nin ve pozitif kesirlerin sayılabilir olduğunu bir sıralama kurarak gösterebilir ve bu sıralamada bir elemanın yerini bulabilirsin.',
+  steps: [
+    {
+      k: 'explain',
+      tag: 'neden',
+      text: 'Tam sayılar iki yöne sonsuz uzanır. Kesirler daha da sıktır: iki kesir arasında her zaman başka bir kesir vardır.\n\nBu kümeler $\\mathbb{N}$\'den "daha büyük" mü? Yoksa onların da her elemanına bir sıra numarası verebilir miyiz?',
+    },
+    {
+      k: 'explain',
+      text: 'Tam sayılar: $0$\'dan başla, sağa ve sola sırayla zıpla: $0, 1, -1, 2, -2, 3, -3, \\dots$\n\nHer tam sayı sonlu adımda gelir: $z > 0$ ise $2z$. sırada, $z \\leq 0$ ise $(-2z + 1)$. sırada. Bu bir eşlemedir: $\\mathbb{Z}$ sayılabilirdir.',
+      viz: { t: 'numline', min: -3, max: 3, jumps: [{ from: 0, to: 1, label: '1' }, { from: 1, to: -1, label: '2' }, { from: -1, to: 2, label: '3' }, { from: 2, to: -2, label: '4' }] },
+      rule: 'ℤ sayılabilirdir: 0, 1, −1, 2, −2, … sırası her tam sayıya bir sıra numarası verir.',
+    },
+    {
+      k: 'quiz',
+      text: '$0, 1, -1, 2, -2, 3, -3, \\dots$ listesinde $0$ birinci sıradadır. Onuncu sıradaki sayı hangisidir?',
+      options: ['$-5$', '$10$', '$-4$', '$4$', '$5$'],
+      answer: 4,
+      why: 'Çift sıralarda pozitifler var: $2z$. sırada $z$. $10 = 2 \\cdot 5$, öyleyse $5$. $-5$ on birinci sıradadır.',
+    },
+    {
+      k: 'explain',
+      text: 'Pozitif kesirleri bir tabloya yaz: $p$. satır, $q$. sütunda $\\frac{p}{q}$ olsun. Her pozitif kesir bu tabloda bir yerde görünür.\n\nAma satır satır gidemezsin: ilk satır hiç bitmez. Başka bir yol gerekir.',
+      viz: qTable(),
+    },
+    {
+      k: 'explain',
+      text: '**Köşegenler** boyunca git: önce $p + q = 2$, sonra $p + q = 3$, sonra $4$... Her köşegen sonludur.\n\nSadeleşebilen kesirleri ($\\frac{2}{2}$, $\\frac{2}{4}$) atla; onlar daha önce geldi. Sürgüyle listede ilerle.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sıra', min: 1, max: 11, value: 4 },
+        view: (k) => qTable(QLIST[k - 1][0], QLIST[k - 1][1]),
+        caption: (k) => `${k}. kesir: $\\frac{${QLIST[k - 1][0]}}{${QLIST[k - 1][1]}}$. Liste: $${QLIST.slice(0, k)
+          .map(([p, q]) => `\\tfrac{${p}}{${q}}`)
+          .join(', ')}$`,
+      },
+      rule: 'Pozitif kesirler sayılabilirdir: p + q = 2, 3, 4, … köşegenlerini sırayla dolaş, sadeleşenleri atla.',
+    },
+    {
+      k: 'quiz',
+      text: 'Köşegen sırasında (her köşegende $p$ büyükten küçüğe, sadeleşenler atlanır) liste $\\frac{1}{1}, \\frac{2}{1}, \\frac{1}{2}, \\frac{3}{1}, \\frac{1}{3}, \\dots$ diye başlar. $\\frac{3}{2}$ kaçıncı sıradadır?',
+      options: ['$5$', '$6$', '$7$', '$8$', '$9$'],
+      answer: 2,
+      why: '$p + q = 5$ köşegeni: $\\frac{4}{1}, \\frac{3}{2}, \\frac{2}{3}, \\frac{1}{4}$. Önceki köşegenlerden $5$ kesir geldi ($\\frac{2}{2}$ atlandı). $\\frac{4}{1}$ altıncı, $\\frac{3}{2}$ yedinci.',
+    },
+    {
+      k: 'example',
+      text: '**Teorem.** Pozitif kesirlerin kümesi sayılabilir sonsuzdur.',
+      lines: [
+        '$\\frac{p}{q}$ kesri, $p + q = s$ numaralı köşegendedir.',
+        '$s$. köşegende $s - 1$ hücre var: sonlu.',
+        'Öyleyse $\\frac{p}{q}$\'den önce sonlu sayıda hücre gelir.',
+        'Her kesir sonlu adımda listeye girer; atlananlar listeyi bozmaz.',
+        'Listedeki sıra numarası, $\\mathbb{N}$ ile kesirler arasında bir eşlemedir.',
+        'Negatifler için: $0$, sonra her kesrin önce artısı, sonra eksisi. $\\mathbb{Q}$ da sayılabilir.',
+      ],
+    },
+    {
+      k: 'input',
+      text: 'Tabloda (sadeleşenler dahil) $p + q = 2, 3, \\dots, 10$ köşegenlerinde toplam kaç hücre vardır?',
+      answer: 45,
+      hints: ['$s$. köşegende $s - 1$ hücre var.', '$1 + 2 + \\dots + 9$'],
+      solution: 'Köşegenlerdeki hücre sayıları $1, 2, \\dots, 9$. Toplam $\\frac{9 \\cdot 10}{2} = 45$.',
+    },
+    {
+      k: 'explain',
+      tag: 'dikkat',
+      text: 'Bir sıralama ancak **her** eleman sonlu adımda geliyorsa işe yarar.\n\n$\\frac{1}{1}, \\frac{1}{2}, \\frac{1}{3}, \\dots$ diye ilk satırdan gidersen $\\frac{2}{1}$\'e hiç ulaşamazsın. Sonsuz bir liste, bir sonsuz parçayı bitirmeden başka yere geçemez.',
+      rule: 'Bir sonsuz liste, ancak her eleman sonlu sayıda adımdan sonra geliyorsa bir eşleme verir.',
+    },
+    {
+      k: 'quiz',
+      text: 'Hangi sıralama $\\mathbb{N} \\times \\mathbb{N}$\'nin bütün $(a, b)$ ikililerini ($a, b \\geq 1$) sonlu adımlarda listeler?',
+      options: ['$a = 1$ için bütün $b$\'ler, sonra $a = 2$ için bütün $b$\'ler, ...', 'Önce $a = b$ olanlar, sonra diğerleri', '$a + b = 2, 3, 4, \\dots$ köşegenleri sırayla', 'Önce $b = 1$ için bütün $a$\'lar, sonra $b = 2$, ...', 'Rastgele seçerek'],
+      answer: 2,
+      why: 'Her köşegen sonludur; $(a, b)$ ikilisi $a + b$. köşegende sonlu adımda gelir. Satır ya da sütun sırası ilk satırda sonsuza dek kalır; "önce $a = b$" de hiç bitmez.',
+    },
+    {
+      k: 'explain',
+      tag: 'tarih',
+      when: '1874',
+      who: 'Georg Cantor',
+      text: 'Cantor, 1874 tarihli makalesinde rasyonel sayıların, hatta tam katsayılı polinomların kökü olan bütün **cebirsel** sayıların sayılabilir olduğunu gösterdi.\n\nAynı makalede gerçel sayıların sayılamayacağını da ispatladı. İki sonucun yan yana gelmesi büyük şaşkınlık yarattı.',
+    },
+    {
+      k: 'explain',
+      tag: 'kullanim',
+      text: '**Cantor eşleme fonksiyonu**, iki doğal sayıyı köşegen sırasıyla tek bir doğal sayıya çevirir ve geri açar. Hesaplanabilirlik kuramında ve bazı veri yapılarında iki anahtarı tek anahtarda saklamak için kullanılır.\n\nBir arama programı da kesirleri köşegen sırasıyla tarayınca hiçbirini atlamaz.',
+    },
+    {
+      k: 'explain',
+      tag: 'ozet',
+      text: '- $\\mathbb{Z}$: $0, 1, -1, 2, -2, \\dots$ sırası.\n- Kesirler: $p + q$ köşegenleri boyunca, sadeleşenleri atla.\n- $\\mathbb{N}$, $\\mathbb{Z}$ ve $\\mathbb{Q}$ aynı büyüklüktedir.\n\nKarıştırma: "sık" (her iki kesir arasında başka kesir var) olmak "daha çok eleman" demek değildir.',
+    },
+  ],
+  gens: [
+    // positions in 0, 1, −1, 2, −2, …
+    (r, lv) => {
+      if (lv === 1) {
+        const k = r.int(4, 40);
+        const z = zAt(k);
+        return numQ({
+          text: `$0, 1, -1, 2, -2, 3, -3, \\dots$ listesinde $0$ birinci sıradadır. $${k}$. sıradaki tam sayı kaçtır?`,
+          ans: z,
+          wrong: [-z, z + (z > 0 ? 1 : -1), k, Math.floor(k / 2)],
+          positive: false,
+          sol: [k % 2 === 0 ? `$${k}$ çift: pozitif bir sayı. $2z = ${k}$, $z = ${z}$` : `$${k}$ tek: sıfır ya da negatif. $-2z + 1 = ${k}$, $z = ${tex(z)}$`],
+        });
+      }
+      const z = lv === 2 ? r.int(-30, 30) : r.pick([r.int(-500, -40), r.int(40, 500)]);
+      return numQ({
+        text: `$0, 1, -1, 2, -2, 3, -3, \\dots$ listesinde $0$ birinci sıradadır. $${tex(z)}$ kaçıncı sıradadır?`,
+        ans: zPos(z),
+        wrong: [zPos(-z), Math.abs(z), 2 * Math.abs(z) - 1 || 3, zPos(z) + 2],
+        sol: [z > 0 ? `$${z} > 0$: pozitifler çift sıralarda, $${z}$ sayısı $2 \\cdot ${z} = ${2 * z}$. sırada.` : `$${tex(z)} \\leq 0$: sırası $-2z + 1 = ${-2 * z} + 1 = ${-2 * z + 1}$.`],
+      });
+    },
+    // the diagonal list of fractions
+    (r, lv) => {
+      if (lv === 3) {
+        const k = r.int(12, 60);
+        const [p, q] = QLIST[k - 1];
+        const [p1, q1] = QLIST[k];
+        const [p0, q0] = QLIST[k - 2];
+        return fracQ({
+          text: `Pozitif kesirler köşegen sırasıyla listeleniyor: $p + q = 2, 3, \\dots$; her köşegende $p$ büyükten küçüğe; sadeleşebilen kesirler atlanıyor. Listenin $${k}$. kesri hangisidir?`,
+          ans: [p, q],
+          wrong: [[q, p], [p1, q1], [p0, q0], [p + 1, q]],
+          sol: [`Köşegenleri tek tek say; her köşegende sade kesirleri ekle.`, `$${k - 1}$. kesir $\\frac{${p0}}{${q0}}$, $${k}$. kesir $\\frac{${p}}{${q}}$.`],
+        });
+      }
+      const k = r.int(lv === 1 ? 4 : 10, lv === 1 ? 12 : 40);
+      const [p, q] = QLIST[k - 1];
+      const s = p + q;
+      const before = QLIST.filter(([a, b]) => a + b < s).length;
+      return numQ({
+        text: `Pozitif kesirler köşegen sırasıyla listeleniyor: $p + q = 2, 3, \\dots$; her köşegende $p$ büyükten küçüğe; sadeleşebilen kesirler atlanıyor. $\\frac{${p}}{${q}}$ kaçıncı sıradadır?`,
+        ans: k,
+        wrong: [qPos(q, p), k + 1, k - 1, ((s - 1) * (s - 2)) / 2 + q],
+        sol: [`$\\frac{${p}}{${q}}$, $p + q = ${s}$ köşegeninde.`, `Önceki köşegenlerde $${before}$ sade kesir var.`, `Bu köşegende sırası: $${QLIST.filter(([a, b]) => a + b === s && a >= p).map(([a, b]) => `\\tfrac{${a}}{${b}}`).join(', ')}$`, `Cevap: $${before} + ${k - before} = ${k}$`],
+      });
+    },
+    // the full table without skipping: index = (s−1)(s−2)/2 + q
+    (r, lv) => {
+      const top = lv === 1 ? 6 : lv === 2 ? 15 : 40;
+      const p = r.int(1, top);
+      const q = r.int(1, top);
+      const s = p + q;
+      const ans = ((s - 1) * (s - 2)) / 2 + q;
+      return numQ({
+        text: `Tablonun bütün hücreleri (sadeleşenler dahil) köşegen sırasıyla numaralanıyor: $p + q = 2, 3, \\dots$; her köşegende $p$ büyükten küçüğe. $\\frac{${p}}{${q}}$ hücresi kaçıncıdır?`,
+        ans,
+        wrong: [((s - 1) * (s - 2)) / 2 + p, ((s - 1) * (s - 2)) / 2, (s * (s - 1)) / 2 + q, ans - 1],
+        sol: [`Köşegen $s = ${s}$. Önceki köşegenlerde $1 + 2 + \\dots + ${s - 2} = ${((s - 1) * (s - 2)) / 2}$ hücre var.`, `Bu köşegende $p$ değeri $${s - 1}$${ek(s - 1, 'den')} başlar; $\\frac{${p}}{${q}}$ hücresi $${q}$. sırada.`, `Cevap: $${((s - 1) * (s - 2)) / 2} + ${q} = ${ans}$`],
+      });
+    },
+  ],
+};
+
+// ---------------------------------------------------------------- Cantor'un köşegen yöntemi
+/** the six listed numbers of the lesson (digits after "0,") */
+const LIST6 = ['141592', '718281', '335333', '500000', '246852', '995127'];
+/** the diagonal rule of the lesson: a 5 becomes 4, every other digit becomes 5 */
+const flip = (c: string) => (c === '5' ? '4' : '5');
+
+const diagTable = (rows: string[], upto: number) => ({
+  t: 'table' as const,
+  head: ['', ...rows[0].split('').map((_, j) => `${j + 1}.`)],
+  rows: rows.map((r, i) => [`$r_{${i + 1}}$`, ...r.split('').map((c, j) => (i === j && j < upto ? `**${c}**` : c))]),
+});
+
+const kosegen: Lesson = {
+  id: 'ileri-cantor-kosegen',
+  goal: 'Köşegen yöntemiyle 0 ile 1 arasındaki gerçel sayıların sayılamayacağını ispatlayabilir ve bir listeye göre köşegen sayıyı kurabilirsin.',
+  steps: [
+    {
+      k: 'explain',
+      tag: 'neden',
+      text: '$\\mathbb{Z}$ sayılabilir, kesirler de sayılabilir. Belki **her** sonsuz küme sayılabilirdir?\n\n$0$ ile $1$ arasındaki bütün gerçel sayıları bir listeye dizmeyi dene: $r_1, r_2, r_3, \\dots$ Hiçbirini atlamadan yapılabilir mi?',
+    },
+    {
+      k: 'explain',
+      text: 'Her gerçel sayı ondalık açılımla yazılır: $0{,}a_1 a_2 a_3 \\dots$ Örneğin $\\frac{1}{3} = 0{,}333\\dots$\n\nBirinin liste yaptığını **varsay**. Satır $n$\'de $r_n$ sayısının basamakları yazılı. Kalın rakamlar **köşegeni** oluşturur: $r_n$\'nin $n$. basamağı.',
+      viz: diagTable(LIST6, 6),
+    },
+    {
+      k: 'explain',
+      text: 'Yeni bir sayı $d$ kur. $d$\'nin $n$. basamağı, $r_n$\'nin $n$. basamağından **farklı** olsun. Kural: köşegendeki rakam $5$ ise $4$, değilse $5$ yaz.\n\nSürgüyle köşegende ilerle ve $d$\'nin basamaklarını izle.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Basamak', min: 1, max: 6, value: 3 },
+        view: (k) => diagTable(LIST6, k),
+        caption: (k) => `$d = 0{,}${LIST6.slice(0, k).map((r, i) => flip(r[i])).join('')}\\dots$`,
+      },
+      rule: 'Köşegen sayı: n. basamağı, listedeki n. sayının n. basamağından farklı seçilir. Bu sayı listede olamaz.',
+    },
+    {
+      k: 'quiz',
+      text: 'Liste: $r_1 = 0{,}5271\\dots$, $r_2 = 0{,}3509\\dots$, $r_3 = 0{,}8814\\dots$, $r_4 = 0{,}6025\\dots$ Kural: köşegen rakamı $5$ ise $4$, değilse $5$. $d$\'nin ilk dört basamağı nedir?',
+      options: ['$0{,}5515$', '$0{,}4454$', '$0{,}4445$', '$0{,}6626$', '$0{,}5545$'],
+      answer: 1,
+      why: 'Köşegen: $r_1$\'in 1. basamağı $5$, $r_2$\'nin 2. basamağı $5$, $r_3$\'ün 3. basamağı $1$, $r_4$\'ün 4. basamağı $5$. Kurala göre $4, 4, 5, 4$. $0{,}5515$ köşegenin kendisidir.',
+    },
+    {
+      k: 'example',
+      text: '**Teorem.** $0$ ile $1$ arasındaki gerçel sayılar sayılamaz.',
+      lines: [
+        'Olmayana ergi: bu sayılar bir listeye dizilsin: $r_1, r_2, r_3, \\dots$',
+        'Köşegen kuralıyla $d = 0{,}d_1 d_2 d_3 \\dots$ sayısını kur.',
+        '$d$ yalnız $4$ ve $5$ rakamlarından oluşur; $0$ ile $1$ arasındadır.',
+        'Her $n$ için $d$, $r_n$\'den $n$. basamakta ayrılır: $d \\neq r_n$.',
+        'Öyleyse $d$ listede yok. Ama liste hepsini içeriyordu. Çelişki.',
+        'Böyle bir liste yoktur: $(0, 1)$ aralığı sayılamaz.',
+      ],
+    },
+    {
+      k: 'explain',
+      text: 'Demek ki iki farklı sonsuzluk var. $\\mathbb{N}$, $\\mathbb{Z}$, $\\mathbb{Q}$: sayılabilir; büyüklüğüne $\\aleph_0$ denir ("alef sıfır" diye okunur).\n\n$\\mathbb{R}$ sayılamaz; ondan **kesin olarak büyüktür**. $\\mathbb{N}$, $\\mathbb{R}$\'nin içine birebir girer ama örten bir eşleme yoktur.',
+      viz: { t: 'formula', tex: '|\\mathbb{N}| = |\\mathbb{Z}| = |\\mathbb{Q}| = \\aleph_0 \\; < \\; |\\mathbb{R}|', note: '|A|: A\'nın büyüklüğü (kardinalitesi).' },
+      rule: 'ℕ, ℤ, ℚ sayılabilir (ℵ₀); ℝ sayılamaz ve ondan kesin olarak büyüktür.',
+    },
+    {
+      k: 'input',
+      text: 'Listedeki $1000$. sayının $1000$. basamağı $7$. Ders kuralıyla ($5$ ise $4$, değilse $5$) $d$\'nin $1000$. basamağı kaçtır?',
+      answer: 5,
+      hints: ['Kural yalnız o basamağa bakar: $7$, $5$\'e eşit mi?'],
+      solution: '$7 \\neq 5$, öyleyse $d$\'nin $1000$. basamağı $5$. Böylece $d$, $r_{1000}$\'den kesin farklıdır.',
+    },
+    {
+      k: 'explain',
+      tag: 'dikkat',
+      text: 'Neden kuralda $0$ ve $9$ yok? Bazı sayıların iki ondalık yazılışı vardır: $0{,}4999\\dots = 0{,}5000\\dots$\n\n$d$ yalnız $4$ ve $5$\'ten oluşunca bu ikilik doğmaz. Basamakları farklı olan iki yazılış gerçekten farklı sayılardır.',
+    },
+    {
+      k: 'quiz',
+      text: 'Aynı köşegen yöntemi neden $\\mathbb{Q}$\'nun sayılamaz olduğunu ispatlamaz?',
+      options: ['Kesirlerin ondalık açılımı yoktur.', 'Kesirler listelenemez.', '$\\mathbb{Q}$ sonlu bir kümedir.', 'Köşegen sayı $d$ rasyonel olmak zorunda değil; listede olmaması çelişki doğurmaz.', 'Köşegende her zaman $5$ çıkar.'],
+      answer: 3,
+      why: 'Kesirleri listelediğinde $d$ kurulur ama genelde irrasyoneldir. "Listede rasyonel olmayan bir sayı yok" bir çelişki değildir. Zaten kesirlerin köşegen sırasıyla listelendiğini gördün.',
+    },
+    {
+      k: 'explain',
+      tag: 'tarih',
+      when: '1874 – 1891',
+      who: 'Georg Cantor',
+      text: 'Cantor gerçel sayıların sayılamadığını ilk kez 1874\'te başka bir yolla ispatladı. Köşegen yöntemini 1891\'de yayımladı.\n\nDönemin bazı matematikçileri farklı sonsuzluk fikrine sert karşı çıktı. Bugün bu sonuç küme kuramının temelidir.',
+    },
+    {
+      k: 'explain',
+      tag: 'kullanim',
+      text: 'Turing 1936\'da köşegen fikriyle şunu ispatladı: bir programın sonunda durup durmayacağını her program için doğru söyleyen bir program yazılamaz.\n\nBu yüzden hiçbir virüs tarayıcısı ya da derleyici, her programın davranışını kesin olarak önceden bilemez.',
+    },
+    {
+      k: 'explain',
+      tag: 'ozet',
+      text: '- Liste var sayılır; köşegen sayı $d$ her satırdan bir basamakta ayrılır.\n- $d$ listede yok: $(0, 1)$ sayılamaz.\n- Sonsuzluklar farklıdır: $\\aleph_0 < |\\mathbb{R}|$.\n\nKarıştırma: "sonsuz" ile "sayılabilir sonsuz" aynı şey değildir.',
+    },
+  ],
+  gens: [
+    // build the diagonal number
+    (r, lv) => {
+      const k = lv === 1 ? 4 : lv === 2 ? 5 : 6;
+      const rows = Array.from({ length: k }, () => Array.from({ length: k }, () => String(r.pick([r.int(0, 9), 5, 3]))).join(''));
+      const three = lv === 3;
+      const rule = three ? (c: string) => (c === '3' ? '7' : '3') : flip;
+      const diag = rows.map((row, i) => row[i]).join('');
+      const d = diag.split('').map(rule).join('');
+      const alt = diag.split('').map((c) => (three ? flip(c) : c === '3' ? '7' : '3')).join('');
+      const one = d.slice(0, -1) + diag[k - 1];
+      const fromRow = rows[0].split('').map(rule).join('');
+      const cands = [diag, alt, one, fromRow, d.split('').reverse().join(''), d.slice(1) + d[0]];
+      const wrong = [...new Set(cands.filter((x) => x !== d))].slice(0, 4).map((x) => `$0{,}${x}$`);
+      while (wrong.length < 4) wrong.push(`$0{,}${d.slice(0, wrong.length) + rule(d[wrong.length]) + d.slice(wrong.length + 1)}$`);
+      return mcq({
+        text: `Tablodaki satırlar listenin ilk $${k}$ sayısının ilk $${k}$ basamağıdır. Kural: köşegen rakamı ${three ? '$3$ ise $7$, değilse $3$' : '$5$ ise $4$, değilse $5$'}. Köşegen sayı $d$\'nin ilk $${k}$ basamağı nedir?`,
+        viz: diagTable(rows, k),
+        right: `$0{,}${d}$`,
+        wrong,
+        sol: [`Köşegen: her $r_n$\'nin $n$. basamağı: $${diag.split('').join(', ')}$`, `Kuralı her rakama uygula: $${d.split('').join(', ')}$`, `$d = 0{,}${d}\\dots$: her $r_n$\'den $n$. basamakta ayrılır.`],
+      });
+    },
+    // countable or not
+    (r, lv) => {
+      const cnt = lv === 1 ? ['$\\mathbb{N}$', '$\\mathbb{Z}$', '$\\mathbb{Q}$', 'Çift doğal sayılar', 'Asal sayılar'] : lv === 2 ? ['$\\mathbb{Q}$', '$\\mathbb{N} \\times \\mathbb{N}$', '$[0, 1]$ aralığındaki kesirler', 'Tam kareler', '$\\mathbb{Z} \\times \\mathbb{Z}$'] : ['Cebirsel sayılar', 'Sonlu uzunluktaki 0-1 dizileri', '$\\mathbb{N}$\'nin sonlu alt kümeleri', 'Bütün bilgisayar programları', '$\\mathbb{Q} \\times \\mathbb{Q}$'];
+      const unc = lv === 1 ? ['$\\mathbb{R}$', '$[0, 1]$ aralığı', '$(0, 1)$ aralığı', 'İrrasyonel sayılar', 'Karmaşık sayılar'] : lv === 2 ? ['$(0; 0{,}001)$ aralığı', 'İrrasyonel sayılar', 'Karmaşık sayılar', 'Sonsuz uzunluktaki 0-1 dizileri', '$[0, 1]$ aralığı'] : ['Sonsuz uzunluktaki 0-1 dizileri', '$\\mathbb{N}$\'nin bütün alt kümeleri', 'İrrasyonel sayılar', '$(0; 0{,}001)$ aralığı', 'Aşkın (cebirsel olmayan) gerçel sayılar'];
+      const askUnc = r.bool();
+      const right = askUnc ? r.pick(unc) : r.pick(cnt);
+      const wrong = r.shuffle(askUnc ? cnt : unc).slice(0, 4);
+      return mcq({
+        text: askUnc ? 'Aşağıdaki kümelerden hangisi **sayılamaz**?' : 'Aşağıdaki kümelerden hangisi **sayılabilir**?',
+        right,
+        wrong,
+        sol: askUnc
+          ? [`${right}: köşegen yöntemiyle (ya da $\\mathbb{R}$ ile eşlenerek) sayılamaz.`, 'Diğerleri bir listeye dizilebilir: köşegen sırası ya da uzunluğa göre sıralama.']
+          : [`${right}: elemanları bir listeye dizilebilir (köşegen sırası ya da uzunluğa göre sıralama).`, 'Diğerleri bir gerçel sayı aralığı kadar büyüktür; köşegen yöntemiyle sayılamaz.'],
+      });
+    },
+    // the diagonal of 0-1 strings, read in base two
+    (r, lv) => {
+      const k = lv === 1 ? 3 : lv === 2 ? 4 : r.int(5, 6);
+      const rows = Array.from({ length: k }, () => Array.from({ length: k }, () => String(r.int(0, 1))).join(''));
+      const diag = rows.map((row, i) => row[i]).join('');
+      const d = diag
+        .split('')
+        .map((c) => (c === '0' ? '1' : '0'))
+        .join('');
+      const val = (s: string) => parseInt(s, 2);
+      return numQ({
+        text: `Satırlar $${k}$ uzunluklu 0-1 dizileridir. Köşegendeki her rakamı tersine çevirerek ($0 \\to 1$, $1 \\to 0$) yeni dizi $d$\'yi kur. $d$\'yi ikilik tabanda bir sayı olarak oku. Onluk tabanda değeri kaçtır?`,
+        viz: diagTable(rows, k),
+        ans: val(d),
+        wrong: [val(diag), val(d.split('').reverse().join('')), val(d) + 1, val(rows[0])],
+        sol: [`Köşegen: $${diag}$. Ters çevir: $d = ${d}$`, `$d$ hiçbir satıra eşit değil: $n$. satırdan $n$. rakamda ayrılır.`, `$(${d})_2 = ${d.split('').map((c, i) => `${c} \\cdot 2^{${k - 1 - i}}`).join(' + ')} = ${val(d)}$`],
+      });
+    },
+  ],
+};
+
+// ---------------------------------------------------------------- Sonsuzluğun basamakları
+const setTex = (xs: number[]) => (xs.length ? `\\{${[...xs].sort((a, b) => a - b).join(', ')}\\}` : '\\emptyset');
+
+const kuvvet: Lesson = {
+  id: 'ileri-kuvvet-kumesi',
+  goal: 'Bir kümenin alt küme sayısını açıklayabilir, Cantor teoremini ispatlayabilir ve süreklilik hipotezinin durumunu doğru anlatabilirsin.',
+  steps: [
+    {
+      k: 'explain',
+      tag: 'neden',
+      text: '$\\{a, b, c\\}$ kümesinden kaç farklı alt küme seçebilirsin? Boş küme $\\emptyset$ ve kümenin kendisi de sayılır.\n\nBir kümenin bütün alt kümelerinin kümesine **kuvvet kümesi** denir: $\\mathcal{P}(A)$ ("A\'nın kuvvet kümesi" diye okunur).',
+    },
+    {
+      k: 'explain',
+      text: 'Bir alt küme kurarken her eleman için tek soru sorulur: alınacak mı? İki cevap var: evet ya da hayır.\n\n$n$ eleman, her biri için $2$ seçenek: $2 \\cdot 2 \\cdots 2 = 2^n$ alt küme.',
+      viz: { t: 'tree', root: { label: 'başla', kids: [{ label: 'a var', edge: 'a?', kids: [{ label: '{a, b}', edge: 'b?' }, { label: '{a}', edge: 'b yok' }] }, { label: 'a yok', kids: [{ label: '{b}', edge: 'b?' }, { label: '∅', edge: 'b yok' }] }] } },
+      rule: 'n elemanlı bir kümenin 2ⁿ alt kümesi vardır: |𝒫(A)| = 2ⁿ.',
+    },
+    {
+      k: 'quiz',
+      text: '$A = \\{1, 2, 3, 4, 5\\}$ kümesinin kaç alt kümesi vardır?',
+      options: ['$10$', '$25$', '$32$', '$31$', '$120$'],
+      answer: 2,
+      why: '$2^5 = 32$. $31$, boş kümeyi unutmaktan; $25 = 5^2$, kuvvetle kareyi karıştırmaktan; $120 = 5!$, sıralamaları saymaktan gelir.',
+    },
+    {
+      k: 'explain',
+      text: 'Sonlu kümede $2^n > n$: kuvvet kümesi hep daha büyük. Sürgüyle dene.\n\n**Cantor teoremi**: **her** $A$ kümesi için, sonsuz olsa bile, $A$\'dan $\\mathcal{P}(A)$\'ya örten fonksiyon yoktur. Yani $\\mathcal{P}(A)$ her zaman $A$\'dan kesin büyüktür.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 0, max: 10, value: 3 },
+        view: (n) => ({ t: 'chart', kind: 'bar', data: [{ label: 'n', value: n }, { label: '2ⁿ', value: 2 ** n }] }),
+        caption: (n) => `$n = ${n}$, $2^{${n}} = ${2 ** n}$`,
+      },
+      rule: 'Cantor teoremi: hiçbir A kümesi için A\'dan 𝒫(A)\'ya örten fonksiyon yoktur; |A| < |𝒫(A)|.',
+    },
+    {
+      k: 'example',
+      text: '**İspat.** $f: A \\to \\mathcal{P}(A)$ herhangi bir fonksiyon olsun. $f$\'nin örten olmadığını göster. ($x \\in B$: "$x$, $B$\'nin elemanıdır"; $\\notin$: "elemanı değildir".)',
+      lines: [
+        'Her $x$ için $f(x)$, $A$\'nın bir alt kümesidir. $x$ ona ait olabilir de olmayabilir de.',
+        '$D = \\{x \\in A : x \\notin f(x)\\}$ kümesini kur.',
+        '$f$ örten olsaydı bir $y$ için $f(y) = D$ olurdu.',
+        '$y \\in D$ ise $D$\'nin tanımından $y \\notin f(y) = D$. Çelişki.',
+        '$y \\notin D$ ise $y \\notin f(y)$, yani tanımdan $y \\in D$. Çelişki.',
+        'Böyle bir $y$ yoktur: $D$\'ye ok gelmez. $f$ örten değildir.',
+      ],
+    },
+    {
+      k: 'quiz',
+      text: '$A = \\{1, 2, 3\\}$ ve $f(1) = \\{1, 2\\}$, $f(2) = \\{1\\}$, $f(3) = \\emptyset$. $D = \\{x : x \\notin f(x)\\}$ hangisidir?',
+      options: ['$\\{1\\}$', '$\\{1, 2\\}$', '$\\emptyset$', '$\\{2, 3\\}$', '$\\{1, 2, 3\\}$'],
+      answer: 3,
+      why: '$1 \\in f(1)$: $1 \\notin D$. $2 \\notin f(2) = \\{1\\}$: $2 \\in D$. $3 \\notin \\emptyset$: $3 \\in D$. $D = \\{2, 3\\}$ ve gerçekten hiçbir $f(x)$\'e eşit değil.',
+    },
+    {
+      k: 'explain',
+      text: 'Teoremi tekrar tekrar uygula: $\\mathbb{N}$, $\\mathcal{P}(\\mathbb{N})$, $\\mathcal{P}(\\mathcal{P}(\\mathbb{N}))$, ... Her biri öncekinden büyük. **Sonsuzlukların sonu yoktur.**\n\nAyrıca $\\mathcal{P}(\\mathbb{N})$, $\\mathbb{R}$ ile aynı büyüklüktedir: $2^{\\aleph_0}$.',
+      viz: { t: 'formula', tex: '\\aleph_0 \\; < \\; 2^{\\aleph_0} \\; < \\; 2^{2^{\\aleph_0}} \\; < \\; \\cdots' },
+    },
+    {
+      k: 'input',
+      text: '$A = \\{a, b\\}$ olsun. $\\mathcal{P}(\\mathcal{P}(A))$ kümesinin kaç elemanı vardır?',
+      answer: 16,
+      hints: ['Önce $|\\mathcal{P}(A)|$ kaç?', '$|\\mathcal{P}(A)| = 4$. Şimdi 4 elemanlı kümenin alt küme sayısı.'],
+      solution: '$|\\mathcal{P}(A)| = 2^2 = 4$. $|\\mathcal{P}(\\mathcal{P}(A))| = 2^4 = 16$.',
+    },
+    {
+      k: 'explain',
+      tag: 'dikkat',
+      text: '$\\mathcal{P}(A)$\'nın elemanları **kümelerdir**. $a \\in A$ ama $a \\in \\mathcal{P}(A)$ değil; $\\{a\\} \\in \\mathcal{P}(A)$.\n\n$\\emptyset$ her kümenin alt kümesidir; bu yüzden $\\emptyset \\in \\mathcal{P}(A)$ her zaman doğrudur.',
+    },
+    {
+      k: 'explain',
+      tag: 'tarih',
+      when: '1878 – 1963',
+      who: 'Cantor, Hilbert, Gödel, Cohen',
+      text: '**Süreklilik hipotezi**: $\\aleph_0$ ile $2^{\\aleph_0}$ arasında başka bir büyüklük yoktur. Cantor 1878\'de ortaya attı; Hilbert 1900 listesinin ilk problemi yaptı.\n\nGödel 1940\'ta küme kuramının standart aksiyomlarıyla (ZFC) **çürütülemeyeceğini**, Cohen 1963\'te **ispatlanamayacağını** gösterdi.',
+    },
+    {
+      k: 'quiz',
+      text: 'Süreklilik hipotezinin bugünkü durumu hangisidir?',
+      options: ['Cantor ispatladı.', 'Bir karşı örnekle çürütüldü.', 'Bilgisayarla büyük sınırlara kadar denendi.', 'ZFC aksiyomlarıyla ne ispatlanabilir ne çürütülebilir; bu ispatlanmış bir sonuçtur.', 'Henüz kimse üzerinde çalışmadı.'],
+      answer: 3,
+      why: 'Gödel (1940) ve Cohen (1963) birlikte hipotezin ZFC\'den **bağımsız** olduğunu ispatladı. Bu "henüz bilinmiyor" demek değildir: bu aksiyomlarla karar verilemeyeceği kesin olarak bilinir.',
+    },
+    {
+      k: 'explain',
+      tag: 'kullanim',
+      text: 'Bir alışveriş sitesinde 20 filtre seçeneği varsa olası filtre birleşimleri $2^{20} = 1\\,048\\,576$ tanedir. Bu yüzden siteler her birleşimi önceden hazırlamaz, istek gelince hesaplar.\n\nBilgisayarda bir kümenin alt kümeleri de 0-1 dizileriyle (bit maskesi) saklanır.',
+    },
+    {
+      k: 'explain',
+      tag: 'ozet',
+      text: '- $n$ elemanlı kümenin $2^n$ alt kümesi var.\n- Cantor: $|A| < |\\mathcal{P}(A)|$, sonsuz $A$ için de. Sonsuzlukların sonu yok.\n- Süreklilik hipotezi ZFC\'den bağımsızdır.\n\nKarıştırma: $a \\in A$ ile $\\{a\\} \\in \\mathcal{P}(A)$.',
+    },
+  ],
+  gens: [
+    // counting subsets
+    (r, lv) => {
+      const n = r.int(3, lv === 1 ? 8 : 10);
+      if (lv === 1)
+        return numQ({ text: `$${n}$ elemanlı bir kümenin kaç alt kümesi vardır?`, ans: 2 ** n, wrong: [2 ** n - 1, n * n, 2 * n, 2 ** (n - 1)], sol: [`Her eleman için iki seçenek: al ya da alma.`, `$2^{${n}} = ${2 ** n}$`] });
+      if (lv === 2) {
+        const kind = r.int(0, 2);
+        if (kind === 0)
+          return numQ({ text: `$A = \\{1, 2, \\dots, ${n}\\}$. $1$ elemanını **içeren** kaç alt küme vardır?`, ans: 2 ** (n - 1), wrong: [2 ** n, 2 ** n - 1, n, 2 ** (n - 1) - 1], sol: ['$1$ kesin alınıyor; kalan elemanlar için iki seçenek.', `$2^{${n - 1}} = ${2 ** (n - 1)}$`] });
+        if (kind === 1) {
+          const k = r.int(2, n - 1);
+          return numQ({ text: `$${n}$ elemanlı bir kümenin tam $${k}$ elemanlı kaç alt kümesi vardır?`, ans: comb(n, k), wrong: [2 ** k, comb(n, k - 1) === comb(n, k) ? comb(n, k) + n : comb(n, k - 1), n * k, 2 ** n], sol: [`$${n}$ elemandan $${k}$ tanesini seçmek: $C(${n}, ${k})$`, `$C(${n}, ${k}) = ${comb(n, k)}$`] });
+        }
+        return numQ({ text: `$${n}$ elemanlı bir kümenin boş olmayan ve kendisine eşit olmayan (öz) kaç alt kümesi vardır?`, ans: 2 ** n - 2, wrong: [2 ** n, 2 ** n - 1, 2 ** (n - 1), 2 ** n - 3], sol: [`Bütün alt kümeler: $2^{${n}} = ${2 ** n}$`, `$\\emptyset$ ve kümenin kendisini çıkar: $${2 ** n} - 2 = ${2 ** n - 2}$`] });
+      }
+      if (r.bool()) {
+        const m = r.int(1, 3);
+        const P = 2 ** m;
+        return numQ({ text: `$|A| = ${m}$ olsun. $\\mathcal{P}(\\mathcal{P}(A))$ kümesinin kaç elemanı vardır?`, ans: 2 ** P, wrong: [2 ** m, P * P, 2 ** (P - 1), 2 ** P - 1], sol: [`$|\\mathcal{P}(A)| = 2^{${m}} = ${P}$`, `$|\\mathcal{P}(\\mathcal{P}(A))| = 2^{${P}} = ${2 ** P}$`] });
+      }
+      return numQ({ text: `$A = \\{1, 2, \\dots, ${n}\\}$. $1$\'i içeren ama $2$\'yi içermeyen kaç alt küme vardır?`, ans: 2 ** (n - 2), wrong: [2 ** (n - 1), 2 ** n, 2 ** (n - 2) - 1, 2 ** (n - 3)], sol: ['$1$ alınıyor, $2$ alınmıyor: ikisi için seçim yok.', `Kalan $${n - 2}$ eleman için iki seçenek: $2^{${n - 2}} = ${2 ** (n - 2)}$`] });
+    },
+    // Cantor's set D for a given f
+    (r, lv) => {
+      const k = lv === 1 ? 3 : lv === 2 ? 4 : 5;
+      const all = Array.from({ length: k }, (_, i) => i + 1);
+      const f = all.map(() => all.filter(() => r.bool(0.45)));
+      const D = all.filter((x) => !f[x - 1].includes(x));
+      const notD = all.filter((x) => f[x - 1].includes(x));
+      const key = (xs: number[]) => setTex(xs);
+      const seen = new Set<string>([key(D)]);
+      const wrong: string[] = [];
+      const add = (xs: number[]) => {
+        const s = key(xs);
+        if (!seen.has(s)) {
+          seen.add(s);
+          wrong.push(`$${s}$`);
+        }
+      };
+      add(notD);
+      add(all);
+      add(f[0]);
+      add(D.slice(1));
+      add([...D, ...notD.slice(0, 1)]);
+      for (let t = 0; wrong.length < 4 && t < 50; t++) add(all.filter(() => r.bool()));
+      return mcq({
+        text: `$A = ${setTex(all)}$ ve $f: A \\to \\mathcal{P}(A)$ tablodaki gibi. $D = \\{x \\in A : x \\notin f(x)\\}$ hangisidir?`,
+        viz: { t: 'table', head: ['$x$', ...all.map((x) => `$${x}$`)], rows: [['$f(x)$', ...f.map((s) => `$${setTex(s)}$`)]] },
+        right: `$${key(D)}$`,
+        wrong: wrong.slice(0, 4),
+        sol: [...all.map((x) => `$${x} ${f[x - 1].includes(x) ? '\\in' : '\\notin'} ${setTex(f[x - 1])}$: $${x}$ ${f[x - 1].includes(x) ? "D'de yok" : "D'de var"}.`).slice(0, 6), `$D = ${key(D)}$. Hiçbir $f(x)$, $D$\'ye eşit değil.`],
+      });
+    },
+    // which statement about sizes is true
+    (r, lv) => {
+      const T = ['$|\\mathbb{N}| = |\\mathbb{Z}|$', '$|\\mathbb{N}| = |\\mathbb{Q}|$', '$|\\mathbb{N}| < |\\mathbb{R}|$', '$|\\mathcal{P}(\\mathbb{N})| = |\\mathbb{R}|$', '$|\\mathbb{R}| < |\\mathcal{P}(\\mathbb{R})|$', '$|(0, 1)| = |\\mathbb{R}|$', '$|2\\mathbb{N}| = |\\mathbb{N}|$'];
+      const F = ['$|\\mathbb{N}| < |\\mathbb{Q}|$', '$|\\mathbb{Q}| = |\\mathbb{R}|$', '$|\\mathbb{R}| = |\\mathcal{P}(\\mathbb{R})|$', '$|\\mathbb{N}| = |\\mathcal{P}(\\mathbb{N})|$', '$|\\mathbb{Z}| < |\\mathbb{Q}|$', '$|(0, 1)| < |\\mathbb{R}|$', '$|\\mathcal{P}(\\mathbb{N})| < |\\mathbb{R}|$', '$|2\\mathbb{N}| < |\\mathbb{N}|$'];
+      const askFalse = lv === 3;
+      const pT = lv === 1 ? T.slice(0, 3) : T;
+      const pF = lv === 1 ? F.slice(0, 5) : F;
+      const right = askFalse ? r.pick(pF) : r.pick(pT);
+      const wrong = r.shuffle(askFalse ? pT : pF).slice(0, 4);
+      return mcq({
+        text: askFalse ? 'Aşağıdakilerden hangisi **yanlıştır**? ($|A|$: $A$\'nın büyüklüğü; $2\\mathbb{N}$: çift doğal sayılar)' : 'Aşağıdakilerden hangisi **doğrudur**? ($|A|$: $A$\'nın büyüklüğü; $2\\mathbb{N}$: çift doğal sayılar)',
+        right,
+        wrong,
+        sol: ['$\\mathbb{N}$, $\\mathbb{Z}$, $\\mathbb{Q}$ ve çift sayılar sayılabilir: hepsi $\\aleph_0$.', '$\\mathbb{R}$, $(0, 1)$ ve $\\mathcal{P}(\\mathbb{N})$ aynı büyüklükte ve $\\aleph_0$\'dan büyük.', 'Cantor teoremi: her küme kuvvet kümesinden küçüktür.', `Cevap: ${right}`],
+      });
+    },
+  ],
+};
+
+// ---------------------------------------------------------------- Russell paradoksu
+type El = number | number[];
+const elTex = (e: El) => (typeof e === 'number' ? String(e) : setTex(e));
+const elKey = (e: El) => (typeof e === 'number' ? `n${e}` : `s${[...e].sort().join(',')}`);
+
+const russell: Lesson = {
+  id: 'ileri-russell',
+  goal: 'Russell paradoksunu adım adım anlatabilir ve aksiyomatik küme kuramının bu paradoksu nasıl önlediğini açıklayabilirsin.',
+  steps: [
+    {
+      k: 'explain',
+      tag: 'neden',
+      text: 'Bir köyde tek bir berber var. Kural: berber, kendini tıraş **etmeyen** herkesi tıraş eder; kendini tıraş edeni tıraş etmez.\n\nSoru: berber kendini tıraş eder mi?',
+    },
+    {
+      k: 'explain',
+      text: 'İki durum dene.\n\n- Ederse: kendini tıraş eden biridir. Kurala göre onu tıraş **etmemeli**.\n- Etmezse: kendini tıraş etmeyen biridir. Kurala göre onu tıraş **etmeli**.\n\nİki durumda da çelişki çıkar.',
+      viz: { t: 'table', head: ['Varsayım', 'Kural ne der?', 'Sonuç'], rows: [['Eder', 'Etmemeli', 'Çelişki'], ['Etmez', 'Etmeli', 'Çelişki']] },
+    },
+    {
+      k: 'quiz',
+      text: 'Berber bilmecesinin doğru çözümü hangisidir?',
+      options: ['Berber kendini tıraş eder.', 'Berber kendini tıraş etmez.', 'Böyle bir kurala uyan berber olamaz.', 'Mantık kuralları yanlıştır.', 'Berber kadın olmalıdır.'],
+      answer: 2,
+      why: 'İki seçenek de çelişkiye götürüyor. Öyleyse varsayım yanlıştır: bu kurala uyan bir berber yoktur. Olmayana ergi tam olarak bunu söyler.',
+    },
+    {
+      k: 'explain',
+      text: 'Eski sezgi: "her özellik bir küme belirler". Örneğin "kendini eleman olarak içermeyen kümeler".\n\n$\\{1, 2\\}$ kendini içermez: $\\{1, 2\\} \\notin \\{1, 2\\}$. Russell bu özellikle bir küme kurdu:\n\n$$R = \\{x : x \\notin x\\}$$',
+      rule: 'Russell kümesi: R = {x : x ∉ x}, kendini içermeyen kümelerin kümesi.',
+    },
+    {
+      k: 'example',
+      text: '$R$, kendisinin bir elemanı mıdır?',
+      lines: [
+        'Durum 1: $R \\in R$. O zaman $R$, $R$\'nin özelliğini taşır: $R \\notin R$. Çelişki.',
+        'Durum 2: $R \\notin R$. O zaman $R$ özelliği taşır, yani $R \\in R$. Çelişki.',
+        'Her küme ya kendini içerir ya içermez; üçüncü yol yok.',
+        'Öyleyse $R$ bir küme olamaz.',
+        'Sonuç: "her özellik bir küme belirler" sezgisi yanlıştır.',
+      ],
+    },
+    {
+      k: 'quiz',
+      text: 'Russell kümesindeki kurgu, hangi ispattaki fikre benzer?',
+      options: ['$\\sqrt{2}$\'nin irrasyonel olması', 'Tümevarımla toplam formülü', 'Cantor teoremindeki $D = \\{x : x \\notin f(x)\\}$ kümesi', 'Güvercin yuvası ilkesi', 'İki tek sayının toplamının çift olması'],
+      answer: 2,
+      why: 'İkisi de "kendine uygulanınca tersini söyleyen" bir küme kurar: $D$\'de $x \\notin f(x)$, $R$\'de $x \\notin x$. Bu, köşegen yönteminin bir biçimidir.',
+    },
+    {
+      k: 'explain',
+      text: 'Çözüm: kümeleri açıkça yazılmış **aksiyomlarla** kurmak. Bugünkü standart sistem **ZFC**\'dir (Zermelo-Fraenkel aksiyomları ve seçim aksiyomu).\n\n**Ayırma aksiyomu**: bir özellikle ancak **var olan** bir $A$ kümesinin içinden küme ayırabilirsin: $\\{x \\in A : P(x)\\}$.',
+      rule: 'Ayırma aksiyomu: bir özellik yeni bir küme belirlemez; yalnız var olan bir A kümesinden {x ∈ A : P(x)} alt kümesini ayırır.',
+    },
+    {
+      k: 'input',
+      text: 'Ayırma aksiyomuyla bir küme kur: $A = \\mathcal{P}(\\{1, 2, 3\\})$ ve $B = \\{x \\in A : 1 \\in x\\}$. $B$ kümesinin kaç elemanı vardır?',
+      answer: 4,
+      hints: ['$\\{1, 2, 3\\}$\'ün $1$\'i içeren alt kümelerini yaz.', '$1$ kesin var; $2$ ve $3$ için al ya da alma.'],
+      solution: '$B = \\{\\{1\\}, \\{1, 2\\}, \\{1, 3\\}, \\{1, 2, 3\\}\\}$: $2^2 = 4$ eleman.',
+    },
+    {
+      k: 'explain',
+      tag: 'dikkat',
+      text: 'Paradoks "mantık bozuk" demek değildir. Gösterdiği şey: sezgisel bir varsayım (her özellik bir küme belirler) yanlıştır.\n\nAyrıca ZFC\'de **bütün kümelerin kümesi** yoktur. Olsaydı ayırma aksiyomuyla ondan $R$ ayrılabilirdi ve paradoks geri gelirdi.',
+      rule: 'ZFC\'de bütün kümelerin kümesi yoktur; olsaydı ayırma ile Russell kümesi kurulurdu.',
+    },
+    {
+      k: 'quiz',
+      text: '$A$ herhangi bir küme ve $B = \\{x \\in A : x \\notin x\\}$. Hangisi kesin doğrudur?',
+      options: ['$B \\in A$', '$B = A$', '$B = \\emptyset$', '$B \\notin A$', '$B$ bir küme değildir.'],
+      answer: 3,
+      why: '$B \\in A$ olsaydı Russell\'ın iki durumu aynen tekrar ederdi: $B \\in B \\iff B \\notin B$. Öyleyse $B \\notin A$. Sonuç: hiçbir küme bütün kümeleri içermez.',
+    },
+    {
+      k: 'explain',
+      tag: 'tarih',
+      when: '1901 – 1908',
+      who: 'Bertrand Russell, Ernst Zermelo',
+      text: 'Russell paradoksu 1901\'de buldu ve 1902\'de Frege\'ye bir mektupla bildirdi. Frege\'nin aritmetiği mantıktan kurma çalışması bu çelişkiyle sarsıldı.\n\nZermelo 1908\'de ilk aksiyom sistemini yayımladı. Fraenkel ve başkalarının eklemeleriyle bugünkü ZFC oluştu.',
+    },
+    {
+      k: 'explain',
+      tag: 'kullanim',
+      text: 'Bir hesap tablosunda hücre kendi değerine başvurursa program "döngüsel başvuru" uyarısı verir: kendine gönderme bir değer üretmez.\n\nProgramlama dillerinin tür sistemleri ve Lean gibi ispat denetleyicileri, Russell\'ın önerdiği **tipler kuramından** gelen katmanlarla bu tür çelişkileri önler.',
+    },
+    {
+      k: 'explain',
+      tag: 'ozet',
+      text: '- $R = \\{x : x \\notin x\\}$: $R \\in R$ de $R \\notin R$ de çelişki.\n- Her özellik bir küme belirlemez.\n- ZFC: kümeler aksiyomlarla, ayırma ise var olan kümeden yapılır.\n\nKarıştırma: $x \\in A$ ("elemanıdır") ile $x \\subseteq A$ ("alt kümesidir").',
+    },
+  ],
+  gens: [
+    // sets made by separation
+    (r, lv) => {
+      if (lv === 1) {
+        const N = r.int(20, 120);
+        const k = r.int(3, 9);
+        return numQ({
+          text: `$A = \\{1, 2, \\dots, ${N}\\}$ ve $B = \\{x \\in A : ${k} \\mid x\\}$ ($${k} \\mid x$: "$${k}$, $x$'i böler"). $B$ kaç elemanlıdır?`,
+          ans: Math.floor(N / k),
+          wrong: [Math.ceil(N / k) === Math.floor(N / k) ? Math.floor(N / k) + 1 : Math.ceil(N / k), N - Math.floor(N / k), k, Math.floor(N / k) - 1],
+          sol: [`$B = \\{${k}, ${2 * k}, \\dots, ${k * Math.floor(N / k)}\\}$`, `$\\lfloor ${N}/${k} \\rfloor = ${Math.floor(N / k)}$ eleman.`],
+        });
+      }
+      if (lv === 2) {
+        const N = r.int(20, 100);
+        let c = 0;
+        for (let i = 2; i <= N; i++) {
+          let p = true;
+          for (let j = 2; j * j <= i; j++) if (i % j === 0) p = false;
+          if (p) c++;
+        }
+        return numQ({
+          text: `$A = \\{1, 2, \\dots, ${N}\\}$ ve $B = \\{x \\in A : P(x)\\}$; $P(x)$: "$x$ asaldır". $B$ kaç elemanlıdır?`,
+          ans: c,
+          wrong: [c + 1, c - 1, Math.floor(N / 2), c + 2],
+          sol: [`$${N}$${ek(N, 'e')} kadar asalları say (Eratosthenes kalburu): $2, 3, 5, 7, 11, \\dots$`, `$1$ asal değildir. Toplam $${c}$ asal.`],
+        });
+      }
+      const n = r.int(4, 8);
+      const kind = r.int(0, 2);
+      if (kind === 0)
+        return numQ({ text: `$A = \\mathcal{P}(\\{1, \\dots, ${n}\\})$ ve $B = \\{x \\in A : 1 \\in x, \\; 2 \\notin x\\}$. $B$ kaç elemanlıdır?`, ans: 2 ** (n - 2), wrong: [2 ** (n - 1), 2 ** n, 2 ** (n - 2) - 1, n - 2], sol: ['$1$ kesin var, $2$ kesin yok.', `Kalan $${n - 2}$ eleman serbest: $2^{${n - 2}} = ${2 ** (n - 2)}$`] });
+      if (kind === 1) {
+        const k = r.int(2, n - 2);
+        return numQ({ text: `$A = \\mathcal{P}(\\{1, \\dots, ${n}\\})$ ve $B = \\{x \\in A : |x| = ${k}\\}$. $B$ kaç elemanlıdır?`, ans: comb(n, k), wrong: [2 ** k, n * k, 2 ** n, comb(n, k) + n], sol: [`$${k}$ elemanlı alt kümeler: $C(${n}, ${k}) = ${comb(n, k)}$`] });
+      }
+      const odd = Math.ceil(n / 2);
+      return numQ({ text: `$A = \\mathcal{P}(\\{1, \\dots, ${n}\\})$ ve $B = \\{x \\in A : P(x)\\}$; $P(x)$: "$x$ hiç çift sayı içermez". $B$ kaç elemanlıdır?`, ans: 2 ** odd, wrong: [2 ** (n - odd) === 2 ** odd ? 2 ** odd - 1 : 2 ** (n - odd), 2 ** n, 2 ** odd - 1, odd], sol: [`Yalnız tek sayılardan seçilir: $${odd}$ tek sayı var.`, `$2^{${odd}} = ${2 ** odd}$ (boş küme dahil).`] });
+    },
+    // ∈ or ⊆
+    (r, lv) => {
+      const pool: El[] = [1, 2, 3, [], [1], [2], [1, 2], [1, 3]];
+      for (let t = 0; t < 100; t++) {
+        const A = r.shuffle(pool).slice(0, 4);
+        const has = (e: El) => A.some((a) => elKey(a) === elKey(e));
+        const st: [string, boolean][] = [];
+        for (const e of pool) {
+          st.push([`${elTex(e)} \\in A`, has(e)]);
+          if (typeof e !== 'number' || lv > 1) st.push([`\\{${elTex(e)}\\} \\subseteq A`, has(e)]);
+        }
+        st.push(['\\{1, 2\\} \\subseteq A', has(1) && has(2)]);
+        st.push(['\\emptyset \\subseteq A', true]);
+        st.push(['|A| = 4', true]);
+        st.push(['|A| = 3', false]);
+        const askFalse = lv === 3;
+        const rights = st.filter(([, v]) => v !== askFalse);
+        const wrongs = st.filter(([, v]) => v === askFalse);
+        if (!rights.length || wrongs.length < 4) continue;
+        const [rs] = r.pick(rights);
+        const ws = r.shuffle(wrongs).slice(0, 4).map(([s]) => `$${s}$`);
+        return mcq({
+          text: `$A = \\{${A.map(elTex).join(', ')}\\}$ olsun. Aşağıdakilerden hangisi **${askFalse ? 'yanlıştır' : 'doğrudur'}**? ($\\subseteq$: "alt kümesidir")`,
+          right: `$${rs}$`,
+          wrong: ws,
+          sol: [`$A$\'nın tam $4$ elemanı var: $${A.map(elTex).join('$, $')}$.`, '$x \\in A$: $x$ bu listede var. $\\{x\\} \\subseteq A$ da tam olarak $x \\in A$ demektir.', '$\\emptyset$ her kümenin alt kümesidir; ama $\\emptyset \\in A$ ancak listede varsa doğrudur.', `Cevap: $${rs}$`],
+        });
+      }
+      return mcq({ text: '$A = \\{1, \\{1\\}\\}$ olsun. Hangisi doğrudur?', right: '$\\{1\\} \\in A$', wrong: ['$2 \\in A$', '$\\{2\\} \\subseteq A$', '$|A| = 1$', '$\\emptyset \\in A$'], sol: ['$A$\'nın elemanları $1$ ve $\\{1\\}$.'] });
+    },
+    // numbers as sets: 0 = ∅, n + 1 = n ∪ {n}
+    (r, lv) => {
+      const n = lv === 1 ? r.int(2, 6) : lv === 2 ? r.int(3, 8) : r.int(5, 12);
+      const intro = 'ZFC\'de sayılar bile kümedir: $0 = \\emptyset$, $1 = \\{\\emptyset\\}$, $2 = \\{\\emptyset, \\{\\emptyset\\}\\}$ ve genel olarak $n + 1 = n \\cup \\{n\\}$.';
+      if (lv === 1)
+        return numQ({ text: `${intro} Bu yazımda $${n} = \\{0, 1, \\dots, ${n - 1}\\}$. $\\mathcal{P}(${n})$ kümesinin kaç elemanı vardır?`, ans: 2 ** n, wrong: [n, 2 ** (n - 1), n * n, 2 ** n - 1], sol: [`$${n}$ kümesinin tam $${n}$ elemanı var.`, `Alt küme sayısı $2^{${n}} = ${2 ** n}$`] });
+      if (lv === 2)
+        return numQ({
+          text: `${intro} $${n}$ sayısı yalnız $\\emptyset$ ve parantezlerle tam açılarak yazılırsa kaç tane $\\emptyset$ simgesi içerir?`,
+          ans: 2 ** (n - 1),
+          wrong: [n, 2 ** n, n * n, 2 ** (n - 1) + 1],
+          sol: ['$1 = \\{\\emptyset\\}$: 1 tane. $2 = \\{\\emptyset, \\{\\emptyset\\}\\}$: 2 tane. $3$: 4 tane.', '$n + 1 = n \\cup \\{n\\}$: $n$\'nin içindekiler bir kez, $n$ bir kez daha yazılır. Sayı ikiye katlanır.', `$${n}$ için: $2^{${n - 1}} = ${2 ** (n - 1)}$`],
+        });
+      return numQ({
+        text: `${intro} $${n}$ sayısı yalnız $\\emptyset$ ve küme parantezleriyle tam açılarak yazılırsa kaç çift $\\{\\,\\}$ parantezi içerir?`,
+        ans: 2 ** n - 1,
+        wrong: [2 ** (n - 1), 2 ** n, n, 2 ** (n - 1) - 1],
+        sol: ['$0 = \\emptyset$: $0$ çift. $1 = \\{\\emptyset\\}$: $1$ çift. $2 = \\{\\emptyset, \\{\\emptyset\\}\\}$: $3$ çift.', '$n + 1$: $n$\'nin içindeki parantezler iki kez yazılır, bir dış parantez eklenir: $b_{n+1} = 2b_n + 1$.', `Kalıp $b_n = 2^n - 1$. $n = ${n}$: $${2 ** n - 1}$`],
+      });
+    },
+  ],
+};
+
+export default [eslemeler, hilbert, kesirler, kosegen, kuvvet, russell] satisfies Lesson[];
