@@ -13,7 +13,7 @@ let uid = 0;
 export const nextId = (p: string) => `${p}${++uid}`;
 
 export function svg(w: number, h: number, body: string, label = ''): string {
-  return `<svg class="viz-svg" viewBox="0 0 ${r2(w)} ${r2(h)}" style="aspect-ratio:${r2(w)}/${r2(h)}" preserveAspectRatio="xMidYMid meet" role="img"${label ? ` aria-label="${esc(label)}"` : ' aria-hidden="true"'}>${body}</svg>`;
+  return `<svg class="viz-svg" viewBox="0 0 ${r2(w)} ${r2(h)}" style="aspect-ratio:${r2(w)}/${r2(h)};--w:${r2(w)};--h:${r2(h)}" preserveAspectRatio="xMidYMid meet" role="img"${label ? ` aria-label="${esc(label)}"` : ' aria-hidden="true"'}>${body}</svg>`;
 }
 
 export interface TextOpt {
