@@ -1,6 +1,6 @@
 // The lesson map: stage → unit → lesson. Öğren and Pratik use the same picker.
 // Wide screen: three columns. Phone: units first, then the lessons of one unit; each page fits the screen.
-import { hasModule, isAvailable } from '../content';
+import { availableIds, hasModule, isAvailable } from '../content';
 import { PLAN, stagePlan, where, type ModulePlan, type StagePlan } from '../content/plan';
 import type { StageId } from '../content/types';
 import type { App, View } from './app';
@@ -130,7 +130,8 @@ export function picker(o: PickerOpts): HTMLElement {
 }
 
 export function mapView(app: App): View {
-  const cur = S.cur && isAvailable(S.cur) ? where(S.cur) : undefined;
+  const firstId = S.cur && isAvailable(S.cur) ? S.cur : (availableIds().find((id) => where(id)!.stage.id === S.stage) ?? availableIds()[0]);
+  const cur = firstId ? where(firstId) : undefined;
   const started = cur ? (S.prog[cur.lesson.id]?.max ?? 0) > 0 || isDone(cur.lesson.id) : false;
   const foot = cur
     ? h(
