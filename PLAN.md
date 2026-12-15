@@ -1,7 +1,7 @@
 # Plan ve durum
 
 Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
-**Toplam: 106/332 ders hazır.**
+**Toplam: 117/332 ders hazır.**
 
 
 ## İlkokul (39/39 ders)
@@ -31,11 +31,11 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ○ **Geometrik cisimler**: Prizmalar: yüzey alanı ve hacim · Silindir · Piramit, koni ve küre
 - ○ **Veri ve olasılık**: Ortalama, ortanca, tepe değer · Çizgi ve daire grafiği · Olasılık
 
-## Lise I: temel matematik (20/67 ders)
+## Lise I: temel matematik (31/67 ders)
 
 - ✓ **Mantık**: Önermeler ve doğruluk değeri · Ve, veya, değil · İse ve ancak ve ancak · Her ve bazı: niceleyiciler
 - ✓ **Kümeler**: Küme, eleman, gösterim · Alt küme ve alt küme sayısı · Birleşim, kesişim, fark, tümleyen · Küme problemleri · Sıralı ikili ve kartezyen çarpım
-- ○ **Sayılar**: Sayı kümeleri · Tek, çift ve ardışık sayılar · Sayı basamakları ve çözümleme · Sayı tabanları: ikilik, beşlik, onaltılık · Bölme ve kalan · Bölünebilme kuralları · Asal çarpanlar ve bölen sayısı · EBOB ve EKOK problemleri · Faktöriyel · Rasyonel sayılar ve sıralama · Ondalık ve devirli ondalık sayılar
+- ✓ **Sayılar**: Sayı kümeleri · Tek, çift ve ardışık sayılar · Sayı basamakları ve çözümleme · Sayı tabanları: ikilik, beşlik, onaltılık · Bölme ve kalan · Bölünebilme kuralları · Asal çarpanlar ve bölen sayısı · EBOB ve EKOK problemleri · Faktöriyel · Rasyonel sayılar ve sıralama · Ondalık ve devirli ondalık sayılar
 - ○ **Eşitsizlik ve mutlak değer**: Aralıklar ve basit eşitsizlikler · Eşitsizliklerin özellikleri · Mutlak değer · Mutlak değerli denklem ve eşitsizlikler
 - ○ **Üslü ve köklü sayılar**: Üslü sayılar · Üslü denklemler · Köklü sayılar · Paydayı rasyonel yapma: eşlenik
 - ○ **Çarpanlara ayırma ve denklemler**: Özdeşlikler · Çarpanlara ayırma yöntemleri · Rasyonel ifadeleri sadeleştirme · Oran ve orantı · Birinci dereceden denklemler · Denklem sistemleri
