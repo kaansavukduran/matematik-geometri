@@ -1030,7 +1030,7 @@ const katliIntegral: Lesson = {
           text: `$\\iint_R (${a === 1 ? '' : a}x + ${b === 1 ? '' : b}y) \\, dA$ kaçtır? $R = [0, ${pp}] \\times [0, ${q}]$`,
           ans: [num, 2],
           wrong: [[num, 1], [a * pp + b * q, 1], [a * pp * pp * q + b * pp * q * q, 4], [(a + b) * pp * q, 1]],
-          sol: [`İç integral: $\\int_0^{${q}} (${a}x + ${b}y) \\, dy = ${a * q}x + ${fr(b * q * q, 2)}$`, `Dış integral: $\\int_0^{${pp}} \\left(${a * q}x + ${fr(b * q * q, 2)}\\right) dx = ${fr(a * q * pp * pp, 2)} + ${fr(b * q * q * pp, 2)}$`, `Sonuç: $${fr(num, 2)}$`],
+          sol: [`İç integral: $\\int_0^{${q}} (${sum([[a, 'x'], [b, 'y']])}) \\, dy = ${a * q}x + ${fr(b * q * q, 2)}$`, `Dış integral: $\\int_0^{${pp}} \\left(${a * q}x + ${fr(b * q * q, 2)}\\right) dx = ${fr(a * q * pp * pp, 2)} + ${fr(b * q * q * pp, 2)}$`, `Sonuç: $${fr(num, 2)}$`],
         });
       }
       const m = r.int(1, 3);
@@ -1322,7 +1322,7 @@ const vektorAnalizi: Lesson = {
           text: `${R}. $\\oint_C ${sum([[al, 'xy']])} \\, dx + (${sum([[ga, 'x^{2}'], [be, 'y']])}) \\, dy$ kaçtır?`,
           ans: [num, 2],
           wrong: [[-num, 2], [num, 1], [(2 * ga + al) * pp * pp * q, 2], [k * pp * q, 1]],
-          sol: [`$Q_x = ${2 * ga}x$, $P_y = ${al}x$`, `$Q_x - P_y = ${k}x$`, `$\\iint_D ${k}x \\, dA = ${k} \\cdot \\frac{${pp * pp}}{2} \\cdot ${q} = ${fr(num, 2)}$`],
+          sol: [`$Q_x = ${sum([[2 * ga, 'x']])}$, $P_y = ${sum([[al, 'x']])}$`, `$Q_x - P_y = ${sum([[k, 'x']])}$`, `$\\iint_D ${k}x \\, dA = ${k} \\cdot \\frac{${pp * pp}}{2} \\cdot ${q} = ${fr(num, 2)}$`],
         });
       }
       const al = r.nz(-3, 3);
@@ -1335,7 +1335,7 @@ const vektorAnalizi: Lesson = {
         text: `${R}. $\\oint_C (${sum([[al, 'y^{2}'], [de, 'x']])}) \\, dx + ${sum([[ga, 'xy']])} \\, dy$ kaçtır?`,
         ans: [num, 2],
         wrong: [[-num, 2], [num, 1], [(ga + 2 * al) * pp * q * q, 2], [k * pp * pp * q, 2]],
-        sol: [`$Q_x = ${ga}y$, $P_y = ${2 * al}y$`, `$Q_x - P_y = ${k}y$`, `$\\iint_D ${k}y \\, dA = ${k} \\cdot ${pp} \\cdot \\frac{${q * q}}{2} = ${fr(num, 2)}$`],
+        sol: [`$Q_x = ${sum([[ga, 'y']])}$, $P_y = ${sum([[2 * al, 'y']])}$`, `$Q_x - P_y = ${sum([[k, 'y']])}$`, `$\\iint_D ${k}y \\, dA = ${k} \\cdot ${pp} \\cdot \\frac{${q * q}}{2} = ${fr(num, 2)}$`],
       });
     },
   ],
