@@ -11,7 +11,7 @@ const filter = process.argv[5] || '';
 const KEY = 'matematik-kadikoy:v1';
 
 (async () => {
-  const ids = JSON.parse(execSync('npx tsx scripts/ids.ts', { encoding: 'utf8' })).filter((id) => id.includes(filter));
+  const ids = JSON.parse(execSync('npx tsx scripts/ids.ts', { encoding: 'utf8' })).filter((id) => id.startsWith(filter));
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: W < 900, isMobile: W < 900, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
@@ -43,9 +43,15 @@ const KEY = 'matematik-kadikoy:v1';
   const primary = () => page.locator('.p-actions .btn.primary, .p-actions .kp-go').first();
 
   for (const id of ids) {
+    process.stderr.write(id + " ");
     await page.goto(`${base}#/ogren/${id}`);
     await page.reload();
-    await page.waitForSelector('.prog-n');
+    try {
+      await page.waitForFunction(() => /Adım/.test(document.querySelector('.prog-n')?.textContent ?? ''), null, { timeout: 8000 });
+    } catch {
+      over.push({ lesson: id, step: 0, state: 'AÇILMADI', over: 0, wide: 0, err: true });
+      continue;
+    }
     for (let step = 1; step < 40; step++) {
       await page.waitForTimeout(15);
       if (await page.locator('.done-box').count()) {
