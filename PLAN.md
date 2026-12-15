@@ -1,7 +1,7 @@
 # Plan ve durum
 
 Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
-**Toplam: 117/332 ders hazır.**
+**Toplam: 110/410 ders hazır.**
 
 
 ## İlkokul (39/39 ders)
@@ -31,11 +31,11 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ○ **Geometrik cisimler**: Prizmalar: yüzey alanı ve hacim · Silindir · Piramit, koni ve küre
 - ○ **Veri ve olasılık**: Ortalama, ortanca, tepe değer · Çizgi ve daire grafiği · Olasılık
 
-## Lise I: temel matematik (31/67 ders)
+## Lise I: temel matematik (20/67 ders)
 
 - ✓ **Mantık**: Önermeler ve doğruluk değeri · Ve, veya, değil · İse ve ancak ve ancak · Her ve bazı: niceleyiciler
 - ✓ **Kümeler**: Küme, eleman, gösterim · Alt küme ve alt küme sayısı · Birleşim, kesişim, fark, tümleyen · Küme problemleri · Sıralı ikili ve kartezyen çarpım
-- ✓ **Sayılar**: Sayı kümeleri · Tek, çift ve ardışık sayılar · Sayı basamakları ve çözümleme · Sayı tabanları: ikilik, beşlik, onaltılık · Bölme ve kalan · Bölünebilme kuralları · Asal çarpanlar ve bölen sayısı · EBOB ve EKOK problemleri · Faktöriyel · Rasyonel sayılar ve sıralama · Ondalık ve devirli ondalık sayılar
+- ○ **Sayılar**: Sayı kümeleri · Tek, çift ve ardışık sayılar · Sayı basamakları ve çözümleme · Sayı tabanları: ikilik, beşlik, onaltılık · Bölme ve kalan · Bölünebilme kuralları · Asal çarpanlar ve bölen sayısı · EBOB ve EKOK problemleri · Faktöriyel · Rasyonel sayılar ve sıralama · Ondalık ve devirli ondalık sayılar
 - ○ **Eşitsizlik ve mutlak değer**: Aralıklar ve basit eşitsizlikler · Eşitsizliklerin özellikleri · Mutlak değer · Mutlak değerli denklem ve eşitsizlikler
 - ○ **Üslü ve köklü sayılar**: Üslü sayılar · Üslü denklemler · Köklü sayılar · Paydayı rasyonel yapma: eşlenik
 - ○ **Çarpanlara ayırma ve denklemler**: Özdeşlikler · Çarpanlara ayırma yöntemleri · Rasyonel ifadeleri sadeleştirme · Oran ve orantı · Birinci dereceden denklemler · Denklem sistemleri
@@ -70,7 +70,7 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ○ **Analitik geometri**: Noktanın analitiği · Doğrunun denklemi · İki doğrunun durumu ve uzaklık · Dönüşümler: öteleme, yansıma, dönme · Çemberin denklemi
 - ○ **Katı cisimler**: Prizmalar · Piramit · Silindir ve koni · Küre
 
-## İleri matematik (4/66 ders)
+## İleri matematik (8/66 ders)
 
 - ○ **Matematikçi gibi düşünmek: ispat**: İspat nedir? Tanım, aksiyom, teorem · Doğrudan ispat · Olmayana ergi: √2 rasyonel değildir · Tümevarım · Güvercin yuvası ilkesi · Karşı örnek ve yanlış ispatlar
 - ○ **Kümeler ve sonsuzluk**: Birebir ve örten eşlemeler · Hilbert oteli: sayılabilir sonsuzluk · Kesirler de sayılabilir · Cantor'un köşegen yöntemi · Sonsuzluğun basamakları · Russell paradoksu ve aksiyomlar
@@ -82,5 +82,22 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ○ **Gerçel analiz**: Gerçel sayılar ve tamlık · Limitin kesin tanımı · Sonsuz toplamlar · Taylor serisi · e ve π: aşkın sayılar
 - ○ **Karmaşık sayılar ve zeta**: Kutupsal biçim ve Euler formülü · Birimin kökleri · Cebirin temel teoremi · Zeta fonksiyonu ve Basel problemi
 - ✓ **Olasılık ve istatistik**: Beklenen değer · Büyük sayılar yasası · Normal dağılım · Monte Carlo: rastgelelikle hesap
-- ○ **Topoloji ve yeni geometriler**: Topoloji: fincan ile simit · Möbius şeridi · Öklid dışı geometriler · Fraktallar ve kesirli boyut
+- ✓ **Topoloji ve yeni geometriler**: Topoloji: fincan ile simit · Möbius şeridi · Öklid dışı geometriler · Fraktallar ve kesirli boyut
 - ○ **Çözülen ve çözülemeyen problemler**: Fermat'nın son teoremi · Poincaré sanısı · Goldbach ve ikiz asallar · Collatz sanısı · Asal sayılar teoremi · Riemann hipotezi · P ve NP · Gödel: ispatlanamayan doğrular
+
+## Üniversite matematiği (0/78 ders)
+
+- ○ **Çok değişkenli analiz**: İki değişkenli fonksiyonlar ve yüzeyler · Kısmi türev · Gradyan ve yönlü türev · Ekstremum ve Lagrange çarpanları · Katlı integral · Diverjans, rotasyonel ve Green teoremi
+- ○ **Diferansiyel denklemler**: Diferansiyel denklem nedir? · Değişkenlerine ayrılabilen denklemler · Birinci mertebe lineer denklemler · İkinci mertebe ve titreşim · Sistemler ve faz düzlemi · Laplace dönüşümü
+- ○ **Vektör uzayları**: Vektör uzayı ve alt uzay · Doğrusal bağımsızlık, taban, boyut · Lineer dönüşüm, çekirdek, görüntü · İç çarpım ve Gram–Schmidt · Köşegenleştirme · Tekil değer ayrışımı
+- ○ **Cebir: gruptan cisme**: Homomorfizma ve izomorfizma · Normal alt grup ve bölüm grubu · Halka ve ideal · Polinom halkaları ve indirgenemezlik · Cisim genişlemeleri · Sonlu cisimler
+- ○ **Reel analiz**: Metrik uzaylar · Cauchy dizileri ve tamlık · Düzgün süreklilik · Riemann integralinin kesin tanımı · Fonksiyon dizileri ve düzgün yakınsama · Ölçü ve Lebesgue integrali
+- ○ **Karmaşık analiz**: Karmaşık türev ve holomorf fonksiyon · Cauchy–Riemann denklemleri · Eğri boyunca integral · Cauchy teoremi ve integral formülü · Laurent serisi ve rezidü · Konform dönüşümler
+- ○ **Genel ve cebirsel topoloji**: Açık ve kapalı kümeler · Topolojik uzay ve süreklilik · Kompaktlık · Bağlantılılık · Temel grup · Yüzeylerin sınıflandırılması
+- ○ **Diferansiyel ve projektif geometri**: Eğriler ve eğrilik · Yüzeyler ve Gauss eğriliği · Jeodezikler: en kısa yollar · Projektif geometri · Hiperbolik düzlem modelleri
+- ○ **Sayısal analiz**: Bilgisayarda sayılar ve hata · Kök bulma: ikiye bölme ve Newton · İnterpolasyon · Sayısal integral · Diferansiyel denklemleri sayısal çözme
+- ○ **Olasılık kuramı ve istatistik**: Olasılık aksiyomları · Rastgele değişken, varyans · Binom, Poisson, üstel dağılımlar · Merkezî limit teoremi · Tahmin ve güven aralığı · Hipotez testi · Doğrusal regresyon ve en küçük kareler
+- ○ **Kombinatorik**: İçerme–dışlama ilkesi · Yineleme bağıntıları · Üreteç fonksiyonlar · Catalan sayıları · Ramsey kuramı
+- ○ **Mantık ve hesaplanabilirlik**: Önermeler hesabı ve çıkarım · Birinci dereceden mantık · Turing makinesi · Durma problemi · Bilgisayarla ispat
+- ○ **Fourier analizi ve kısmi türevli denklemler**: Fourier serisi · Fourier dönüşümü · Isı denklemi · Dalga denklemi · Laplace denklemi
+- ○ **Fonksiyonel analiz**: Normlu ve Banach uzayları · Hilbert uzayları · Sınırlı lineer operatörler · Spektral kuram ve kuantum mekaniği

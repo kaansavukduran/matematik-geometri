@@ -1,6 +1,6 @@
 # Matematik Kadıköy
 
-Saymaktan ispatlara, Riemann hipotezine kadar matematik ve geometri. Her ekranda tek bir küçük adım var: oku, dene, geç. Her kuralın **neden** doğru olduğu anlatılır; her konunun **ne zaman, kim tarafından** bulunduğu ve **bugün nerede kullanıldığı** gösterilir.
+Saymaktan üniversite matematiğine, Riemann hipotezine kadar matematik ve geometri. Her ekranda tek bir küçük adım var: oku, dene, geç. Her kuralın **neden** doğru olduğu anlatılır; her konunun **ne zaman, kim tarafından** bulunduğu ve **bugün nerede kullanıldığı** gösterilir.
 
 Arayüz [Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) örnek alınarak kuruldu.
 
@@ -23,6 +23,7 @@ Arayüz [Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) 
 | Lise I | Mantık, kümeler, sayılar ve tabanlar, problemler, fonksiyonlar, polinomlar, sayma ve olasılık |
 | Lise II | Trigonometri, logaritma, diziler, limit, türev, integral |
 | Geometri | Üçgenler, dörtgenler, çember, analitik geometri, katı cisimler |
+| Üniversite matematiği | Matematik bölümü dersleri: çok değişkenli analiz, diferansiyel denklemler, vektör uzayları, cebir, reel ve karmaşık analiz, topoloji, diferansiyel geometri, sayısal analiz, olasılık ve istatistik, kombinatorik, mantık, Fourier, fonksiyonel analiz |
 | İleri matematik | İspat, sonsuzluk, sayılar kuramı, algoritmalar, çizgeler, lineer ve soyut cebir, analiz, topoloji, çözülen ve çözülemeyen problemler |
 
 Hangi ünitelerin hazır olduğu [PLAN.md](PLAN.md) dosyasındadır. Henüz yazılmamış üniteler uygulamada "yakında" olarak görünür.

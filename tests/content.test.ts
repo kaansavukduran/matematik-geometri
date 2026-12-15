@@ -9,7 +9,7 @@ import type { Lesson } from '../src/content/types';
 import { plain } from '../src/core/md';
 import { rng } from '../src/core/rng';
 
-const files = import.meta.glob<{ default: Lesson[] }>('../src/content/{ilkokul,ortaokul,tyt,ayt,geometri,ileri}/*.ts');
+const files = import.meta.glob<{ default: Lesson[] }>('../src/content/{ilkokul,ortaokul,tyt,ayt,geometri,ileri,universite}/*.ts');
 const only = process.env.ONLY ?? '';
 const samples = !!process.env.SAMPLES;
 /** STRICT=1: a module of the map without a file is an error (used before a release) */

@@ -1,6 +1,6 @@
 {
   "name": "matematik-kadikoy",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Matematik Kadıköy: saymaktan ispatlara, Riemann hipotezine; adım adım matematik ve geometri",
   "private": true,
   "type": "module",

@@ -2,7 +2,7 @@
 import { PLAN, where } from './plan';
 import type { Lesson, StageId } from './types';
 
-const files = import.meta.glob<{ default: Lesson[] }>(['./ilkokul/*.ts', './ortaokul/*.ts', './tyt/*.ts', './ayt/*.ts', './geometri/*.ts', './ileri/*.ts']);
+const files = import.meta.glob<{ default: Lesson[] }>(['./ilkokul/*.ts', './ortaokul/*.ts', './tyt/*.ts', './ayt/*.ts', './geometri/*.ts', './ileri/*.ts', './universite/*.ts']);
 
 const key = (stage: StageId, file: string) => `./${stage}/${file}.ts`;
 const cache = new Map<string, Promise<Lesson[]>>();

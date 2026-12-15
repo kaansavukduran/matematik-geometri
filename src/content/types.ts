@@ -329,4 +329,4 @@ export interface Lesson {
   gens: Gen[];
 }
 
-export type StageId = 'ilkokul' | 'ortaokul' | 'tyt' | 'ayt' | 'geometri' | 'ileri';
+export type StageId = 'ilkokul' | 'ortaokul' | 'tyt' | 'ayt' | 'geometri' | 'ileri' | 'universite';

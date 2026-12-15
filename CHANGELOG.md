@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.3.0 · 2026-12-16
+- Yeni kademe: **Üniversite matematiği** (14 ders alanı, 78 ders planı): çok değişkenli analiz, diferansiyel denklemler, vektör uzayları, cebir, reel ve karmaşık analiz, genel ve cebirsel topoloji, diferansiyel ve projektif geometri, sayısal analiz, olasılık kuramı ve istatistik, kombinatorik, mantık ve hesaplanabilirlik, Fourier analizi, fonksiyonel analiz.
+- Plan 410 derse çıktı.
+- İleri kademe: olasılık ve topoloji üniteleri hazır.
+- Ortaokul: 2–9. üniteler hazır.
+- Site GitHub Pages'te yayında.
+- Telefonda kademe seçici ızgara düzeninde.
+
 ## 0.2.0 · 2026-12-15
 - Yeni kademe: **İleri matematik** (12 ünite, 66 ders planı): ispat, sonsuzluk, sayılar kuramı, algoritmalar, çizge kuramı, lineer ve soyut cebir, gerçel ve karmaşık analiz, olasılık, topoloji, çözülen ve çözülemeyen problemler (Fermat, Poincaré, Goldbach, Collatz, Riemann hipotezi, P ve NP, Gödel).
 - Lise kademeleri sınav adıyla değil konuyla adlandırıldı: Lise I, Lise II.
