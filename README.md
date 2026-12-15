@@ -1,0 +1,63 @@
+# Matematik Kadıköy
+
+Saymaktan ispatlara, Riemann hipotezine kadar matematik ve geometri. Her ekranda tek bir küçük adım var: oku, dene, geç. Her kuralın **neden** doğru olduğu anlatılır; her konunun **ne zaman, kim tarafından** bulunduğu ve **bugün nerede kullanıldığı** gösterilir.
+
+Arayüz [Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) örnek alınarak kuruldu.
+
+## Bölümler
+
+| Bölüm | Ne yapar |
+|---|---|
+| Öğren | Ders adım adım ilerler: açıklama, çözümlü örnek, seçmeli soru, sayı yazma. Solda metin, sağda tahta (çizim). Defter, dersin kurallarını toplar. |
+| Pratik | Kademe → ünite → ders seç. Sorular her seferinde yeniden üretilir. Üç doğru üst üste gelince sorular zorlaşır. |
+| Tekrar | Bitirilen ders 1, 3, 7, 16 ve 35 gün sonra iki soruyla geri gelir. |
+| Test | Süreli deneme. Sonda net, ünite dökümü ve bütün çözümler. |
+| Tarih | Matematiğin tarihi, dönem dönem, bir olay bir ekran. |
+
+## Kademeler
+
+| Kademe | İçerik |
+|---|---|
+| İlkokul | Sayma, dört işlem, kesirler, ölçme, şekiller, veri |
+| Ortaokul | Çarpanlar, kesirler, tam ve rasyonel sayılar, oran, cebir, üslü ve köklü sayılar, geometri, olasılık |
+| Lise I | Mantık, kümeler, sayılar ve tabanlar, problemler, fonksiyonlar, polinomlar, sayma ve olasılık |
+| Lise II | Trigonometri, logaritma, diziler, limit, türev, integral |
+| Geometri | Üçgenler, dörtgenler, çember, analitik geometri, katı cisimler |
+| İleri matematik | İspat, sonsuzluk, sayılar kuramı, algoritmalar, çizgeler, lineer ve soyut cebir, analiz, topoloji, çözülen ve çözülemeyen problemler |
+
+Hangi ünitelerin hazır olduğu [PLAN.md](PLAN.md) dosyasındadır. Henüz yazılmamış üniteler uygulamada "yakında" olarak görünür.
+
+## Çalıştırma
+
+```bash
+npm ci
+npm run dev        # http://localhost:5173
+npm test           # birim ve içerik testleri
+npm run build      # dist/ klasörüne derler
+```
+
+Telefon düzeni testi (her dersin her adımı ekrana kaydırmasız sığıyor mu):
+
+```bash
+npm run build && npx vite preview --port 4180 &
+node tests/e2e/walk.cjs http://localhost:4180/ 360 640
+```
+
+## GitHub Pages'te yayın
+
+`.github/workflows/pages.yml` her gönderimde testleri çalıştırır, derler ve Pages'e yükler. Bir kez şu ayar gerekir:
+
+1. GitHub'da depoyu aç.
+2. **Settings → Pages** sayfasına git.
+3. **Build and deployment → Source** alanında **GitHub Actions** seç.
+4. **Actions** sekmesinde son "Test ve GitHub Pages" çalışmasını aç ve **Re-run all jobs** düğmesine bas.
+
+Adres: `https://kaansavukduran.github.io/matematik-geometri/`
+
+## İçerik yazmak
+
+Ders yazım kuralları [docs/ICERIK-REHBERI.md](docs/ICERIK-REHBERI.md) dosyasındadır. Yapı tek dosyada tutulur: `src/content/plan.ts`. Her ünite `src/content/<kademe>/<dosya>.ts` dosyasıdır.
+
+## Lisans
+
+Kod MIT lisanslıdır. Kullanılan kütüphaneler ve fontlar için [CREDITS.md](CREDITS.md).
