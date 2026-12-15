@@ -1,0 +1,173 @@
+// The shell: top bar, routes (#/ogren, #/pratik, #/tekrar, #/test, #/tarih), dialogs and the toast.
+import { isAvailable } from '../content';
+import { dueIds } from '../core/review';
+import { clear, h } from './dom';
+import { historyView } from './history';
+import { learnView } from './learn';
+import { mapView } from './map';
+import { onboarding } from './onboarding';
+import { practiceHome, practiceView, reviewView } from './practice';
+import { openSettings } from './settings';
+import { S, save, streak, today } from './store';
+import { testView } from './test';
+
+export interface View {
+  el: HTMLElement;
+  /** shown in the browser tab */
+  title: string;
+  destroy?: () => void;
+  /** a key that no input field took; true = the view used it */
+  key?: (e: KeyboardEvent) => boolean | void;
+}
+
+export interface App {
+  go(hash: string): void;
+  toast(msg: string): void;
+  /** draws the top bar again (the review counter, the streak) */
+  refresh(): void;
+  /** draws the current view again */
+  reload(): void;
+}
+
+const NAME = 'Matematik Kadıköy';
+const TABS: [string, string][] = [
+  ['ogren', 'Öğren'],
+  ['pratik', 'Pratik'],
+  ['test', 'Test'],
+  ['tarih', 'Tarih'],
+];
+
+/** A modal window on the native <dialog>: focus, Esc and the backdrop come from the browser. */
+export function dialog(title: string, body: HTMLElement, o: { cls?: string; onClose?: () => void } = {}): HTMLDialogElement {
+  const close = h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'Kapat', onclick: () => dlg.close() }, 'Kapat');
+  const dlg = h('dialog', { class: `modal ${o.cls ?? ''}`.trim(), closedby: 'any' }, h('div', { class: 'modal-head' }, h('h2', {}, title), close), body);
+  // browsers without `closedby`: a press on the backdrop closes the dialog
+  dlg.addEventListener('pointerdown', (e) => {
+    if (e.target !== dlg || 'closedBy' in HTMLDialogElement.prototype) return;
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+  });
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    o.onClose?.();
+  });
+  document.body.append(dlg);
+  dlg.showModal();
+  return dlg;
+}
+
+/** asks before an action that cannot be undone */
+export function confirmBox(o: { title: string; text: string; yes: string; no?: string; danger?: boolean }): Promise<boolean> {
+  return new Promise((resolve) => {
+    let answer = false;
+    const yes = h('button', { class: `btn ${o.danger ? 'danger' : 'primary'}`, type: 'button', onclick: () => ((answer = true), dlg.close()) }, o.yes);
+    const no = h('button', { class: 'btn ghost', type: 'button', autofocus: true, onclick: () => dlg.close() }, o.no ?? 'Vazgeç');
+    const dlg = dialog(o.title, h('div', {}, h('p', { class: 'modal-text' }, o.text), h('div', { class: 'modal-actions' }, no, yes)), { cls: 'small', onClose: () => resolve(answer) });
+  });
+}
+
+export function start(root: HTMLElement) {
+  let view: View | null = null;
+  let toastEl: HTMLElement | null = null;
+  let toastTimer = 0;
+
+  const top = h('header', { class: 'top' });
+  const slot = h('main', { class: 'view', id: 'view' });
+
+  const app: App = {
+    go(hash) {
+      if (location.hash === hash) route();
+      else location.hash = hash;
+    },
+    toast(msg) {
+      toastEl?.remove();
+      clearTimeout(toastTimer);
+      toastEl = h('div', { class: 'toast', role: 'status' }, msg);
+      document.body.append(toastEl);
+      toastTimer = window.setTimeout(() => toastEl?.remove(), 3200);
+    },
+    refresh: drawTop,
+    reload: route,
+  };
+
+  function drawTop() {
+    const tab = location.hash.split('/')[1] || 'ogren';
+    const due = dueIds(S.review, today()).filter(isAvailable).length;
+    const days = streak();
+    clear(
+      top,
+      h('a', { class: 'brand', href: '#/ogren', 'aria-label': `${NAME}: dersler` }, h('span', { class: 'logo-mark', 'aria-hidden': 'true' }, 'π'), h('span', { class: 'brand-name' }, NAME)),
+      h(
+        'nav',
+        { class: 'tabs', 'aria-label': 'Bölümler' },
+        ...TABS.map(([id, label]) =>
+          h(
+            'a',
+            { class: `tab ${tab === id || (id === 'pratik' && tab === 'tekrar') ? 'on' : ''}`.trim(), href: `#/${id}`, 'aria-current': tab === id ? 'page' : undefined },
+            label,
+            id === 'pratik' && due > 0 ? h('span', { class: 'badge', 'aria-label': `${due} ders tekrar bekliyor` }, String(due)) : null,
+          ),
+        ),
+      ),
+      h('span', { class: 'spacer' }),
+      days > 1 ? h('span', { class: 'streak', title: 'Üst üste çalıştığın gün sayısı' }, `${days} gün üst üste`) : null,
+      h('button', { class: 'btn ghost small menu-btn', type: 'button', 'aria-label': 'Ayarlar ve ilerleme', onclick: () => openSettings(app) }, h('span', { class: 'ico ico-menu', 'aria-hidden': 'true' }), h('span', { class: 'menu-t' }, 'Ayarlar')),
+    );
+  }
+
+  function pick(): View {
+    const [, sec = '', ...rest] = location.hash.split('/');
+    const arg = rest.map(decodeURIComponent).join('/');
+    switch (sec) {
+      case 'ogren':
+        return arg && isAvailable(arg) ? learnView(app, arg) : mapView(app);
+      case 'pratik':
+        return arg ? practiceView(app, arg) : practiceHome(app);
+      case 'tekrar':
+        return reviewView(app);
+      case 'test':
+        return testView(app, arg);
+      case 'tarih':
+        return historyView(app, arg);
+      default:
+        return S.cur && isAvailable(S.cur) ? learnView(app, S.cur) : mapView(app);
+    }
+  }
+
+  function route() {
+    view?.destroy?.();
+    view = null;
+    document.querySelectorAll('dialog[open]').forEach((d) => (d as HTMLDialogElement).close());
+    if (!S.onboarded) {
+      document.title = NAME;
+      clear(
+        root,
+        onboarding((first) => {
+          S.onboarded = true;
+          save();
+          clear(root, top, slot);
+          app.go(first ? `#/ogren/${first}` : '#/ogren');
+        }),
+      );
+      return;
+    }
+    if (!top.isConnected) clear(root, top, slot);
+    view = pick();
+    document.title = `${view.title} · ${NAME}`;
+    drawTop();
+    clear(slot, view.el);
+  }
+
+  window.addEventListener('hashchange', route);
+  window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    const t = e.target as HTMLElement | null;
+    const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if (typing) return;
+    // Enter and Space on a button or a link do their own work
+    if ((e.key === 'Enter' || e.key === ' ') && t && (t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'SUMMARY')) return;
+    if (view?.key?.(e)) e.preventDefault();
+  });
+  route();
+}
