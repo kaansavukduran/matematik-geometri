@@ -1,5 +1,5 @@
 // Üniversite · Çok değişkenli analiz
-import type { Geo, Lesson } from '../types';
+import type { Lesson, Plot } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { fr, tex } from '../../core/num';
 
@@ -43,33 +43,18 @@ function four(right: string, cands: string[], pad: string[] = []): string[] {
   return out;
 }
 
-/** arrows of a vector field at some points (a picture of F) */
-function field(F: (x: number, y: number) => [number, number], at: [number, number][], k = 0.35): Geo {
-  const pts: Record<string, [number, number]> = {};
-  const segs: { s: string; arrow: boolean; tone: 'acc' }[] = [];
-  const hide: string[] = [];
-  at.forEach(([x, y], i) => {
-    const [u, v] = F(x, y);
-    pts[`A${i}`] = [x, y];
-    pts[`B${i}`] = [x + k * u, y + k * v];
-    segs.push({ s: `A${i}B${i}`, arrow: true, tone: 'acc' });
-    hide.push(`A${i}`, `B${i}`);
-  });
-  return { t: 'geo', pts, segs, hide, axes: true };
-}
+/** a picture of a vector field: a grid of arrows that show the direction of F */
+const flow = (F: (x: number, y: number) => P2, more: Partial<Plot> = {}): Plot => ({ t: 'plot', x: [-3, 3], y: [-2.15, 2.15], equal: true, tick: 1, field: { f: F, n: 11, tone: 'acc' }, ...more });
 
-const RING: [number, number][] = [
-  [2, 0],
-  [1.4, 1.4],
-  [0, 2],
-  [-1.4, 1.4],
-  [-2, 0],
-  [-1.4, -1.4],
-  [0, -2],
-  [1.4, -1.4],
-];
-
-const semi = (r: number, sign: 1 | -1) => (x: number) => sign * Math.sqrt(Math.max(0, r * r - x * x));
+type P2 = [number, number];
+const TAU = 2 * Math.PI;
+const RAD = Math.PI / 180;
+/** a circle or an axis-aligned ellipse as a parametric curve (t from 0 to TAU) */
+const ell =
+  (rx: number, ry = rx, cx = 0, cy = 0) =>
+  (t: number): P2 => [cx + rx * Math.cos(t), cy + ry * Math.sin(t)];
+/** two decimals */
+const r2 = (x: number) => Math.round(x * 100) / 100;
 
 // ---------------------------------------------------------------- İki değişkenli fonksiyonlar ve yüzeyler
 const cokDegiskenli: Lesson = {
@@ -82,22 +67,49 @@ const cokDegiskenli: Lesson = {
       text: 'Bir dağın yüksekliği tek bir sayıya bağlı değildir. Doğuya ne kadar gittiğine ve kuzeye ne kadar gittiğine bağlıdır.\n\nTek değişkenli $y = f(x)$ bu durumu anlatamaz. İki girdi alan bir fonksiyon gerekir.',
       viz: {
         t: 'plot',
-        x: [-3.5, 3.5],
-        y: [-3.5, 3.5],
-        fns: [
-          { f: semi(3, 1), from: -3, to: 3, tone: 'info', label: 'z = 0' },
-          { f: semi(3, -1), from: -3, to: 3, tone: 'info' },
-          { f: semi(2, 1), from: -2, to: 2, tone: 'ok', label: 'z = 5' },
-          { f: semi(2, -1), from: -2, to: 2, tone: 'ok' },
-          { f: semi(1, 1), from: -1, to: 1, tone: 'acc', label: 'z = 8' },
-          { f: semi(1, -1), from: -1, to: 1, tone: 'acc' },
+        x: [-4.6, 4.6],
+        y: [-3.3, 3.3],
+        equal: true,
+        curves: [
+          { p: ell(3), t: [0, TAU], tone: 'info', label: 'z = 0' },
+          { p: ell(2), t: [0, TAU], tone: 'ok', label: 'z = 5' },
+          { p: ell(1), t: [0, TAU], tone: 'acc', label: 'z = 8' },
         ],
+        pts: [{ x: 0, y: 0, label: 'tepe', tone: 'acc' }],
+        xLabel: 'doğu',
+        yLabel: 'kuzey',
       },
     },
     {
       k: 'explain',
       text: '$\\mathbb{R}^2$ ("R iki" diye okunur), bütün $(x, y)$ sıralı ikililerinin kümesidir: düzlem.\n\n$D \\subseteq \\mathbb{R}^2$ olsun. $D$\'deki her $(x, y)$ ikilisine tek bir $z = f(x, y)$ sayısı eşleyen kurala **iki değişkenli fonksiyon** denir. $D$ onun **tanım kümesi**dir.',
       rule: 'İki değişkenli fonksiyon: $f: D \\to \\mathbb{R}$, $D \\subseteq \\mathbb{R}^2$. Her $(x, y)$ için tek bir $z = f(x, y)$.',
+      // an arrow diagram: three points of the plane and their values for f = x + y
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 2.2], B: [0, 0], C: [0, -2.2], K: [6, 2.2], L: [6, 0], M: [6, -2.2], D: [-1, 0], R: [6.6, 0] },
+        ellipses: [
+          { c: 'D', rx: 2.4, ry: 3.6, tone: 'info', fill: 'info' },
+          { c: 'R', rx: 1.6, ry: 3.6, tone: 'acc', fill: 'acc' },
+        ],
+        segs: [
+          { s: 'AK', arrow: true, tone: 'dim' },
+          { s: 'BL', arrow: true, tone: 'dim' },
+          { s: 'CM', arrow: true, tone: 'dim' },
+        ],
+        texts: [
+          { at: [-1.2, 2.2], s: '(1, 2)' },
+          { at: [-1.2, 0], s: '(0, 0)' },
+          { at: [-1.3, -2.2], s: '(2, −1)' },
+          { at: [6.8, 2.2], s: '3' },
+          { at: [6.8, 0], s: '0' },
+          { at: [6.8, -2.2], s: '1' },
+          { at: [-1, 4.3], s: 'D (düzlem)', tone: 'info' },
+          { at: [6.6, 4.3], s: 'ℝ (sayılar)', tone: 'acc' },
+          { at: [3.2, 3], s: 'f(x, y) = x + y', tone: 'dim' },
+        ],
+        hide: ['A', 'B', 'C', 'K', 'L', 'M', 'D', 'R'],
+      },
     },
     {
       k: 'quiz',
@@ -105,6 +117,17 @@ const cokDegiskenli: Lesson = {
       options: ['$-4$', '$-7$', '$-1$', '$7$', '$1$'],
       answer: 2,
       why: '$f(2, -1) = 4 \\cdot (-1) - 3 \\cdot (-1) = -4 + 3 = -1$. $-4$, $x$ ile $y$ yer değiştirince çıkar. $-7$, $-3y$ teriminde işaret hatasıdır.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-2, 2],
+        equal: true,
+        segs: [
+          { a: [2, 0], b: [2, -1], dash: true, tone: 'dim' },
+          { a: [0, -1], b: [2, -1], dash: true, tone: 'dim' },
+        ],
+        pts: [{ x: 2, y: -1, label: 'f(2, −1) = ?', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
@@ -112,6 +135,7 @@ const cokDegiskenli: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'y₀', min: -3, max: 3, step: 0.5, value: 0 },
+        play: true,
         view: (y0) => ({
           t: 'plot',
           x: [-3.5, 3.5],
@@ -142,11 +166,24 @@ const cokDegiskenli: Lesson = {
     {
       k: 'example',
       text: '$f(x, y) = 9 - x^2 - y^2$ için seviye eğrilerini bul.',
+      // the section y = 0 of the surface: the level z = c cuts it at x = ±√(9 − c)
+      viz: {
+        t: 'plot',
+        x: [-3.6, 3.6],
+        y: [-1.5, 10.5],
+        fns: [{ f: (x) => 9 - x * x, label: 'kesit: z = 9 − x²', tone: 'fg' }],
+        segs: [
+          { a: [-1, 8], b: [1, 8], tone: 'acc', label: 'c = 8: r = 1' },
+          { a: [-2, 5], b: [2, 5], tone: 'ok', label: 'c = 5: r = 2' },
+          { a: [-3, 0], b: [3, 0], tone: 'info', label: 'c = 0: r = 3' },
+        ],
+        yLabel: 'z',
+      },
       lines: [
         '$f(x, y) = c$ yaz: $9 - x^2 - y^2 = c$',
         'Düzenle: $x^2 + y^2 = 9 - c$',
         '$c < 9$ ise bu, merkezi orijin ve yarıçapı $\\sqrt{9 - c}$ olan çemberdir.',
-        '$c = 5$: yarıçap $2$. $c = 8$: yarıçap $1$. $c = 0$: yarıçap $3$.',
+        '$c = 0, 5, 8$ için yarıçap $3, 2, 1$.',
         '$c = 9$: tek nokta, $(0, 0)$: dağın tepesi. $c > 9$: boş küme.',
         'İlk adımdaki harita bu çemberlerdir. Çember küçüldükçe yükseklik artar.',
       ],
@@ -155,6 +192,16 @@ const cokDegiskenli: Lesson = {
       k: 'input',
       text: '$f(x, y) = \\sqrt{25 - x^2 - y^2}$ yarım küre yüzeyidir. $f(x, y) = 3$ seviye eğrisi bir çemberdir. Yarıçapı kaçtır?',
       answer: 4,
+      // the section y = 0 of the half sphere: a 3-4-5 triangle, the asked side is not written
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [-5, 0], B: [5, 0], C: [0, 3], P: [4, 3], Q: [-4, 3] },
+        arcs: [{ c: 'O', from: 'B', to: 'A', tone: 'acc' }],
+        segs: ['AB', { s: 'QC', dash: true, tone: 'info' }, { s: 'CP', label: 'r = ?', tone: 'warn' }, { s: 'OC', label: '3', tone: 'ok' }, { s: 'OP', label: '5', tone: 'ok' }],
+        rights: ['OCP'],
+        texts: [{ at: [-2.6, 3.6], s: 'z = 3', tone: 'info' }],
+        hide: ['A', 'B', 'C', 'P', 'Q'],
+      },
       hints: ['İki tarafın karesini al: $25 - x^2 - y^2 = 9$', '$x^2 + y^2 = r^2$ biçimine getir.'],
       solution: '$25 - x^2 - y^2 = 9$, yani $x^2 + y^2 = 16$. Yarıçap $4$.',
     },
@@ -162,6 +209,18 @@ const cokDegiskenli: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'İki seviye eğrisi kesişmez: bir nokta aynı anda iki farklı yükseklikte olamaz.\n\nEğriler eşit $c$ aralıklarıyla çizildiyse, **sık** eğriler yüzeyin **dik** olduğunu gösterir. Seyrek eğriler yamacın yatık olduğunu söyler. Eğrinin büyüklüğü yüksekliği değil, eğrinin üstündeki $c$ değeri söyler.',
+      // z = x² + y² for c = 1 … 6: the radii are √c, so the circles get closer where the bowl is steeper
+      viz: {
+        t: 'plot',
+        x: [-3.9, 3.9],
+        y: [-2.8, 2.8],
+        equal: true,
+        curves: [1, 2, 3, 4, 5, 6].map((c) => ({ p: ell(Math.sqrt(c)), t: [0, TAU] as P2, tone: 'info' as const, ...(c === 1 ? { label: 'x² + y² = 1, 2, …, 6' } : {}) })),
+        pts: [
+          { x: 0, y: 0, label: 'seyrek: yatık', tone: 'ok' },
+          { x: 1.66, y: -1.66, label: 'sık: dik', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -181,11 +240,40 @@ const cokDegiskenli: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Topografik haritalardaki eş yükselti eğrileri, yükseklik fonksiyonunun seviye eğrileridir.\n- Hava durumu haritasındaki **izobar**lar, basıncın seviye eğrileridir.\n- Makine öğrenmesinde iki ağırlığa bağlı hata fonksiyonu bir yüzeydir. Eğitim, bu yüzeyin çukurunu arar.',
+      // a sketch of a contour map: the curves are close on the east side (steep) and far apart on the west side
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [0.6, 0], C: [1.2, 0], D: [1.7, 0] },
+        ellipses: [
+          { c: 'A', rx: 4, ry: 3, tone: 'info' },
+          { c: 'B', rx: 2.9, ry: 2.1, tone: 'info' },
+          { c: 'C', rx: 1.8, ry: 1.2, tone: 'info' },
+          { c: 'D', rx: 0.7, ry: 0.45, tone: 'info', fill: 'info' },
+        ],
+        texts: [
+          { at: [0, -3], s: '100 m', tone: 'info' },
+          { at: [0.6, -2.1], s: '200 m', tone: 'info' },
+          { at: [1.2, -1.2], s: '300 m', tone: 'info' },
+          { at: [-1.45, 0.3], s: 'yatık', tone: 'ok' },
+          { at: [4.7, 0], s: 'dik', tone: 'warn' },
+        ],
+        hide: ['A', 'B', 'C', 'D'],
+        note: 'Eş yükselti eğrileri (taslak harita)',
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- $z = f(x, y)$: her noktaya bir sayı. Grafiği bir yüzeydir.\n- Kesit: bir değişkeni sabit tut, eğri elde et.\n- Seviye eğrisi: $f(x, y) = c$.\n\nKarıştırma: **kesit** dikey dilimdir ($y = y_0$), **seviye eğrisi** yatay dilimdir ($z = c$).',
+      viz: {
+        t: 'table',
+        head: ['', 'Kesit', 'Seviye eğrisi'],
+        rows: [
+          ['Dilim', 'dikey', 'yatay'],
+          ['Sabit tutulan', '$y = y_0$', '$z = c$'],
+          ['$9 - x^2 - y^2$ için', 'parabol', 'çember'],
+        ],
+      },
     },
   ],
   gens: [
@@ -280,12 +368,49 @@ const kismiTurev: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir metal levhanın sıcaklığı konuma bağlı: $T(x, y)$.\n\nDoğuya küçük bir adım atarsan sıcaklık ne hızla değişir? Kuzeye atarsan? İki farklı yön, iki farklı değişim hızı. Tek bir türev yetmez.',
+      text: 'Bir metal levhanın sıcaklığı konuma bağlı: $T(x, y)$.\n\nDoğuya küçük bir adım atarsan sıcaklık ne hızla değişir? Kuzeye atarsan? İki farklı yön, iki farklı değişim hızı. Tek bir türev yetmez.\n\nTahtada kuzey adımı $6^\\circ$, doğu adımı $3^\\circ$ soğutur.',
+      // T = 40 − x² − 2y²: P(1, 1) is on T = 37, (2, 1) on T = 34, (1, 2) on T = 31
+      viz: {
+        t: 'plot',
+        x: [-3.3, 3.3],
+        y: [-2.37, 2.37],
+        equal: true,
+        tick: 1,
+        curves: [
+          { p: ell(Math.sqrt(3), Math.sqrt(1.5)), t: [0, TAU], tone: 'info', label: 'T = 37°, 34°, 31° (içten dışa)' },
+          { p: ell(Math.sqrt(6), Math.sqrt(3)), t: [0, TAU], tone: 'info' },
+          { p: ell(3, Math.sqrt(4.5)), t: [0, TAU], tone: 'info' },
+        ],
+        segs: [
+          { a: [1, 1], b: [2, 1], arrow: true, tone: 'acc', label: 'doğu' },
+          { a: [1, 1], b: [1, 2], arrow: true, tone: 'vio', label: 'kuzey' },
+        ],
+        pts: [{ x: 1, y: 1, tone: 'fg' }],
+      },
     },
     {
       k: 'explain',
-      text: '$y$\'yi $b$ değerinde sabit tut. $g(x) = f(x, b)$ tek değişkenli bir fonksiyondur. Onun $a$\'daki türevine $f$\'nin $x$\'e göre **kısmi türevi** denir.\n\n$\\partial$ işareti "kısmi" ya da "del" diye okunur. Kısa yazım: $f_x$.',
+      text: '$y$\'yi $b$ değerinde sabit tut. $g(x) = f(x, b)$ tek değişkenli bir fonksiyondur. Onun $a$\'daki türevine $f$\'nin $x$\'e göre **kısmi türevi** denir.\n\n$\\partial$ işareti "kısmi" ya da "del" diye okunur. Kısa yazım: $f_x$.\n\nSürgü: $f = x^2y$, $(a, b) = (1, 1)$. $h$\'yi küçült.',
       rule: '$\\frac{\\partial f}{\\partial x}(a, b) = \\lim_{h \\to 0} \\frac{f(a + h, b) - f(a, b)}{h}$. Hesaplarken $y$\'yi sabit say, $x$\'e göre türev al.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'h', min: 0.1, max: 1.5, step: 0.1, value: 1 },
+        view: (h) => ({
+          t: 'plot',
+          x: [-0.5, 3],
+          y: [-1, 7],
+          fns: [
+            { f: (x) => x * x, label: 'z = f(x, 1) = x²', tone: 'acc' },
+            { f: (x) => 1 + (2 + h) * (x - 1), label: 'kiriş', tone: 'info', dash: true },
+          ],
+          pts: [
+            { x: 1, y: 1, tone: 'acc' },
+            { x: 1 + h, y: (1 + h) ** 2, tone: 'info' },
+          ],
+          yLabel: 'z',
+        }),
+        caption: (h) => `$h = ${tex(h)}$: $\\frac{f(1 + h, 1) - f(1, 1)}{h} = ${tex(r2(2 + h))}$. $h \\to 0$ iken $f_x(1, 1) = 2$.`,
+      },
     },
     {
       k: 'explain',
@@ -310,13 +435,26 @@ const kismiTurev: Lesson = {
     {
       k: 'example',
       text: '$f(x, y) = x^3y^2 + 4xy$ için $f_x$ ve $f_y$\'yi bul. Sonra $(1, 2)$ noktasında hesapla.',
+      // the two sections through (1, 2): t is the distance walked from the point
+      viz: {
+        t: 'plot',
+        x: [-0.6, 0.6],
+        y: [0, 26],
+        fns: [
+          { f: (t) => 4 * (1 + t) ** 3 + 8 * (1 + t), label: 'x yönü: f(1 + t, 2)', tone: 'acc' },
+          { f: (t) => (2 + t) ** 2 + 4 * (2 + t), label: 'y yönü: f(1, 2 + t)', tone: 'vio' },
+        ],
+        pts: [{ x: 0, y: 12, label: 'f(1, 2) = 12', tone: 'fg' }],
+        xLabel: 't',
+        yLabel: 'z',
+      },
       lines: [
         '$f_x$: $y$ sabit. $x^3y^2$ terimi $3x^2y^2$ olur, $4xy$ terimi $4y$ olur.',
         '$f_x = 3x^2y^2 + 4y$',
         '$f_y$: $x$ sabit. $x^3y^2$ terimi $2x^3y$ olur, $4xy$ terimi $4x$ olur.',
         '$f_y = 2x^3y + 4x$',
         '$(1, 2)$\'de: $f_x = 3 \\cdot 4 + 8 = 20$ ve $f_y = 4 + 4 = 8$',
-        'Yorum: bu noktada $f$, $x$ yönünde $y$ yönündekinden $2,5$ kat hızlı artar.',
+        'Yorum: $x$ yönünde artış $2,5$ kat hızlı.',
       ],
     },
     {
@@ -330,6 +468,16 @@ const kismiTurev: Lesson = {
       k: 'explain',
       text: 'Kısmi türevin de kısmi türevi alınır. **İkinci kısmi türevler**: $f_{xx}$, $f_{yy}$ ve karışık olanlar. $f_{xy}$, önce $x$\'e sonra $y$\'ye göre türevdir.\n\n**Schwarz (Clairaut) teoremi**: $f_{xy}$ ve $f_{yx}$ bir bölgede sürekliyse orada $f_{xy} = f_{yx}$.',
       rule: 'Schwarz teoremi: karışık kısmi türevler sürekliyse $f_{xy} = f_{yx}$. Türev alma sırası önemli değildir.',
+      viz: {
+        t: 'tree',
+        root: {
+          label: 'f',
+          kids: [
+            { label: 'fx', edge: 'x\'e göre', kids: [{ label: 'fxx', edge: 'x', tone: 'info' }, { label: 'fxy', edge: 'y', tone: 'ok' }] },
+            { label: 'fy', edge: 'y\'ye göre', kids: [{ label: 'fyx', edge: 'x', tone: 'ok' }, { label: 'fyy', edge: 'y', tone: 'info' }] },
+          ],
+        },
+      },
     },
     {
       k: 'example',
@@ -354,6 +502,25 @@ const kismiTurev: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Tek değişkende türevli fonksiyon süreklidir. İki değişkende kısmi türevlerin var olması bunu **sağlamaz**.\n\n$f = \\frac{xy}{x^2 + y^2}$, $f(0, 0) = 0$ olsun. Eksenler üstünde $f = 0$, yani $f_x(0, 0) = f_y(0, 0) = 0$. Ama $y = x$ üstünde $f = \\frac{1}{2}$: $f$ orijinde sürekli değil.',
+      // f = xy / (x² + y²) is constant on every line through the origin: 0 on the axes, 1/2 on y = x, −1/2 on y = −x
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-2.15, 2.15],
+        equal: true,
+        segs: [
+          { a: [-2.6, 0], b: [2.6, 0], tone: 'ok' },
+          { a: [0, -1.9], b: [0, 1.9], tone: 'ok' },
+          { a: [-1.8, -1.8], b: [1.8, 1.8], tone: 'acc' },
+          { a: [-1.8, 1.8], b: [1.8, -1.8], tone: 'vio' },
+        ],
+        pts: [
+          { x: 2.2, y: 0, label: 'f = 0', tone: 'ok' },
+          { x: 1.5, y: 1.5, label: 'f = 1/2', tone: 'acc' },
+          { x: 1.5, y: -1.5, label: 'f = −1/2', tone: 'vio' },
+          { x: 0, y: 0, label: 'f(0, 0) = 0', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -361,6 +528,15 @@ const kismiTurev: Lesson = {
       options: ['$0$', '$\\frac{1}{2}$', '$1$', '$2$', 'Sonsuza gider'],
       answer: 1,
       why: '$f(x, x^2) = \\frac{x^4}{x^4 + x^4} = \\frac{1}{2}$. Oysa $f(0, 0) = 0$: $f$ sürekli değil. Yine de iki kısmi türev de orijinde $0$\'dır.',
+      viz: {
+        t: 'plot',
+        x: [-2.2, 2.2],
+        y: [-0.6, 2.6],
+        equal: true,
+        fns: [{ f: (x) => x * x, label: 'y = x²', tone: 'dim', dash: true }],
+        curves: [{ p: (t) => [1.5 - t, (1.5 - t) ** 2], t: [0, 1.38], tone: 'acc', arrow: true, label: 'yaklaşma yolu' }],
+        pts: [{ x: 0, y: 0, label: 'f(0, 0) = 0', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
@@ -368,6 +544,27 @@ const kismiTurev: Lesson = {
       when: '1747',
       who: 'Jean le Rond d\'Alembert',
       text: 'd\'Alembert titreşen bir telin hareketini inceledi. Telin yüksekliği hem konuma hem zamana bağlıydı. Ortaya çıkan **dalga denklemi**, kısmi türevli ilk büyük denklemlerden biridir.\n\nEuler aynı dönemde bu hesabı geliştirdi. $\\partial$ işareti 19. yüzyılda Jacobi ile yerleşti.',
+      viz: {
+        t: 'dyn',
+        param: { label: 't', min: 0, max: 2, step: 0.05, value: 0 },
+        play: true,
+        view: (t) => ({
+          t: 'plot',
+          x: [0, 1],
+          y: [-1.3, 1.3],
+          fns: [
+            { f: (x) => Math.sin(Math.PI * x), tone: 'dim', dash: true },
+            { f: (x) => -Math.sin(Math.PI * x), tone: 'dim', dash: true },
+            { f: (x) => Math.sin(Math.PI * x) * Math.cos(Math.PI * t), label: 'tel: u(x, t)', tone: 'acc' },
+          ],
+          pts: [
+            { x: 0, y: 0, tone: 'fg' },
+            { x: 1, y: 0, tone: 'fg' },
+          ],
+          yLabel: 'u',
+        }),
+        caption: (t) => `$t = ${tex(t)}$: $u = \\sin(\\pi x)\\cos(\\pi t)$`,
+      },
     },
     {
       k: 'explain',
@@ -480,6 +677,11 @@ const TRIPLES = [
   [7, 24, 25],
 ] as const;
 
+/** level curves x² + 2y² = k of the hill 12 − x² − 2y² (and of the bowl x² + 2y²) */
+const hillCurves = (ks: number[], label?: string) => ks.map((k, i) => ({ p: ell(Math.sqrt(k), Math.sqrt(k / 2)), t: [0, TAU] as P2, tone: 'ok' as const, ...(label && i === 0 ? { label } : {}) }));
+/** gradient descent on x² + 2y² with step size 0.1, from (−3, 2): the point after n steps */
+const descent = (n: number): P2 => [-3 * 0.8 ** n, 2 * 0.6 ** n];
+
 const gradyan: Lesson = {
   id: 'uni-gradyan',
   goal: 'Gradyanı hesaplayabilir, herhangi bir yöndeki türevi bulabilir ve en hızlı artış yönünün neden gradyan olduğunu açıklayabilirsin.',
@@ -488,19 +690,75 @@ const gradyan: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Sisli bir dağdasın. Yalnız ayağının altındaki eğimi hissedebiliyorsun. Tepeye en çabuk ulaşmak için hangi yöne adım atmalısın?\n\nKısmi türevler yalnız doğu ve kuzey yönlerini söyler. Bize **her** yöndeki eğim gerekir.',
+      // the hill 12 − x² − 2y² and the point (2, 1): eight possible directions
+      viz: {
+        t: 'plot',
+        x: [-3.5, 3.5],
+        y: [-2.5, 2.5],
+        equal: true,
+        tick: 1,
+        curves: hillCurves([2, 6, 10], 'eş yükselti eğrileri'),
+        segs: [0, 45, 90, 135, 180, 225, 270, 315].map((d) => ({ a: [2, 1] as P2, b: [2 + 0.62 * Math.cos(d * RAD), 1 + 0.62 * Math.sin(d * RAD)] as P2, arrow: true, tone: 'warn' as const })),
+        pts: [
+          { x: 0, y: 0, label: 'tepe', tone: 'ok' },
+          { x: 2, y: 1, label: 'hangi yön?', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'explain',
-      text: '$\\mathbf{u} = (u_1, u_2)$ bir **birim vektör** olsun: uzunluğu $1$. $f$\'nin $(a, b)$ noktasında $\\mathbf{u}$ yönündeki **yönlü türevi**:\n\n$$D_{\\mathbf{u}} f(a, b) = \\lim_{h \\to 0} \\frac{f(a + hu_1, b + hu_2) - f(a, b)}{h}$$\n\n$\\mathbf{u} = (1, 0)$ alırsan $f_x$ çıkar.',
+      text: '$\\mathbf{u} = (u_1, u_2)$ bir **birim vektör** olsun: uzunluğu $1$. $f$\'nin $(a, b)$ noktasında $\\mathbf{u}$ yönündeki **yönlü türevi**:\n\n$$D_{\\mathbf{u}} f = \\lim_{h \\to 0} \\frac{f(a + hu_1, b + hu_2) - f(a, b)}{h}$$\n\n$\\mathbf{u} = (1, 0)$ alırsan $f_x$ çıkar.',
+      viz: {
+        t: 'plot',
+        x: [-0.5, 4.4],
+        y: [-0.3, 3.2],
+        equal: true,
+        tick: 1,
+        segs: [
+          { a: [1, 1], b: [3.56, 2.92], dash: true, tone: 'dim' },
+          { a: [1, 1], b: [1.8, 1.6], arrow: true, tone: 'info', label: 'u' },
+        ],
+        pts: [
+          { x: 1, y: 1, label: 'P(a, b)', tone: 'fg' },
+          { x: 3, y: 2.5, label: 'P + hu', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'explain',
-      text: '**Gradyan**: $\\nabla f = (f_x, f_y)$. $\\nabla$ "nabla" diye okunur.\n\n**Teorem**: $f$ türevlenebilirse $D_{\\mathbf{u}} f = \\nabla f \\cdot \\mathbf{u} = f_x u_1 + f_y u_2$. İspat fikri: $g(h) = f(a + hu_1, b + hu_2)$ de, zincir kuralıyla $g\'(0)$\'ı hesapla.',
+      text: '**Gradyan**: $\\nabla f = (f_x, f_y)$. $\\nabla$ "nabla" diye okunur.\n\n**Teorem**: $f$ türevlenebilirse $D_{\\mathbf{u}} f = \\nabla f \\cdot \\mathbf{u} = f_x u_1 + f_y u_2$. İspat fikri: $g(h) = f(a + hu_1, b + hu_2)$ de, zincir kuralıyla $g\'(0)$\'ı hesapla.\n\nTahtada $12 - x^2 - 2y^2$ tepesinin gradyan yönleri var.',
       rule: 'Yönlü türev: $D_{\\mathbf{u}} f = \\nabla f \\cdot \\mathbf{u}$, burada $\\nabla f = (f_x, f_y)$ ve $\\mathbf{u}$ birim vektör.',
+      viz: {
+        t: 'plot',
+        x: [-3.5, 3.5],
+        y: [-2.5, 2.5],
+        equal: true,
+        tick: 1,
+        field: { f: (x, y) => [-2 * x, -4 * y], n: 9, tone: 'acc' },
+        curves: hillCurves([2, 6, 10]),
+        pts: [{ x: 0, y: 0, label: 'tepe', tone: 'ok' }],
+      },
     },
     {
       k: 'example',
       text: '$f(x, y) = x^2y$ için $(1, 2)$ noktasında $\\mathbf{v} = (3, 4)$ yönündeki türevi bul.',
+      // ∇f = (4, 1) and its shadow on the direction (3, 4): the foot is (16/5)·(3/5, 4/5)
+      viz: {
+        t: 'geo',
+        pts: { P: [0, 0], G: [4, 1], V: [3, 4], F: [1.92, 2.56] },
+        segs: [
+          { s: 'PV', arrow: true, tone: 'info' },
+          { s: 'PG', arrow: true, tone: 'acc', label: '∇f = (4, 1)' },
+          { s: 'GF', dash: true, tone: 'dim' },
+          { s: 'PF', tone: 'warn' },
+        ],
+        rights: ['PFG'],
+        texts: [
+          { at: [0.35, 1.75], s: '∇f · u', tone: 'warn' },
+          { at: [3, 4.45], s: 'v = (3, 4)', tone: 'info' },
+        ],
+        hide: ['G', 'V', 'F'],
+      },
       lines: [
         'Kısmi türevler: $f_x = 2xy$, $f_y = x^2$',
         '$(1, 2)$\'de: $\\nabla f = (4, 1)$',
@@ -515,6 +773,7 @@ const gradyan: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'θ', min: 0, max: 360, step: 15, value: 0, unit: '°' },
+        play: true,
         view: (d) => {
           const t = (d * Math.PI) / 180;
           return {
@@ -559,6 +818,20 @@ const gradyan: Lesson = {
       k: 'input',
       text: '$f(x, y) = xy^2$ olsun. $(2, 1)$ noktasında $\\mathbf{u} = \\left(\\frac{3}{5}, -\\frac{4}{5}\\right)$ yönündeki türev kaçtır?',
       answer: '-13/5',
+      // two level curves of xy² and the direction u at (2, 1)
+      viz: {
+        t: 'plot',
+        x: [0, 4.2],
+        y: [0, 3],
+        equal: true,
+        tick: 1,
+        fns: [
+          { f: (x) => Math.sqrt(2 / x), from: 0.31, to: 4.2, label: 'xy² = 2', tone: 'ok' },
+          { f: (x) => Math.sqrt(1 / x), from: 0.16, to: 4.2, label: 'xy² = 1', tone: 'dim', dash: true },
+        ],
+        segs: [{ a: [2, 1], b: [2.6, 0.2], arrow: true, tone: 'info', label: 'u' }],
+        pts: [{ x: 2, y: 1, label: '(2, 1)', tone: 'fg' }],
+      },
       hints: ['Önce gradyanı bul: $f_x = y^2$, $f_y = 2xy$.', '$(2, 1)$\'de $\\nabla f = (1, 4)$. $\\mathbf{u}$ zaten birim.'],
       solution: '$\\nabla f(2, 1) = (1, 4)$. $D_{\\mathbf{u}} f = 1 \\cdot \\frac{3}{5} + 4 \\cdot \\left(-\\frac{4}{5}\\right) = \\frac{3 - 16}{5} = -\\frac{13}{5}$.',
     },
@@ -566,6 +839,22 @@ const gradyan: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Yönlü türev formülü **birim** vektör ister. $\\mathbf{v} = (3, 4)$ ile doğrudan çarparsan sonuç $|\\mathbf{v}| = 5$ kat büyük çıkar.\n\nÖnce $\\mathbf{u} = \\frac{\\mathbf{v}}{|\\mathbf{v}|}$ ile birimleştir. Yön aynı kalır, yalnız uzunluk $1$ olur.',
+      viz: {
+        t: 'plot',
+        x: [-2.5, 5.3],
+        y: [-1.2, 4.4],
+        equal: true,
+        tick: 1,
+        curves: [{ p: ell(1), t: [0, TAU], tone: 'dim', dash: true }],
+        segs: [
+          { a: [0, 0], b: [3, 4], arrow: true, tone: 'vio' },
+          { a: [0, 0], b: [0.6, 0.8], arrow: true, tone: 'info' },
+        ],
+        pts: [
+          { x: 3, y: 4, label: 'v: uzunluk 5', tone: 'vio' },
+          { x: 0.6, y: 0.8, label: 'u: uzunluk 1', tone: 'info' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -584,12 +873,48 @@ const gradyan: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- **Gradyan inişi**: makine öğrenmesi hatayı azaltmak için ağırlıkları $-\\nabla$ yönünde küçük adımlarla değiştirir.\n- Görüntü işlemede parlaklığın gradyanı büyük olan yerler nesnelerin kenarlarıdır.\n- Isı, sıcaklığın $-\\nabla T$ yönünde akar.',
+      text: '- **Gradyan inişi**: makine öğrenmesi hatayı azaltmak için ağırlıkları $-\\nabla$ yönünde küçük adımlarla değiştirir (tahtada oynat).\n- Görüntü işlemede parlaklığın gradyanı büyük olan yerler nesnelerin kenarlarıdır.\n- Isı, sıcaklığın $-\\nabla T$ yönünde akar.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 12, value: 0 },
+        play: true,
+        view: (n) => ({
+          t: 'plot',
+          x: [-3.5, 3.5],
+          y: [-2.5, 2.5],
+          equal: true,
+          tick: 1,
+          curves: hillCurves([2, 6, 12]),
+          segs: Array.from({ length: n }, (_, i) => ({ a: descent(i), b: descent(i + 1), arrow: true, tone: 'acc' as const })),
+          pts: [
+            { x: -3, y: 2, tone: 'fg' },
+            { x: descent(n)[0], y: descent(n)[1], tone: 'acc' },
+          ],
+        }),
+        caption: (n) => {
+          const [x, y] = descent(n);
+          return `Adım ${n}: $(x; y) = (${tex(r2(x))}; ${tex(r2(y))})$, $f = x^2 + 2y^2 = ${tex(r2(x * x + 2 * y * y))}$`;
+        },
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- $\\nabla f = (f_x, f_y)$ ve $D_{\\mathbf{u}} f = \\nabla f \\cdot \\mathbf{u}$.\n- En hızlı artış $\\nabla f$ yönünde; hızı $|\\nabla f|$.\n- $\\nabla f$, seviye eğrisine diktir.\n\nKarıştırma: $\\mathbf{v}$ ile $\\mathbf{u} = \\frac{\\mathbf{v}}{|\\mathbf{v}|}$ aynı şey değildir; formül birim vektör ister.',
+      // the level curve x² + 2y² = 6 of the hill through P(2, 1): ∇f = (−4, −4), the tangent direction is (1, −1)
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], P: [2, 1], G: [1.1, 0.1], T: [2.9, 0.1] },
+        ellipses: [{ c: 'O', rx: Math.sqrt(6), ry: Math.sqrt(3), tone: 'ok' }],
+        segs: [
+          { s: 'PG', arrow: true, tone: 'acc', label: '∇f' },
+          { s: 'PT', arrow: true, tone: 'info', label: 'u' },
+        ],
+        rights: ['GPT'],
+        texts: [{ at: [-0.9, 1.1], s: 'seviye eğrisi', tone: 'ok' }],
+        hide: ['O', 'G', 'T'],
+        note: 'f = 12 − x² − 2y², P(2, 1). ∇f kısaltılarak çizildi.',
+      },
     },
   ],
   gens: [
@@ -698,11 +1023,39 @@ const ekstremum: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir fabrikanın kârı iki ürünün üretim miktarına bağlı: $K(x, y)$. Kâr en çok nerede olur?\n\nBir başka soru: elindeki kartonun alanı belli. Bu kartonla en büyük hacimli kutuyu nasıl yaparsın? İkisi de çok değişkenli bir fonksiyonun en büyük değerini arar.',
+      // a profit map: K = 20 − (x − 3)² − 2(y − 2)²
+      viz: {
+        t: 'plot',
+        x: [-0.6, 6.6],
+        y: [-0.6, 4.6],
+        equal: true,
+        tick: 1,
+        curves: [
+          { p: ell(3, Math.sqrt(4.5), 3, 2), t: [0, TAU], tone: 'info', label: 'K = 11' },
+          { p: ell(2, Math.sqrt(2), 3, 2), t: [0, TAU], tone: 'ok', label: 'K = 16' },
+          { p: ell(1, Math.sqrt(0.5), 3, 2), t: [0, TAU], tone: 'acc', label: 'K = 19' },
+        ],
+        pts: [{ x: 3, y: 2, label: 'en büyük kâr', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
       text: '$f$, $P$ noktasında **yerel maksimum** alıyorsa, $P$\'den geçen her kesit de orada en yüksektir. Tek değişkenli Fermat teoremine göre her kesitin türevi $0$\'dır: $f_x = f_y = 0$.\n\n$\\nabla f(P) = \\mathbf{0}$ olan noktaya **kritik nokta** denir.',
       rule: 'Türevlenebilir $f$ yerel ekstremumunu kritik noktada alır: $\\nabla f = \\mathbf{0}$, yani $f_x = 0$ ve $f_y = 0$.',
+      // the two sections of 4 − x² − 2y² through its top
+      viz: {
+        t: 'plot',
+        x: [-2, 2],
+        y: [-2, 6],
+        fns: [
+          { f: (t) => 4 - t * t, label: 'x yönünde kesit', tone: 'acc' },
+          { f: (t) => 4 - 2 * t * t, label: 'y yönünde kesit', tone: 'vio' },
+          { f: () => 4, from: -1, to: 1, tone: 'dim', dash: true },
+        ],
+        pts: [{ x: 0, y: 4, label: 'P: teğet yatay', tone: 'fg' }],
+        xLabel: 't',
+        yLabel: 'z',
+      },
     },
     {
       k: 'explain',
@@ -711,6 +1064,7 @@ const ekstremum: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Yön açısı', min: 0, max: 180, step: 15, value: 0, unit: '°' },
+        play: true,
         view: (d) => {
           const c2 = Math.cos((2 * d * Math.PI) / 180);
           return { t: 'plot', x: [-2, 2], y: [-4, 4], fns: [{ f: (t) => c2 * t * t, label: 'kesit', tone: c2 > 1e-9 ? 'ok' : c2 < -1e-9 ? 'err' : 'dim' }], pts: [{ x: 0, y: 0, tone: 'acc' }], xLabel: 't', yLabel: 'z' };
@@ -730,7 +1084,28 @@ const ekstremum: Lesson = {
     },
     {
       k: 'explain',
-      text: '**İkinci türev testi.** Kritik $P$ noktasında $A = f_{xx}$, $B = f_{xy}$, $C = f_{yy}$ ve $D = AC - B^2$ olsun.\n\n- $D > 0$, $A > 0$: yerel minimum.\n- $D > 0$, $A < 0$: yerel maksimum.\n- $D < 0$: eyer noktası.\n- $D = 0$: test karar vermez.',
+      text: '**İkinci türev testi.** Kritik $P$ noktasında $A = f_{xx}$, $B = f_{xy}$, $C = f_{yy}$ ve $D = AC - B^2$ olsun.\n\n- $D > 0$, $A > 0$: yerel minimum.\n- $D > 0$, $A < 0$: yerel maksimum.\n- $D < 0$: eyer noktası.\n- $D = 0$: test karar vermez.\n\nSürgü: $f = x^2 + kxy + y^2$ için $D = 4 - k^2$.',
+      // sections of x² + kxy + y² along y = x and y = −x: (1 + k/2)t² and (1 − k/2)t²
+      viz: {
+        t: 'dyn',
+        param: { label: 'k', min: -4, max: 4, step: 0.5, value: 1 },
+        view: (k) => ({
+          t: 'plot',
+          x: [-2, 2],
+          y: [-4, 6],
+          fns: [
+            { f: (t) => (1 + k / 2) * t * t, label: 'y = x yönünde kesit', tone: 'acc' },
+            { f: (t) => (1 - k / 2) * t * t, label: 'y = −x yönünde kesit', tone: 'vio' },
+          ],
+          pts: [{ x: 0, y: 0, tone: 'fg' }],
+          xLabel: 't',
+          yLabel: 'z',
+        }),
+        caption: (k) => {
+          const D = 4 - k * k;
+          return `$k = ${tex(k)}$: $D = ${tex(D)} ${D > 0 ? '> 0$, **yerel minimum**.' : D < 0 ? '< 0$, **eyer noktası**.' : '$, **test karar vermez**.'}`;
+        },
+      },
       rule: 'Kritik noktada $D = f_{xx}f_{yy} - f_{xy}^2$. $D > 0$: ekstremum ($f_{xx}$ işaretine göre min ya da max). $D < 0$: eyer. $D = 0$: karar yok.',
     },
     {
@@ -749,24 +1124,50 @@ const ekstremum: Lesson = {
       k: 'input',
       text: '$f(x, y) = x^2 + xy + y^2 - 3x$ fonksiyonunun tek bir kritik noktası var ve orada yerel minimum alıyor. Bu en küçük değer kaçtır?',
       answer: -3,
+      // level curves f = −2, 0, 3 around the critical point (2, −1): with u = x − 2, v = y + 1, f = u² + uv + v² − 3
+      viz: {
+        t: 'plot',
+        x: [-1.2, 5.2],
+        y: [-4.2, 2.2],
+        equal: true,
+        tick: 1,
+        curves: [1, 3, 6].map((K, i) => ({
+          p: (th: number): P2 => {
+            const s = Math.sqrt(K / 1.5) * Math.cos(th);
+            const w = Math.sqrt(2 * K) * Math.sin(th);
+            return [2 + (s + w) / Math.SQRT2, -1 + (s - w) / Math.SQRT2];
+          },
+          t: [0, TAU] as P2,
+          tone: 'info' as const,
+          ...(i === 0 ? { label: 'seviye eğrileri' } : {}),
+        })),
+        pts: [{ x: 2, y: -1, label: 'en küçük: f = ?', tone: 'warn' }],
+      },
       hints: ['$f_x = 2x + y - 3 = 0$ ve $f_y = x + 2y = 0$ sistemini çöz.', 'İkinci denklemden $x = -2y$. Birinciye yaz.'],
       solution: '$x = -2y$ ise $-4y + y = 3$, $y = -1$, $x = 2$. $D = 2 \\cdot 2 - 1 = 3 > 0$, $A = 2 > 0$: minimum. $f(2, -1) = 4 - 2 + 1 - 6 = -3$.',
     },
     {
       k: 'explain',
-      text: '**Kısıtlı problem**: $g(x, y) = k$ eğrisi üzerinde $f$\'yi en büyük yap. Grafikte $x + y = 4$ doğrusu üzerinde $f = xy$ aranıyor.\n\nEn iyi noktada $f$\'nin seviye eğrisi kısıt eğrisine **teğet** olur. Teğet eğrilerin normalleri paraleldir: $\\nabla f = \\lambda \\nabla g$. $\\lambda$ ("lambda") **Lagrange çarpanı**dır.',
+      text: '**Kısıtlı problem**: $g(x, y) = k$ eğrisi üzerinde $f$\'yi en büyük yap. Grafikte $x + y = 4$ doğrusu üzerinde $f = xy$ aranıyor. $c$\'yi büyüt.\n\nEn iyi noktada $f$\'nin seviye eğrisi kısıt eğrisine **teğet** olur. Teğet eğrilerin normalleri paraleldir: $\\nabla f = \\lambda \\nabla g$. $\\lambda$ ("lambda") **Lagrange çarpanı**dır.',
       rule: 'Lagrange: $g = k$ kısıtında ekstremum noktalarında $\\nabla f = \\lambda \\nabla g$ (burada $\\nabla g \\ne \\mathbf{0}$).',
       viz: {
-        t: 'plot',
-        x: [0, 5],
-        y: [0, 5],
-        fns: [
-          { f: (x) => 4 - x, label: 'x + y = 4', tone: 'fg' },
-          { f: (x) => 2 / x, from: 0.4, to: 5, label: 'xy = 2', tone: 'dim', dash: true },
-          { f: (x) => 4 / x, from: 0.8, to: 5, label: 'xy = 4', tone: 'acc' },
-          { f: (x) => 6 / x, from: 1.2, to: 5, label: 'xy = 6', tone: 'dim', dash: true },
-        ],
-        pts: [{ x: 2, y: 2, label: '(2, 2)', tone: 'acc' }],
+        t: 'dyn',
+        param: { label: 'c', min: 1, max: 6, step: 0.25, value: 2 },
+        play: true,
+        view: (c) => {
+          const d = Math.sqrt(Math.max(0, 4 - c));
+          return {
+            t: 'plot',
+            x: [0, 5],
+            y: [0, 5],
+            fns: [
+              { f: (x) => 4 - x, label: 'x + y = 4', tone: 'ok' },
+              { f: (x) => c / x, from: c / 4.3, to: 5, label: `xy = ${tex(c).replace('{,}', ',')}`, tone: 'acc' },
+            ],
+            pts: c < 4 ? [{ x: 2 - d, y: 2 + d, tone: 'acc' }, { x: 2 + d, y: 2 - d, tone: 'acc' }] : c === 4 ? [{ x: 2, y: 2, label: '(2, 2)', tone: 'warn' }] : [],
+          };
+        },
+        caption: (c) => (c < 4 ? `$c = ${tex(c)}$: eğri doğruyu keser, $c$ büyüyebilir.` : c === 4 ? '$c = 4$: **teğet**, $(2, 2)$. En büyük değer.' : `$c = ${tex(c)}$: eğri doğruya değmez.`),
       },
     },
     {
@@ -794,11 +1195,51 @@ const ekstremum: Lesson = {
       when: '1788',
       who: 'Joseph-Louis Lagrange',
       text: 'Lagrange, *Analitik Mekanik* kitabında kısıtlı hareketi inceledi: telden ayrılamayan bir boncuk, ipe bağlı bir sarkaç gibi.\n\nKısıtı bir çarpanla fonksiyona ekleyip kısıtsız bir probleme dönüştürdü. Kitapta tek bir şekil yoktur; her şey hesapla yapılır.',
+      // a pendulum of length 3: the bob moves but stays on x² + y² = 9
+      viz: {
+        t: 'dyn',
+        param: { label: 'Zaman', min: 0, max: 4, step: 0.1, value: 0 },
+        play: true,
+        view: (t) => {
+          const a = 50 * RAD * Math.cos(Math.PI * t);
+          const b: P2 = [3 * Math.sin(a), -3 * Math.cos(a)];
+          return {
+            t: 'plot',
+            x: [-3.3, 3.3],
+            y: [-3.7, 1],
+            equal: true,
+            tick: 1,
+            curves: [{ p: (u) => [3 * Math.sin(u), -3 * Math.cos(u)], t: [-1.2, 1.2], tone: 'ok', dash: true, label: 'kısıt: x² + y² = 9' }],
+            segs: [{ a: [0, 0], b, tone: 'fg' }],
+            pts: [
+              { x: 0, y: 0, tone: 'fg' },
+              { x: b[0], y: b[1], tone: 'acc' },
+            ],
+          };
+        },
+        caption: (t) => {
+          const a = 50 * RAD * Math.cos(Math.PI * t);
+          return `Top: $(x; y) = (${tex(r2(3 * Math.sin(a)))}; ${tex(r2(-3 * Math.cos(a)))})$. Her an $x^2 + y^2 = 9$.`;
+        },
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Ekonomide bütçe kısıtı altında faydayı en büyük yapan alışveriş sepeti $\\nabla U = \\lambda \\nabla B$ ile bulunur.\n- Mühendislikte belli dayanımı en az malzemeyle veren kesit aranır.\n- Makine öğrenmesinde destek vektör makineleri Lagrange çarpanlarıyla eğitilir.',
+      // utility U = xy, budget 2x + y = 8: they touch at (2, 4)
+      viz: {
+        t: 'plot',
+        x: [0, 5],
+        y: [0, 10],
+        fns: [
+          { f: (x) => 8 - 2 * x, to: 4, label: 'bütçe: 2x + y = 8', tone: 'ok' },
+          { f: (x) => 8 / x, from: 0.98, to: 5, label: 'fayda: xy = 8', tone: 'acc' },
+          { f: (x) => 4 / x, from: 0.5, to: 5, tone: 'dim', dash: true },
+          { f: (x) => 12 / x, from: 1.47, to: 5, tone: 'dim', dash: true },
+        ],
+        pts: [{ x: 2, y: 4, label: '(2, 4)', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
@@ -909,6 +1350,18 @@ const ekstremum: Lesson = {
 // ---------------------------------------------------------------- Katlı integral
 const INT = (o: [string, string], i: [string, string], inner: string) => `$\\int_{${o[0]}}^{${o[1]}} \\int_{${i[0]}}^{${i[1]}} f \\, d${inner} \\, d${inner === 'x' ? 'y' : 'x'}$`;
 
+/** the triangle 0 ≤ x ≤ y ≤ 1 (upper) or 0 ≤ y ≤ x ≤ 1 (lower) with one strip from a to b */
+const triangle = (upper: boolean, a: P2, b: P2, tone: 'info' | 'vio'): Plot => ({
+  t: 'plot',
+  x: [-0.2, 1.3],
+  y: [-0.2, 1.3],
+  equal: true,
+  tick: 0.5,
+  fns: [{ f: (x) => x, from: 0, to: 1, tone: 'dim', label: 'y = x' }],
+  areas: [upper ? { f: () => 1, g: (x) => x, from: 0, to: 1, tone: 'acc' } : { f: (x) => x, from: 0, to: 1, tone: 'acc' }],
+  segs: [{ a, b, tone }],
+});
+
 const katliIntegral: Lesson = {
   id: 'uni-katli-integral',
   goal: 'Dikdörtgen ve genel bölgelerde çift katlı integrali ardışık integrallerle hesaplayabilir ve integrasyon sırasını değiştirebilirsin.',
@@ -916,7 +1369,24 @@ const katliIntegral: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir çatıya kar yağdı ama kalınlığı her yerde farklı: $f(x, y)$ cm. Çatıdaki toplam kar hacmi nedir?\n\nTek değişkende eğri altındaki alanı ince şeritlerle bulmuştuk. Şimdi yüzey altındaki **hacmi** ince kutularla bulacağız.',
+      text: 'Bir çatıya kar yağdı ama kalınlığı her yerde farklı: $f(x, y)$ cm. Çatıdaki toplam kar hacmi nedir?\n\nTek değişkende eğri altındaki alanı ince şeritlerle bulmuştuk (tahtada). Şimdi yüzey altındaki **hacmi** ince kutularla bulacağız.',
+      // midpoint sums of 4 − x² on [0, 2]: 16/3 + 2/(3n²)
+      viz: {
+        t: 'dyn',
+        param: { label: 'Şerit', min: 1, max: 24, value: 4 },
+        play: true,
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 2.3],
+          y: [0, 4.8],
+          fns: [{ f: (x) => 4 - x * x, from: 0, to: 2, label: 'y = 4 − x²', tone: 'acc' }],
+          areas: Array.from({ length: n }, (_, i) => {
+            const m = (2 * i + 1) / n;
+            return { f: () => 4 - m * m, from: (2 * i) / n, to: (2 * i + 2) / n, tone: 'ok' as const };
+          }),
+        }),
+        caption: (n) => `$${n}$ şerit: toplam $${tex(Math.round((16 / 3 + 2 / (3 * n * n)) * 1000) / 1000)}$. Gerçek alan $\\frac{16}{3} \\approx 5{,}333$.`,
+      },
     },
     {
       k: 'explain',
@@ -930,12 +1400,43 @@ const katliIntegral: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Hacmi dilimle: her $x$ için kesit alanı $A(x) = \\int_c^d f(x, y) \\, dy$. Sonra dilimleri topla: $\\int_a^b A(x) \\, dx$.\n\n**Fubini teoremi**: $f$, $R = [a, b] \\times [c, d]$ üzerinde sürekliyse iki sıra da aynı sonucu verir.',
+      text: 'Hacmi dilimle: her $x$ için kesit alanı $A(x) = \\int_c^d f(x, y) \\, dy$. Sonra dilimleri topla: $\\int_a^b A(x) \\, dx$.\n\n**Fubini teoremi**: $f$, $R = [a, b] \\times [c, d]$ üzerinde sürekliyse iki sıra da aynı sonucu verir.\n\nSürgü: $f = x + 2y$, $R = [0, 2] \\times [0, 1]$.',
+      // the slice at x: the area under z = x + 2y for 0 ≤ y ≤ 1 is x + 1
+      viz: {
+        t: 'dyn',
+        param: { label: 'x', min: 0, max: 2, step: 0.1, value: 1 },
+        play: true,
+        view: (x0) => ({
+          t: 'plot',
+          x: [0, 1.2],
+          y: [0, 4.5],
+          fns: [{ f: (y) => x0 + 2 * y, from: 0, to: 1, label: 'kesit: z = x + 2y', tone: 'acc' }],
+          area: { f: (y) => x0 + 2 * y, from: 0, to: 1, tone: 'ok' },
+          xLabel: 'y',
+          yLabel: 'z',
+        }),
+        caption: (x0) => `$x = ${tex(x0)}$ dilimi: $A(x) = \\int_0^1 (x + 2y) \\, dy = ${tex(r2(x0 + 1))}$`,
+      },
       rule: 'Fubini: $\\iint_R f \\, dA = \\int_a^b \\int_c^d f \\, dy \\, dx = \\int_c^d \\int_a^b f \\, dx \\, dy$ ($f$ sürekli, $R$ dikdörtgen).',
     },
     {
       k: 'example',
       text: '$\\iint_R (x + 2y) \\, dA$ integralini $R = [0, 2] \\times [0, 1]$ üzerinde iki sırayla hesapla.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [2, 0], B: [2, 1], C: [0, 1], D: [0.6, 0], E: [0.6, 1], F: [0, 0.65], G: [2, 0.65] },
+        polys: [{ p: 'OABC', fill: 'acc' }],
+        segs: [
+          { s: 'DE', tone: 'info' },
+          { s: 'FG', tone: 'vio' },
+        ],
+        texts: [
+          { at: [0.6, 1.3], s: 'x sabit', tone: 'info' },
+          { at: [2.5, 0.65], s: 'y sabit', tone: 'vio' },
+        ],
+        hide: ['O', 'A', 'B', 'C', 'D', 'E', 'F', 'G'],
+        axes: true,
+      },
       lines: [
         'İç integral ($x$ sabit): $\\int_0^1 (x + 2y) \\, dy = \\left[xy + y^2\\right]_0^1 = x + 1$',
         'Dış integral: $\\int_0^2 (x + 1) \\, dx = 2 + 2 = 4$',
@@ -950,27 +1451,37 @@ const katliIntegral: Lesson = {
       options: ['$\\frac{8}{3}$', '$\\frac{4}{3}$', '$\\frac{2}{3}$', '$4$', '$\\frac{1}{3}$'],
       answer: 1,
       why: '$f = x \\cdot y^2$ çarpım biçiminde: integral de çarpılır. $\\int_0^1 x \\, dx \\cdot \\int_0^2 y^2 \\, dy = \\frac{1}{2} \\cdot \\frac{8}{3} = \\frac{4}{3}$. $\\frac{8}{3}$, $\\frac{1}{2}$ çarpanını unutmaktır.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [1, 0], B: [1, 2], C: [0, 2] },
+        polys: [{ p: 'OABC', fill: 'acc' }],
+        texts: [{ at: [0.5, 1], s: 'R' }],
+        hide: ['O', 'A', 'B', 'C'],
+        axes: true,
+      },
     },
     {
       k: 'explain',
       text: 'Bölge dikdörtgen değilse iç integralin sınırları dış değişkene bağlıdır. Şekildeki üçgen:\n\n- Dikey şeritlerle: $0 \\le x \\le 1$, $x \\le y \\le 1$\n- Yatay şeritlerle: $0 \\le y \\le 1$, $0 \\le x \\le y$\n\nAynı bölge, iki tarif.',
       rule: 'Sıra değiştirmek için bölgeyi çiz ve öbür yöndeki şeritlerle yeniden tarif et. Dış sınırlar sayı, iç sınırlar dış değişkene bağlı olur.',
       viz: {
-        t: 'geo',
-        pts: { O: [0, 0], P: [1, 1], Q: [0, 1], A1: [0.4, 0.4], B1: [0.4, 1], A2: [0, 0.7], B2: [0.7, 0.7] },
-        polys: [{ p: 'OPQ', fill: 'acc' }],
-        segs: [
-          { s: 'A1B1', tone: 'info', dash: true },
-          { s: 'A2B2', tone: 'ok', dash: true },
-        ],
-        texts: [{ at: [0.75, 0.45], s: 'y = x' }],
-        hide: ['A1', 'B1', 'A2', 'B2'],
-        axes: true,
+        t: 'dyn',
+        param: { label: 'Şerit', min: 0.1, max: 0.9, step: 0.05, value: 0.4 },
+        play: true,
+        view: (c) => ({
+          ...triangle(true, [c, c], [c, 1], 'info'),
+          segs: [
+            { a: [c, c], b: [c, 1], tone: 'info' },
+            { a: [0, c], b: [c, c], tone: 'vio' },
+          ],
+        }),
+        caption: (c) => `Dikey şerit $x = ${tex(c)}$: $${tex(c)} \\le y \\le 1$. Yatay şerit $y = ${tex(c)}$: $0 \\le x \\le ${tex(c)}$.`,
       },
     },
     {
       k: 'example',
       text: '$\\int_0^1 \\int_x^1 e^{y^2} \\, dy \\, dx$ integralini hesapla.',
+      viz: triangle(true, [0, 0.6], [0.6, 0.6], 'vio'),
       lines: [
         '$e^{y^2}$\'nin temel fonksiyonlarla yazılan bir ilkeli yok. Bu sırayla hesaplanamaz.',
         'Bölge: $0 \\le x \\le 1$, $x \\le y \\le 1$. Şekildeki üçgen.',
@@ -983,6 +1494,7 @@ const katliIntegral: Lesson = {
       k: 'input',
       text: '$\\int_0^1 \\int_y^1 6x \\, dx \\, dy$ kaçtır?',
       answer: 2,
+      viz: triangle(false, [0.4, 0.4], [1, 0.4], 'vio'),
       hints: ['Doğrudan hesaplayabilirsin: iç integral $\\int_y^1 6x \\, dx = 3 - 3y^2$.', 'Ya da sırayı değiştir: bölge $0 \\le y \\le x \\le 1$, yani $\\int_0^1 \\int_0^x 6x \\, dy \\, dx$.'],
       solution: 'Sıra değişince: $\\int_0^1 6x \\cdot x \\, dx = \\int_0^1 6x^2 \\, dx = 2$. Doğrudan: $\\int_0^1 (3 - 3y^2) \\, dy = 3 - 1 = 2$.',
     },
@@ -990,6 +1502,20 @@ const katliIntegral: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Sıra değiştirmek, sınırları yer değiştirmek değildir. $\\int_0^1 \\int_x^1 \\dots \\, dy \\, dx$ yerine $\\int_0^1 \\int_y^1 \\dots \\, dx \\, dy$ yazarsan öbür üçgeni alırsın.\n\nKural: dış integralin sınırları **sayı** olur. İç sınırlar yalnız dış değişkene bağlıdır. Her seferinde bölgeyi çiz.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [1, 0], P: [1, 1], Q: [0, 1] },
+        polys: [
+          { p: 'OPQ', fill: 'acc' },
+          { p: 'OAP', fill: 'err' },
+        ],
+        texts: [
+          { at: [0.33, 0.7], s: 'x ≤ y ≤ 1', tone: 'acc' },
+          { at: [0.67, 0.3], s: 'y ≤ x ≤ 1', tone: 'err' },
+        ],
+        hide: ['O', 'A', 'P', 'Q'],
+        axes: true,
+      },
     },
     {
       k: 'quiz',
@@ -1152,13 +1678,13 @@ const vektorAnalizi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Rüzgâr haritasında her noktada bir ok vardır: rüzgârın yönü ve hızı. Böyle bir harita bir **vektör alanı**dır.\n\nİki soru: Bir noktadan hava dışarı mı fışkırıyor? Hava bir noktanın çevresinde dönüyor mu? Şekildeki alan dönüyor.',
-      viz: field((x, y) => [-y, x], RING),
+      viz: flow((x, y) => [-y, x]),
     },
     {
       k: 'explain',
       text: '$\\mathbf{F}(x, y) = (P(x, y), Q(x, y))$ bir vektör alanı olsun. **Diverjans**:\n\n$$\\operatorname{div} \\mathbf{F} = \\nabla \\cdot \\mathbf{F} = \\frac{\\partial P}{\\partial x} + \\frac{\\partial Q}{\\partial y}$$\n\nPozitifse nokta bir **kaynak**tır: akış dışarı. Şekil: $\\mathbf{F} = (x, y)$, $\\operatorname{div} = 2$.',
       rule: '$\\operatorname{div} \\mathbf{F} = P_x + Q_y$: birim alandan dışarı net akış. Pozitif: kaynak, negatif: kuyu.',
-      viz: field((x, y) => [x, y], RING, 0.3),
+      viz: flow((x, y) => [x, y], { pts: [{ x: 0, y: 0, label: 'kaynak', tone: 'warn' }] }),
     },
     {
       k: 'quiz',
@@ -1173,14 +1699,34 @@ const vektorAnalizi: Lesson = {
       rule: '$\\operatorname{rot} \\mathbf{F} = Q_x - P_y$: küçük bir çarkın dönme eğilimi. Pozitif: saat yönünün tersi.',
       viz: {
         t: 'dyn',
-        param: { label: 'k', min: -1, max: 1, step: 0.25, value: 0 },
-        view: (k) => field((x, y) => [k * x - y, x + k * y], RING, 0.3),
+        param: { label: 'k', min: -1, max: 1, step: 0.125, value: 0 },
+        play: true,
+        view: (k) => flow((x, y) => [k * x - y, x + k * y]),
         caption: (k) => `$\\operatorname{div} \\mathbf{F} = 2k = ${tex(2 * k)}$ ve $\\operatorname{rot} \\mathbf{F} = 1 - (-1) = 2$`,
       },
     },
     {
       k: 'example',
       text: 'Diverjans neden "birim alandan net dışarı akış"tır?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [2, 0], C: [2, 2], D: [0, 2], K: [-0.95, 1], L: [-0.05, 1], M: [2.05, 1], N: [3.3, 1], R: [1, -0.95], S: [1, -0.05], T: [1, 2.05], U: [1, 3.1] },
+        polys: [{ p: 'ABCD', fill: 'dim' }],
+        segs: [
+          { s: 'KL', arrow: true, tone: 'acc' },
+          { s: 'MN', arrow: true, tone: 'acc' },
+          { s: 'RS', arrow: true, tone: 'vio' },
+          { s: 'TU', arrow: true, tone: 'vio' },
+        ],
+        texts: [
+          { at: [-0.8, 1.45], s: 'P(x, y)', tone: 'acc' },
+          { at: [3.05, 1.45], s: 'P(x+h, y)', tone: 'acc' },
+          { at: [1.9, -0.6], s: 'Q(x, y)', tone: 'vio' },
+          { at: [2.1, 2.7], s: 'Q(x, y+h)', tone: 'vio' },
+          { at: [0.4, 0.3], s: 'h × h' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'K', 'L', 'M', 'N', 'R', 'S', 'T', 'U'],
+      },
       lines: [
         'Kenarı $h$ olan küçük kare al: $[x, x + h] \\times [y, y + h]$',
         'Sağ kenardan dışarı akan miktar yaklaşık $P(x + h, y) \\cdot h$',
@@ -1193,10 +1739,42 @@ const vektorAnalizi: Lesson = {
       k: 'explain',
       text: '**Green teoremi**: $C$, $D$ bölgesinin sınırı olsun ve saat yönünün tersine dolanılsın. $P, Q$ türevleri sürekliyse:\n\n$$\\oint_C P \\, dx + Q \\, dy = \\iint_D (Q_x - P_y) \\, dA$$\n\n$\\oint$ "kapalı eğri integrali" diye okunur. Sezgi: içteki küçük çarkların ortak kenarları zıt yönde geçilir ve birbirini götürür. Geriye dış sınır kalır.',
       rule: 'Green: $\\oint_C P \\, dx + Q \\, dy = \\iint_D (Q_x - P_y) \\, dA$. $C$ saat yönünün tersine dolanılır.',
+      viz: {
+        t: 'geo',
+        pts: {
+          A: [0, 0], B: [4, 0], C: [4, 2], D: [0, 2], E: [2, 0], F: [2, 2], K: [1, 1], L: [3, 1],
+          K1: [1.6, 0.8], K2: [1.6, 1.2], K3: [0.4, 1.2], K4: [0.4, 0.8], L1: [2.4, 1.2], L2: [2.4, 0.8], L3: [3.6, 0.8], L4: [3.6, 1.2],
+        },
+        circles: [
+          { c: 'K', r: 0.6, tone: 'info' },
+          { c: 'L', r: 0.6, tone: 'info' },
+        ],
+        segs: [
+          { s: 'EF', dash: true, tone: 'dim' },
+          { s: 'K1K2', arrow: true, tone: 'info' },
+          { s: 'K3K4', arrow: true, tone: 'info' },
+          { s: 'L1L2', arrow: true, tone: 'info' },
+          { s: 'L3L4', arrow: true, tone: 'info' },
+          { s: 'AB', arrow: true, tone: 'acc', label: 'C' },
+          { s: 'BC', arrow: true, tone: 'acc' },
+          { s: 'CD', arrow: true, tone: 'acc' },
+          { s: 'DA', arrow: true, tone: 'acc' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'K', 'L', 'K1', 'K2', 'K3', 'K4', 'L1', 'L2', 'L3', 'L4'],
+      },
     },
     {
       k: 'example',
       text: '$C$ birim çember olsun. $\\oint_C -y \\, dx + x \\, dy$ integralini iki yolla hesapla.',
+      viz: {
+        t: 'plot',
+        x: [-2.1, 2.1],
+        y: [-1.5, 1.5],
+        equal: true,
+        tick: 1,
+        field: { f: (x, y) => [-y, x], n: 11, tone: 'dim' },
+        curves: [{ p: ell(1), t: [0, TAU], tone: 'acc', arrow: true, label: 'C' }],
+      },
       lines: [
         '$P = -y$, $Q = x$. $Q_x - P_y = 1 - (-1) = 2$',
         'Green: $\\iint_D 2 \\, dA = 2 \\cdot \\pi \\cdot 1^2 = 2\\pi$',
@@ -1210,6 +1788,20 @@ const vektorAnalizi: Lesson = {
       k: 'input',
       text: '$C$, $[0, 2] \\times [0, 3]$ dikdörtgeninin sınırı, saat yönünün tersine. $\\oint_C xy \\, dx + x^2 \\, dy$ kaçtır?',
       answer: 6,
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [2, 0], B: [2, 3], C: [0, 3] },
+        polys: [{ p: 'OABC', fill: 'acc' }],
+        segs: [
+          { s: 'OA', arrow: true, tone: 'acc' },
+          { s: 'AB', arrow: true, tone: 'acc' },
+          { s: 'BC', arrow: true, tone: 'acc' },
+          { s: 'CO', arrow: true, tone: 'acc' },
+        ],
+        texts: [{ at: [1, 1.5], s: 'D' }],
+        hide: ['O', 'A', 'B', 'C'],
+        axes: true,
+      },
       hints: ['$P = xy$, $Q = x^2$. $Q_x - P_y$\'yi bul.', '$Q_x - P_y = 2x - x = x$. Şimdi $\\iint_D x \\, dA$.'],
       solution: '$Q_x - P_y = x$. $\\iint_D x \\, dA = \\int_0^3 \\int_0^2 x \\, dx \\, dy = 2 \\cdot 3 = 6$.',
     },
@@ -1217,6 +1809,16 @@ const vektorAnalizi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Green teoremi alanın bölgenin **her** noktasında türevli olmasını ister.\n\n$\\mathbf{F} = \\frac{(-y, x)}{x^2 + y^2}$ için her yerde $Q_x - P_y = 0$. Ama birim çember üstünde $\\oint = 2\\pi \\ne 0$. Çelişki yok: $\\mathbf{F}$ orijinde tanımsız, teorem uygulanamaz. Yön de önemli: saat yönünde dolanırsan işaret değişir.',
+      viz: {
+        t: 'plot',
+        x: [-2.1, 2.1],
+        y: [-1.5, 1.5],
+        equal: true,
+        tick: 1,
+        field: { f: (x, y) => [-y / (x * x + y * y), x / (x * x + y * y)], n: 11, tone: 'dim' },
+        curves: [{ p: ell(1), t: [0, TAU], tone: 'acc', arrow: true, label: 'C: birim çember' }],
+        pts: [{ x: 0, y: 0, label: 'tanımsız', tone: 'err', open: true }],
+      },
     },
     {
       k: 'quiz',
@@ -1224,6 +1826,18 @@ const vektorAnalizi: Lesson = {
       options: ['$2\\pi ab$', '$0$', '$\\pi ab$', '$\\frac{\\pi ab}{2}$', '$\\pi(a + b)$'],
       answer: 2,
       why: '$P = 0$, $Q = x$: $Q_x - P_y = 1$. İntegral, elipsin alanına eşit: $\\pi ab$. Alan ölçen planimetre bu fikirle çalışır.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [3, 0], B: [0, 2], K: [-3, 0.3], L: [-3, -0.3] },
+        ellipses: [{ c: 'O', rx: 3, ry: 2, tone: 'acc' }],
+        segs: [
+          { s: 'OA', label: 'a', tone: 'ok' },
+          { s: 'OB', label: 'b', tone: 'ok' },
+          { s: 'KL', arrow: true, tone: 'acc' },
+        ],
+        texts: [{ at: [-2.1, 1.9], s: 'C', tone: 'acc' }],
+        hide: ['A', 'B', 'K', 'L'],
+      },
     },
     {
       k: 'explain',
@@ -1235,12 +1849,23 @@ const vektorAnalizi: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- Maxwell denklemleri: elektrik alanın diverjansı yük yoğunluğuyla orantılıdır.\n- Sıkıştırılamaz akışkanda (su) hız alanının diverjansı $0$\'dır.\n- **Planimetre**: haritadaki bir gölün sınırını izleyen bu alet, Green teoremiyle alanı ölçer.',
+      text: '- Maxwell denklemleri: elektrik alanın diverjansı yük yoğunluğuyla orantılıdır.\n- Sıkıştırılamaz akışkanda (su) hız alanının diverjansı $0$\'dır. Tahtada: $\\mathbf{F} = (x, -y)$.\n- **Planimetre**: haritadaki bir gölün sınırını izleyen bu alet, Green teoremiyle alanı ölçer.',
+      viz: flow((x, y) => [x, -y]),
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- $\\operatorname{div} \\mathbf{F} = P_x + Q_y$: kaynak ölçüsü.\n- $\\operatorname{rot} \\mathbf{F} = Q_x - P_y$: dönme ölçüsü.\n- Green: sınır üzerindeki dolaşım $= \\iint_D \\operatorname{rot} \\mathbf{F} \\, dA$.\n\nKarıştırma: diverjansta **aynı** değişkenlere göre türev ($P_x$, $Q_y$), rotasyonelde **çapraz** türev ($Q_x$, $P_y$).',
+      viz: {
+        t: 'table',
+        head: ['', 'div', 'rot'],
+        rows: [
+          ['Formül', '$P_x + Q_y$', '$Q_x - P_y$'],
+          ['Ölçtüğü', 'kaynak', 'dönme'],
+          ['$(x, y)$', '$2$', '$0$'],
+          ['$(-y, x)$', '$0$', '$2$'],
+        ],
+      },
     },
   ],
   gens: [
