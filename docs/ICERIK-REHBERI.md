@@ -92,13 +92,13 @@ Zorunlu olanlar (kod denetler):
 { t: 'table', head?: ['$x$', '$y$'], rows: [['1', '3'], ['2', { s: '5', tone: 'ok' }]] }   // hücreler Md; { s, tone } hücreye zemin rengi verir
 { t: 'formula', tex: 'a^2 + b^2 = c^2', note?: 'Dik üçgende' }   // büyük formül
 { t: 'venn', sets: ['A', 'B'], regions: { a: '5', ab: '3', b: '4', out: '2' }, shade: ['ab'] }  // 2 veya 3 küme; bölgeler: a b c ab ac bc abc out
-{ t: 'chart', kind: 'bar' | 'line' | 'pie' | 'hist', data: [{ label: 'Elma', value: 5, tone?: 'err' }], unit?, title?, yMax?, hideValues? }  // hideValues: çubuk üstü sayı yok; yMax: eksenin üstü sabit (sürgüyle büyüyen çubuklar); tone: tek çubuğu, noktayı veya daire dilimini renklendirir (karşılaştırılan çift)
+{ t: 'chart', kind: 'bar' | 'line' | 'pie' | 'hist', data: [{ label: 'Elma', value: 5, tone?: 'err' }], unit?, title?, yMax?, hideValues?, short? }  // short: alçak çizim (uzun metinli adım)  // hideValues: çubuk üstü sayı yok; yMax: eksenin üstü sabit (sürgüyle büyüyen çubuklar); tone: tek çubuğu, noktayı veya daire dilimini renklendirir (karşılaştırılan çift)
 { t: 'tree', root: { label: '60', kids: [{ label: '2', tone: 'ok' }, { label: '30', kids: [...] }] } }  // çarpan ağacı; edge: dal üstü yazı (olasılık ağacı)
 { t: 'ucircle', deg: 130, show: ['sin', 'cos'] }          // birim çember
 { t: 'solid', kind: 'cube' | 'prism' | 'cylinder' | 'cone' | 'sphere' | 'pyramid', labels: { w, d, h, r, s } }
 
 // Fonksiyon grafiği
-{ t: 'plot', x: [-4, 4], y: [-3, 7],
+{ t: 'plot', x: [-4, 4], y: [-3, 7], short?,  // short: alçak çizim (170), uzun metinli adımda telefonda büyük kalır
   fns: [{ f: (x) => x * x - 2, label: 'y = x² − 2', tone?, dash?, from?, to? }],
   pts: [{ x: 0, y: -2, label: 'T', open?: true }],
   segs: [{ a: [0, 0], b: [2, 3], dash: true }],

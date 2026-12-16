@@ -6,7 +6,8 @@ const FN_TONES: Tone[] = ['acc', 'info', 'ok', 'vio'];
 
 export function plot(v: Plot): string {
   const W = 340;
-  const H = 250;
+  // `short`: a lower picture for a board with a long text (it keeps the full width on a phone)
+  const H = v.short ? 170 : 250;
   const pr = 16;
   const pt = 14;
   const pb = 22;
@@ -212,7 +213,7 @@ export function chart(v: Chart): string {
     });
     return svg(W, Math.max(titleH + 168, titleH + 30 + data.length * 20), s, v.title ?? 'Daire grafiği');
   }
-  const H = 210 + titleH;
+  const H = (v.short ? 150 : 210) + titleH;
   const pl = 34;
   const pb = 30;
   const top = titleH + 22;

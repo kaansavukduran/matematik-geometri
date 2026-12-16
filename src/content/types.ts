@@ -139,6 +139,8 @@ export interface Geo {
 
 export interface Plot {
   t: 'plot';
+  /** a lower picture (170 instead of 250): for a board with a long text on a phone */
+  short?: boolean;
   x: [number, number];
   y: [number, number];
   fns?: { f: (x: number) => number; label?: string; tone?: Tone; dash?: boolean; from?: number; to?: number }[];
@@ -187,6 +189,8 @@ export interface PlotArea {
 
 export interface Chart {
   t: 'chart';
+  /** a lower picture (bars and lines): for a board with a long text on a phone */
+  short?: boolean;
   /** `hist`: bars without gaps (histogram) */
   kind: 'bar' | 'line' | 'pie' | 'hist';
   /** `tone`: colour of one bar or point (to mark the pair being compared, for example) */

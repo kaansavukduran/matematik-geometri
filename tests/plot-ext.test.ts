@@ -215,3 +215,12 @@ describe('kareli kâğıt', () => {
     expect(h).toContain('--tone-ok');
   });
 });
+
+describe('alçak çizim (short)', () => {
+  const vh = (h: string) => Number(/viewBox="0 0 [\d.]+ ([\d.]+)"/.exec(h)![1]);
+  it('koordinat ve çubuk grafiği alçalır', () => {
+    expect(vh(vizHtml({ t: 'plot', x: [0, 5], y: [0, 5], short: true }))).toBeLessThan(vh(vizHtml({ t: 'plot', x: [0, 5], y: [0, 5] })));
+    const d = [{ label: 'a', value: 3 }];
+    expect(vh(vizHtml({ t: 'chart', kind: 'bar', data: d, short: true }))).toBeLessThan(vh(vizHtml({ t: 'chart', kind: 'bar', data: d })));
+  });
+});
