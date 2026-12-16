@@ -45,6 +45,13 @@ export function work(theme: string): Work {
       if (body.scrollHeight <= body.clientHeight + 1 && !cramped()) break;
       root.classList.add(c);
     }
+    // a long display formula is made smaller until it fits the line (down to 60 %); only then may it scroll
+    body.querySelectorAll<HTMLElement>('.tex-block').forEach((b) => {
+      b.style.fontSize = '';
+      const sw = b.scrollWidth;
+      const cw = b.clientWidth;
+      if (cw > 0 && sw > cw + 1) b.style.fontSize = `${Math.max(0.6, (cw - 2) / sw).toFixed(3)}em`;
+    });
   };
 
   let raf = 0;
