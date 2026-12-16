@@ -158,8 +158,9 @@ function fitter(box: HTMLElement): () => void {
       const cs = getComputedStyle(bb);
       const inner = bb.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       // the slider and its caption (a dyn view) also need room
+      // (in a dyn view the picture box shrinks and the table overflows it, so count the caption and the slider, not the overflow)
       const outer = box.parentElement?.closest<HTMLElement>('.viz') ?? box;
-      const rest = Math.max(0, outer.scrollHeight - f.offsetHeight);
+      const rest = outer === box ? Math.max(0, outer.scrollHeight - f.offsetHeight) : Math.max(0, outer.offsetHeight - box.offsetHeight);
       const roomH = inner - rest - 4;
       if (roomH > 0 && f.offsetHeight > roomH) scale = Math.min(scale, roomH / f.offsetHeight);
     }
