@@ -3,7 +3,7 @@
 import { availableIds, hasModule, isAvailable } from '../content';
 import { PLAN, stagePlan, where, type ModulePlan, type StagePlan } from '../content/plan';
 import type { StageId } from '../content/types';
-import type { App, View } from './app';
+import { dialog, type App, type View } from './app';
 import { clear, h } from './dom';
 import { S, isDone, save } from './store';
 
@@ -21,6 +21,11 @@ export interface PickerOpts {
 
 const doneIn = (m: ModulePlan) => m.lessons.filter((l) => isDone(l.id)).length;
 
+/** the sign of each stage: with its colour (style.css, .sc-*) it marks the stage in every list */
+export const STAGE_GLYPH: Record<StageId, string> = { ilkokul: '123', ortaokul: '½', tyt: 'x', ayt: '∫', geometri: '△', ileri: '∞', universite: '∂' };
+
+const bar = (done: number, total: number) => h('span', { class: 'pbar', 'aria-hidden': 'true' }, h('i', { style: `width:${total ? Math.round((100 * done) / total) : 0}%` }));
+
 export function picker(o: PickerOpts): HTMLElement {
   const cur = S.cur ? where(S.cur) : undefined;
   let stage: StagePlan = stagePlan(cur && cur.stage.id === S.stage ? cur.stage.id : S.stage);
@@ -31,7 +36,8 @@ export function picker(o: PickerOpts): HTMLElement {
   const stagesEl = h('div', { class: 'pick-stages', role: 'group', 'aria-label': 'Kademe' });
   const modsEl = h('div', { class: 'pick-mods' });
   const lesEl = h('div', { class: 'pick-les' });
-  const cols = h('div', { class: 'pick-cols' }, stagesEl, modsEl, lesEl);
+  const curEl = h('button', { class: 'pick-cur', type: 'button', 'aria-haspopup': 'dialog' });
+  const cols = h('div', { class: 'pick-cols' }, curEl, stagesEl, modsEl, lesEl);
   const root = h('div', { class: `pick t-${stage.id}` }, o.banner ?? null, cols, o.foot ?? null);
 
   function firstReady(s: StagePlan): number {
@@ -40,33 +46,39 @@ export function picker(o: PickerOpts): HTMLElement {
   }
 
   function draw() {
-    root.className = `pick t-${stage.id} page-${page}`;
+    root.className = `pick t-${stage.id} sc-${stage.id} page-${page}`;
+    const pickStage = (s: StagePlan) => {
+      stage = s;
+      S.stage = s.id as StageId;
+      save();
+      mi = firstReady(s);
+      page = 'units';
+      draw();
+    };
+    const count = (s: StagePlan): [number, number] => [s.modules.reduce((n, m) => n + doneIn(m), 0), s.modules.reduce((n, m) => n + m.lessons.length, 0)];
+    const stageBtn = (s: StagePlan, onPick: () => void) => {
+      const [done, total] = count(s);
+      return h(
+        'button',
+        { class: `pick-stage sc-${s.id} ${s.id === stage.id ? 'on' : ''}`.trim(), type: 'button', 'aria-pressed': String(s.id === stage.id), onclick: onPick },
+        h('span', { class: 'ps-g', 'aria-hidden': 'true' }, STAGE_GLYPH[s.id]),
+        h('span', { class: 'ps-t' }, s.title),
+        h('span', { class: 'ps-d' }, s.blurb),
+        h('span', { class: 'ps-n' }, bar(done, total), `${done}/${total} ders`),
+      );
+    };
+    clear(stagesEl, ...PLAN.map((s) => stageBtn(s, () => pickStage(s))));
+    // phone: one button shows the stage; the list of stages opens in a window
+    const [sd, st] = count(stage);
     clear(
-      stagesEl,
-      ...PLAN.map((s) => {
-        const total = s.modules.reduce((n, m) => n + m.lessons.length, 0);
-        const done = s.modules.reduce((n, m) => n + doneIn(m), 0);
-        return h(
-          'button',
-          {
-            class: `pick-stage ${s.id === stage.id ? 'on' : ''}`.trim(),
-            type: 'button',
-            'aria-pressed': String(s.id === stage.id),
-            onclick: () => {
-              stage = s;
-              S.stage = s.id as StageId;
-              save();
-              mi = firstReady(s);
-              page = 'units';
-              draw();
-            },
-          },
-          h('span', { class: 'ps-t' }, s.short),
-          h('span', { class: 'ps-d' }, s.blurb),
-          h('span', { class: 'ps-n' }, `${done}/${total} ders`),
-        );
-      }),
+      curEl,
+      h('span', { class: 'ps-g', 'aria-hidden': 'true' }, STAGE_GLYPH[stage.id]),
+      h('span', { class: 'pc-t' }, h('span', { class: 'ps-t' }, stage.title), h('span', { class: 'ps-n' }, bar(sd, st), `${sd}/${st} ders`)),
+      h('span', { class: 'pc-go' }, 'Değiştir'),
     );
+    curEl.onclick = () => {
+      const dlg = dialog('Kademe seç', h('div', { class: 'pick-stages in-dlg' }, ...PLAN.map((s) => stageBtn(s, () => (dlg.close(), pickStage(s))))));
+    };
     clear(
       modsEl,
       h('h2', { class: 'pick-h' }, `${stage.title}: üniteler`),
@@ -93,6 +105,7 @@ export function picker(o: PickerOpts): HTMLElement {
             h('span', { class: 'pm-n', 'aria-hidden': 'true' }, String(k + 1)),
             h('span', { class: 'pm-t' }, m.title),
             h('span', { class: 'pm-s' }, ready ? `${done}/${m.lessons.length}` : 'yakında'),
+            ready ? bar(done, m.lessons.length) : null,
           );
         }),
       ),
