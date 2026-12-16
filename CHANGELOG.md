@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.4.0 · 2026-12-16
+- Ortaokul kademesi tamamlandı (65 ders): doğrusal denklemler, açılar ve çokgenler, alan, çember ve Pisagor, cisimler, veri ve olasılık.
+- Lise I: sayılar (taban dersi dahil), eşitsizlik ve mutlak değer, üslü ve köklü sayılar.
+- Lise II: fonksiyonlar.
+- İleri: ispat, sonsuzluk, sayılar kuramı, algoritmalar, çizge kuramı, lineer cebir, soyut cebir, çözülen ve çözülemeyen problemler.
+- Üniversite: çok değişkenli analiz, diferansiyel denklemler, cebir.
+- Tarih: Rudolff kaydında basım yeri düzeltildi.
+
 ## 0.3.0 · 2026-12-16
 - Yeni kademe: **Üniversite matematiği** (14 ders alanı, 78 ders planı): çok değişkenli analiz, diferansiyel denklemler, vektör uzayları, cebir, reel ve karmaşık analiz, genel ve cebirsel topoloji, diferansiyel ve projektif geometri, sayısal analiz, olasılık kuramı ve istatistik, kombinatorik, mantık ve hesaplanabilirlik, Fourier analizi, fonksiyonel analiz.
 - Plan 410 derse çıktı.
