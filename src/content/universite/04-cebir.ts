@@ -781,7 +781,7 @@ const polinomHalkasi: Lesson = {
         text: `$${Z(p)}[x]$\'te $f(x) = ${fx}$ polinomunun $x - ${a}$ ile bölümünden kalan kaçtır? ($0$ ile $${p - 1}$ arasında yaz.)`,
         ans,
         wrong: [md(powMod(p - a, N, p) - b * a + c, p), md(powMod(a, red, p) + b * a + c, p) === ans ? md(ans + 1, p) : md(powMod(a, red, p) + b * a + c, p), md(a * N + b * a + c, p), md(ans - c, p)],
-        sol: [`Kalan teoremi: kalan $f(${a})$\'dır.`, lv === 3 ? `Fermat: $${a}^{${p - 1}} \\equiv 1$, yani $${a}^{${N}} = ${a}^{${red}} \\cdot (${a}^{${p - 1}})^{${Math.floor(N / (p - 1))}} \\equiv ${a}^{${red}} \\equiv ${powMod(a, N, p)}$` : `$${a}^{${N}} \\equiv ${powMod(a, N, p)} \\pmod{${p}}$`, `$f(${a}) \\equiv ${powMod(a, N, p)} + ${b * a} + ${c} \\equiv ${ans} \\pmod{${p}}$`],
+        sol: [`Kalan teoremi: kalan, $f(${a})$ değeridir.`, lv === 3 ? `Fermat: $${a}^{${p - 1}} \\equiv 1$, yani $${a}^{${N}} = ${a}^{${red}} \\cdot (${a}^{${p - 1}})^{${Math.floor(N / (p - 1))}} \\equiv ${a}^{${red}} \\equiv ${powMod(a, N, p)}$` : `$${a}^{${N}} \\equiv ${powMod(a, N, p)} \\pmod{${p}}$`, `$f(${a}) \\equiv ${powMod(a, N, p)} + ${b * a} + ${c} \\equiv ${ans} \\pmod{${p}}$`],
       });
     },
   ],

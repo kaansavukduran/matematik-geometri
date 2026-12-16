@@ -3,10 +3,36 @@ import type { Lesson, Visual } from '../types';
 
 type V = Exclude<Visual, { t: 'dyn' }>;
 import { mcq, numQ } from '../../core/q';
-import { fact, gcd, isPrime } from '../../core/num';
+import { fact, gcd, isPrime, tr } from '../../core/num';
 
 // ---------------------------------------------------------------- helpers
+const DIG = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+const TEN = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+/** the last word of a number as it is read aloud */
+const lastWord = (x: number): string => {
+  const s = tr(Math.abs(x));
+  if (s.includes(',')) return DIG[+s[s.length - 1]];
+  const n = Math.round(Math.abs(x));
+  if (n === 0) return 'sıfır';
+  if (n % 10) return DIG[n % 10];
+  if (Math.floor(n / 10) % 10) return TEN[Math.floor(n / 10) % 10];
+  if (Math.floor(n / 100) % 10) return 'yüz';
+  return n % 1e6 ? 'bin' : 'milyon';
+};
+/** a Turkish case ending after a number, with the apostrophe: ek(4, 'in') = "'ün", ek(6, 'de') = "'da" */
+const ek = (x: number, k: 'in' | 'e' | 'de' | 'den' | 'i'): string => {
+  const w = lastWord(x);
+  const vow = [...w].filter((c) => 'aeıioöuü'.includes(c)).pop() ?? 'e';
+  const v2 = 'aıou'.includes(vow) ? 'a' : 'e';
+  const v4 = 'aı'.includes(vow) ? 'ı' : 'ou'.includes(vow) ? 'u' : 'ei'.includes(vow) ? 'i' : 'ü';
+  const endV = 'aeıioöuü'.includes(w[w.length - 1]);
+  const hard = 'fstkçşhp'.includes(w[w.length - 1]);
+  const s = k === 'in' ? (endV ? 'n' : '') + v4 + 'n' : k === 'e' ? (endV ? 'y' : '') + v2 : k === 'i' ? (endV ? 'y' : '') + v4 : (hard ? 't' : 'd') + v2 + (k === 'den' ? 'n' : '');
+  return "'" + s;
+};
 const mod = (a: number, n: number) => ((a % n) + n) % n;
+/** a number in a formula, in brackets when negative */
+const P = (x: number) => (x < 0 ? `(${x})` : `${x}`);
 /** a^k mod n by repeated squaring */
 const modpow = (a: number, k: number, n: number): number => {
   let out = 1;
@@ -235,10 +261,10 @@ const grup: Lesson = {
         const c = r.int(2, n - 1);
         const ans = (a + b + c) % n;
         return numQ({
-          text: `$\\mathbb{Z}_{${n}}$\'de $${a} + ${b} + ${c}$ kaçtır?`,
+          text: `$\\mathbb{Z}_{${n}}$${ek(n, 'de')} $${a} + ${b} + ${c}$ kaçtır?`,
           ans,
           wrong: [a + b + c, ((a + b) % n) + c, (ans + 1) % n, n - ans],
-          sol: [`$${a} + ${b} + ${c} = ${a + b + c}$`, `$${a + b + c}$ sayısının $${n}$\'ye bölümünden kalan: $${ans}$`],
+          sol: [`$${a} + ${b} + ${c} = ${a + b + c}$`, `$${a + b + c}$ sayısının $${n}$${ek(n, 'e')} bölümünden kalan: $${ans}$`],
         });
       }
       const n = r.int(7, 20);
@@ -246,10 +272,10 @@ const grup: Lesson = {
       const k = r.int(15, 60);
       const ans = (k * a) % n;
       return numQ({
-        text: `$\\mathbb{Z}_{${n}}$\'de $${a}$ sayısı kendisiyle toplanıyor: $${a} + ${a} + \\dots + ${a}$ ($${k}$ tane). Sonuç kaçtır?`,
+        text: `$\\mathbb{Z}_{${n}}$${ek(n, 'de')} $${a}$ sayısı kendisiyle toplanıyor: $${a} + ${a} + \\dots + ${a}$ ($${k}$ tane). Sonuç kaçtır?`,
         ans,
         wrong: [k % n, (k + a) % n, (ans + 1) % n, n - ans],
-        sol: [`$${k}$ tane $${a}$\'nın toplamı $${k} \\cdot ${a} = ${k * a}$`, `$${k * a}$ sayısının $${n}$\'ye bölümünden kalan: $${ans}$`],
+        sol: [`$${k}$ tane $${a}$${ek(a, 'in')} toplamı $${k} \\cdot ${a} = ${k * a}$`, `$${k * a}$ sayısının $${n}$${ek(n, 'e')} bölümünden kalan: $${ans}$`],
       });
     },
     // inverses and equations
@@ -258,7 +284,7 @@ const grup: Lesson = {
         const a = r.int(1, 11);
         const ans = 12 - a;
         return numQ({
-          text: `$\\mathbb{Z}_{12}$\'de (mod $12$ toplama) $${a}$\'nın tersi kaçtır?`,
+          text: `$\\mathbb{Z}_{12}$\'de (mod $12$ toplama) $${a}$${ek(a, 'in')} tersi kaçtır?`,
           ans,
           wrong: [a, 12, ans + 1, ans - 1],
           sol: [`$${a} + x \\equiv 0$ olmalı.`, `$${a} + ${ans} = 12 \\equiv 0$, ters: $${ans}$`],
@@ -271,17 +297,17 @@ const grup: Lesson = {
         if (b >= a) b = r.int(0, a - 1);
         const ans = mod(b - a, n);
         return numQ({
-          text: `$\\mathbb{Z}_{${n}}$\'de $${a} + x = ${b}$ denklemini çöz. $x$ kaçtır?`,
+          text: `$\\mathbb{Z}_{${n}}$${ek(n, 'de')} $${a} + x = ${b}$ denklemini çöz. $x$ kaçtır?`,
           ans,
           wrong: [a - b, (a + b) % n, mod(b + a + 1, n), b],
-          sol: [`İki yana $${a}$\'nın tersi olan $${n - a}$\'yı ekle.`, `$x = ${b} + ${n - a} = ${b + n - a} \\equiv ${ans}$`, `Denetim: $${a} + ${ans} = ${a + ans} \\equiv ${b}$`],
+          sol: [`İki yana $${a}$${ek(a, 'in')} tersi olan $${n - a}$${ek(n - a, 'i')} ekle.`, b + n - a >= n ? `$x = ${b} + ${n - a} = ${b + n - a} \\equiv ${ans}$` : `$x = ${b} + ${n - a} = ${ans}$`, `Denetim: $${a} + ${ans} = ${a + ans} \\equiv ${b}$`],
         });
       }
       const p = r.pick([7, 11, 13, 17, 19, 23]);
       const a = r.int(2, p - 2);
       const ans = inv(a, p);
       return numQ({
-        text: `$\\{1, 2, \\dots, ${p - 1}\\}$ kümesi mod $${p}$ çarpmaya göre bir gruptur; etkisiz eleman $1$. Bu grupta $${a}$\'nın tersi kaçtır?`,
+        text: `$\\{1, 2, \\dots, ${p - 1}\\}$ kümesi mod $${p}$ çarpmaya göre bir gruptur; etkisiz eleman $1$. Bu grupta $${a}$${ek(a, 'in')} tersi kaçtır?`,
         ans,
         wrong: [p - a, a, ans + 1, mod(-ans, p)],
         sol: [`$${a} \\cdot x \\equiv 1 \\pmod{${p}}$ olmalı.`, `$${a} \\cdot ${ans} = ${a * ans} = ${(a * ans - 1) / p} \\cdot ${p} + 1$`, `Ters: $${ans}$`],
@@ -421,7 +447,7 @@ const simetri: Lesson = {
         return numQ({
           text: `Düzgün $${n}$-genin kaç simetrisi vardır?`,
           ans: 2 * n,
-          wrong: [n, fact(Math.min(n, 5)) === 2 * n ? 3 * n : fact(Math.min(n, 5)), n + 2, 4 * n],
+          wrong: [n, n <= 6 ? fact(n) : n * (n - 1), n + 2, 4 * n],
           sol: [`Bir köşe $${n}$ konuma, komşusu onun $2$ komşusundan birine gider.`, `$${n} \\cdot 2 = ${2 * n}$: $${n}$ dönme ve $${n}$ yansıma.`],
         });
       }
@@ -484,7 +510,7 @@ const simetri: Lesson = {
         return numQ({
           text: `Düzgün $${n}$-genin $${deg}^\\circ$ dönmesi en az kaç kez arka arkaya uygulanınca şekil ilk hâline döner?`,
           ans,
-          wrong: [n, k, 2 * ans, ans === n ? n / 2 : ans + 1],
+          wrong: [n, k, 2 * ans, ans === n ? (n % 2 ? n + 1 : n / 2) : ans + 1],
           sol: [`$m$ kez uygulayınca $${deg} \\cdot m$ derece döner; bu $360$\'ın katı olmalı.`, `$${deg} \\cdot m$ sayısı $360$\'ın katı olan en küçük $m$: $${ans}$`],
         });
       }
@@ -642,10 +668,10 @@ const lagrange: Lesson = {
       const g = gcd(a, n);
       const ans = n / g;
       return numQ({
-        text: `$\\mathbb{Z}_{${n}}$\'de (mod $${n}$ toplama) $\\langle ${a} \\rangle$ alt grubu kaç elemanlıdır?`,
+        text: `$\\mathbb{Z}_{${n}}$${ek(n, 'de')} (mod $${n}$ toplama) $\\langle ${a} \\rangle$ alt grubu kaç elemanlıdır?`,
         ans,
         wrong: [g, Math.floor(n / a), n, a, ans + g],
-        sol: [`$${a}$\'nın katları mod $${n}$, $\\text{EBOB}(${a}, ${n}) = ${g}$\'nin katlarını verir.`, `$\\langle ${a} \\rangle = \\{0, ${g}, ${2 * g}, \\dots\\}$`, `Eleman sayısı: $\\frac{${n}}{${g}} = ${ans}$`],
+        sol: [`$${a}$${ek(a, 'in')} katları mod $${n}$, $\\text{EBOB}(${a}, ${n}) = ${g}$${ek(g, 'in')} katlarını verir.`, `$\\langle ${a} \\rangle = \\{${ans <= 6 ? subgroup(a, n).join(', ') : `0, ${g}, ${2 * g}, \\dots, ${n - g}`}\\}$`, `Eleman sayısı: $\\frac{${n}}{${g}} = ${ans}$`],
       });
     },
     // possible sizes of subgroups
@@ -659,16 +685,16 @@ const lagrange: Lesson = {
           text: `$${n}$ elemanlı bir grubun alt grubunun eleman sayısı hangisi **olamaz**?`,
           right: `$${right}$`,
           wrong: r.shuffle(ds).slice(0, 4).map((d) => `$${d}$`),
-          sol: [`Lagrange: alt grubun eleman sayısı $${n}$\'yi bölmeli.`, `$${n}$\'nin bölenleri: $${divs(n).join(', ')}$`, `$${right}$ bölen değil: olamaz.`],
+          sol: [`Lagrange: alt grubun eleman sayısı $${n}$${ek(n, 'i')} bölmeli.`, `$${n}$${ek(n, 'in')} bölenleri: $${divs(n).join(', ')}$`, `$${right}$ bölen değil: olamaz.`],
         });
       }
       const n = r.int(20, 100);
       const ds = divs(n);
       return numQ({
-        text: `$\\mathbb{Z}_{${n}}$\'nin kaç tane alt grubu vardır? (Tek elemanlı $\\{0\\}$ ve grubun kendisi de sayılır.)`,
+        text: `$\\mathbb{Z}_{${n}}$${ek(n, 'in')} kaç tane alt grubu vardır? (Tek elemanlı $\\{0\\}$ ve grubun kendisi de sayılır.)`,
         ans: ds.length,
         wrong: [ds.length - 2, ds.length - 1, ds.length + 1, Math.floor(n / 2)],
-        sol: [`$\\mathbb{Z}_n$\'de her bölen $k$ için tam bir alt grup var.`, `$${n}$\'nin bölenleri: $${ds.join(', ')}$`, `Alt grup sayısı: $${ds.length}$`],
+        sol: [`$\\mathbb{Z}_n$\'de her bölen $k$ için tam bir alt grup var.`, `$${n}$${ek(n, 'in')} bölenleri: $${ds.join(', ')}$`, `Alt grup sayısı: $${ds.length}$`],
       });
     },
     // Fermat through Lagrange
@@ -680,10 +706,10 @@ const lagrange: Lesson = {
         while (modpow(a, d, p) !== 1) d++;
         const pw = Array.from({ length: d }, (_, i) => modpow(a, i + 1, p));
         return numQ({
-          text: `Mod $${p}$ çarpmada $${a}$\'nın kuvvetleri kaçıncı kuvvette ilk kez $1$ olur? (Bu sayı $${p - 1}$\'i bölmeli.)`,
+          text: `Mod $${p}$ çarpmada $${a}$${ek(a, 'in')} kuvvetleri kaçıncı kuvvette ilk kez $1$ olur? (Bu sayı $${p - 1}$${ek(p - 1, 'i')} bölmeli.)`,
           ans: d,
           wrong: [p - 1, p, (p - 1) / 2, a],
-          sol: [`Kuvvetler mod $${p}$: $${pw.join(', ')}$`, `İlk kez $1$: $${d}$. kuvvet. $${d}$, $${p - 1}$\'i böler.`],
+          sol: [`Kuvvetler mod $${p}$: $${pw.join(', ')}$`, `İlk kez $1$: $${d}$. kuvvet. $${d}$, $${p - 1}$${ek(p - 1, 'i')} böler.`],
         });
       }
       const p = lv === 2 ? r.pick([5, 7, 11, 13]) : r.pick([17, 19, 23, 29]);
@@ -692,7 +718,7 @@ const lagrange: Lesson = {
       const rr = k % (p - 1);
       const ans = modpow(a, k, p);
       return numQ({
-        text: `$${a}^{${k}}$ sayısının $${p}$\'ye bölümünden kalan kaçtır?`,
+        text: `$${a}^{${k}}$ sayısının $${p}$${ek(p, 'e')} bölümünden kalan kaçtır?`,
         ans,
         wrong: [modpow(a, k % p, p), rr, (a * k) % p, ans === 1 ? p - 1 : 1],
         sol: [`Fermat: $${a}^{${p - 1}} \\equiv 1 \\pmod{${p}}$`, `$${k} = ${(k - rr) / (p - 1)} \\cdot ${p - 1} + ${rr}$`, `$${a}^{${k}} \\equiv ${a}^{${rr}} \\equiv ${ans} \\pmod{${p}}$`],
@@ -805,7 +831,7 @@ const halka: Lesson = {
         const a = r.int(2, p - 1);
         const ans = inv(a, p);
         return numQ({
-          text: `$\\mathbb{Z}_{${p}}$\'de $${a}$\'nın çarpmaya göre tersi kaçtır?`,
+          text: `$\\mathbb{Z}_{${p}}$${ek(p, 'de')} $${a}$${ek(a, 'in')} çarpmaya göre tersi kaçtır?`,
           ans,
           wrong: [p - a, a, ans + 1, mod(-ans, p)],
           sol: [`$${a} \\cdot x \\equiv 1 \\pmod{${p}}$ olmalı.`, `$${a} \\cdot ${ans} = ${a * ans} = ${(a * ans - 1) / p} \\cdot ${p} + 1$`, `Ters: $${ans}$`],
@@ -818,10 +844,10 @@ const halka: Lesson = {
       const ia = inv(a, p);
       const ans = mod(ia * (c - b), p);
       return numQ({
-        text: `$\\mathbb{Z}_{${p}}$\'de $${a}x + ${b} \\equiv ${c}$ denklemini çöz. $x$ kaçtır? ($0 \\le x < ${p}$)`,
+        text: `$\\mathbb{Z}_{${p}}$${ek(p, 'de')} $${a}x + ${b} \\equiv ${c}$ denklemini çöz. $x$ kaçtır? ($0 \\le x < ${p}$)`,
         ans,
         wrong: [mod(c - b, p), ia, mod((c - b) * a, p), mod(ans + 1, p)],
-        sol: [`İki yandan $${b}$ çıkar: $${a}x \\equiv ${mod(c - b, p)}$`, `$${a}$\'nın tersi $${ia}$ ($${a} \\cdot ${ia} = ${a * ia} \\equiv 1$).`, `$x \\equiv ${ia} \\cdot ${mod(c - b, p)} = ${ia * mod(c - b, p)} \\equiv ${ans}$`],
+        sol: [`İki yandan $${b}$ çıkar: $${a}x \\equiv ${mod(c - b, p)}$`, `$${a}$${ek(a, 'in')} tersi $${ia}$ ($${a} \\cdot ${ia} = ${a * ia} \\equiv 1$).`, `$x \\equiv ${ia} \\cdot ${mod(c - b, p)} = ${ia * mod(c - b, p)} \\equiv ${ans}$`],
       });
     },
     // zero divisors and units
@@ -832,23 +858,23 @@ const halka: Lesson = {
         const a = r.pick(cands);
         const ans = n / gcd(a, n);
         return numQ({
-          text: `$\\mathbb{Z}_{${n}}$\'de $${a} \\cdot b \\equiv 0$ olan, $0$\'dan farklı en küçük $b$ kaçtır?`,
+          text: `$\\mathbb{Z}_{${n}}$${ek(n, 'de')} $${a} \\cdot b \\equiv 0$ olan, $0$\'dan farklı en küçük $b$ kaçtır?`,
           ans,
           wrong: [gcd(a, n), n - a, n, a],
-          sol: [`$${a}b$, $${n}$\'nin katı olmalı. $\\text{EBOB}(${a}, ${n}) = ${gcd(a, n)}$`, `$b$, $\\frac{${n}}{${gcd(a, n)}} = ${ans}$\'nin katı olmalı. En küçüğü $${ans}$`, `Denetim: $${a} \\cdot ${ans} = ${a * ans} \\equiv 0$`],
+          sol: [`$${a}b$, $${n}$${ek(n, 'in')} katı olmalı. $\\text{EBOB}(${a}, ${n}) = ${gcd(a, n)}$`, `$b$, $\\frac{${n}}{${gcd(a, n)}} = ${ans}$${ek(ans, 'in')} katı olmalı. En küçüğü $${ans}$`, `Denetim: $${a} \\cdot ${ans} = ${a * ans} \\equiv 0$`],
         });
       }
       const n = lv === 2 ? r.pick([8, 9, 10, 12, 14, 15, 16, 18, 20, 21]) : r.int(24, 60);
       const u = phi(n);
       if (lv === 2)
         return numQ({
-          text: `$\\mathbb{Z}_{${n}}$\'de $0$\'dan farklı kaç tane sıfır bölen vardır? (Bir $a \\neq 0$ için $ab \\equiv 0$ olan bir $b \\neq 0$ varsa $a$ sıfır bölendir.)`,
+          text: `$\\mathbb{Z}_{${n}}$${ek(n, 'de')} $0$\'dan farklı kaç tane sıfır bölen vardır? (Bir $a \\neq 0$ için $ab \\equiv 0$ olan bir $b \\neq 0$ varsa $a$ sıfır bölendir.)`,
           ans: n - 1 - u,
           wrong: [u, n - u, divs(n).length - 2, n - 2],
           sol: [`$a$ sıfır bölendir $\\iff$ $\\text{EBOB}(a, ${n}) > 1$.`, `$1$ ile $${n - 1}$ arasında $${n}$ ile aralarında asal olan $${u}$ sayı var.`, `Sıfır bölen: $${n - 1} - ${u} = ${n - 1 - u}$`],
         });
       return numQ({
-        text: `$\\mathbb{Z}_{${n}}$\'de çarpmaya göre tersi olan kaç eleman vardır?`,
+        text: `$\\mathbb{Z}_{${n}}$${ek(n, 'de')} çarpmaya göre tersi olan kaç eleman vardır?`,
         ans: u,
         wrong: [n - 1, n - 1 - u, n / 2, u + 1],
         sol: [`$a$\'nın tersi var $\\iff$ $\\text{EBOB}(a, ${n}) = 1$.`, `Bu sayılar $\\varphi(${n})$ tanedir.`, `$\\varphi(${n}) = ${u}$`],
@@ -863,7 +889,7 @@ const halka: Lesson = {
           text: 'Hangisi bir cisimdir?',
           right: `$\\mathbb{Z}_{${p}}$`,
           wrong: comp.map((m) => `$\\mathbb{Z}_{${m}}$`),
-          sol: [`$${p}$ asal: $\\mathbb{Z}_{${p}}$ cisimdir.`, `Ötekiler bileşik; örneğin $\\mathbb{Z}_{${comp[0]}}$\'de sıfır bölen var.`],
+          sol: [`$${p}$ asal: $\\mathbb{Z}_{${p}}$ cisimdir.`, `Ötekiler bileşik; örneğin $\\mathbb{Z}_{${comp[0]}}$${ek(comp[0], 'de')} sıfır bölen var.`],
         });
       }
       if (lv === 2) {
@@ -1058,7 +1084,7 @@ const galois: Lesson = {
         ans: q,
         wrong: [2 * m ** 3 + m * b + c, -(m ** 3) - m * b + c, c, q + 2 * m ** 3],
         positive: false,
-        sol: [`$x = y - ${m < 0 ? `(${m})` : m}$ yaz ve sabit terimleri topla.`, `Sabit terim: $(-${m < 0 ? `(${m})` : m})^3 + ${a}(${m})^2 + ${b < 0 ? `(${b})` : b}(-${m < 0 ? `(${m})` : m}) + ${c < 0 ? `(${c})` : c}$`, `$= ${-(m ** 3)} + ${a * m * m} ${-m * b < 0 ? `- ${m * b}` : `+ ${-m * b}`} ${c < 0 ? `- ${-c}` : `+ ${c}`} = ${q}$`],
+        sol: [`$y = 0$ koyunca sabit terim kalır: $q$, $x = ${-m}$ için denklemin sol tarafıdır.`, `$q = (${-m})^3 + ${P(a)} \\cdot (${-m})^2 + ${P(b)} \\cdot (${-m}) + ${P(c)}$`, `$q = ${P(-(m ** 3))} + ${P(a * m * m)} + ${P(-b * m)} + ${P(c)} = ${q}$`],
       });
     },
     // permutations of roots
