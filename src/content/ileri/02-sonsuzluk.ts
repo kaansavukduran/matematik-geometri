@@ -1,5 +1,5 @@
 // İleri · Kümeler ve sonsuzluk
-import type { Geo, Lesson } from '../types';
+import type { Geo, Lesson, Tone } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { comb, gcd, tex } from '../../core/num';
 
@@ -32,27 +32,68 @@ function ek(n: number, kind: 'e' | 'i' | 'de' | 'den' | 'in'): string {
   }
 }
 
-/** arrows from the elements of A (left) to the elements of B (right) */
-function arrows(left: string[], right: string[], map: [number, number][]): Geo {
-  const pts: Record<string, [number, number]> = {};
-  const texts: { at: [number, number]; s: string; tone?: 'dim' }[] = [
-    { at: [0, left.length + 0.3], s: 'A', tone: 'dim' },
-    { at: [3, right.length + 0.3], s: 'B', tone: 'dim' },
+type Txt = { at: [number, number]; s: string; tone?: Tone };
+
+/** Two set balloons and the arrows of a function (or a relation) from the left set to the right set.
+ *  An arrow is [from, to] or [from, to, tone, dashed]; the numbers are places in the two lists. */
+function arrows(left: string[], right: string[], map: [number, number, Tone?, boolean?][], o: { names?: [string, string]; toneL?: Record<number, Tone>; toneR?: Record<number, Tone>; note?: string } = {}): Geo {
+  const G = 4.6;
+  // half of the room a label needs, in drawing units
+  const half = (xs: string[]) => 0.2 + 0.1 * Math.max(...xs.map((x) => x.length));
+  const hl = half(left);
+  const hr = half(right);
+  const yL = (i: number) => (left.length - 1) / 2 - i;
+  const yR = (i: number) => (right.length - 1) / 2 - i;
+  const pts: Record<string, [number, number]> = { L: [0, 0], R: [G, 0] };
+  const texts: Txt[] = [
+    { at: [0, left.length / 2 + 0.75], s: o.names?.[0] ?? 'A', tone: 'dim' },
+    { at: [G, right.length / 2 + 0.75], s: o.names?.[1] ?? 'B', tone: 'dim' },
   ];
   left.forEach((s, i) => {
-    pts[`P${i + 1}`] = [0, left.length - i - 0.5];
-    texts.push({ at: [-0.35, left.length - i - 0.5], s });
+    pts[`P${i + 1}`] = [hl, yL(i)];
+    texts.push({ at: [0, yL(i)], s, tone: o.toneL?.[i] });
   });
   right.forEach((s, i) => {
-    pts[`Q${i + 1}`] = [3, right.length - i - 0.5];
-    texts.push({ at: [3.35, right.length - i - 0.5], s });
+    pts[`Q${i + 1}`] = [G - hr, yR(i)];
+    texts.push({ at: [G, yR(i)], s, tone: o.toneR?.[i] });
   });
   return {
     t: 'geo',
     pts,
-    segs: map.map(([a, b]) => ({ s: `P${a + 1}Q${b + 1}`, arrow: true })),
+    ellipses: [
+      { c: 'L', rx: hl + 0.3, ry: left.length / 2 + 0.3, tone: 'dim' },
+      { c: 'R', rx: hr + 0.3, ry: right.length / 2 + 0.3, tone: 'dim' },
+    ],
+    segs: map.map(([a, b, tone, dash]) => ({ s: `P${a + 1}Q${b + 1}`, arrow: true, tone: tone ?? 'acc', dash })),
     texts,
     hide: Object.keys(pts),
+    note: o.note,
+  };
+}
+
+/** A row of hotel rooms 1..n; the row is open on the right (the hotel never ends) unless `closed`.
+ *  A guest is a disc in the room `room` (a room between two rooms: the guest is walking); `y` lifts the disc above the rooms. */
+function hotel(n: number, guests: { room: number; y?: number; s?: string; tone?: Tone }[], o: { free?: number[]; closed?: boolean; left?: number; top?: number; texts?: Txt[]; note?: string } = {}): Geo {
+  const pts: Record<string, [number, number]> = { Z1: [o.left ?? -0.2, -0.75], Z2: [n + 0.9, o.top ?? 1.2] };
+  for (let i = 0; i <= n; i++) {
+    pts[`T${i}`] = [i, 1];
+    pts[`B${i}`] = [i, 0];
+  }
+  const texts: Txt[] = Array.from({ length: n }, (_, i) => ({ at: [i + 0.5, -0.42] as [number, number], s: String(i + 1), tone: 'dim' as const }));
+  if (!o.closed) texts.push({ at: [n + 0.45, 0.5], s: '…', tone: 'dim' });
+  guests.forEach((g, i) => {
+    pts[`G${i + 1}`] = [g.room - 0.5, g.y ?? 0.5];
+    if (g.s) texts.push({ at: [g.room - 0.5, g.y ?? 0.5], s: g.s });
+  });
+  return {
+    t: 'geo',
+    pts,
+    polys: (o.free ?? []).map((r) => ({ p: `B${r - 1}B${r}T${r}T${r - 1}`, fill: 'ok' as const, tone: 'ok' as const })),
+    circles: guests.map((g, i) => ({ c: `G${i + 1}`, r: 0.34, tone: g.tone ?? 'acc', fill: g.tone ?? 'acc' })),
+    segs: [`T0T${n}`, `B0B${n}`, ...Array.from({ length: n + (o.closed ? 1 : 0) }, (_, i) => `T${i}B${i}`)],
+    texts: [...texts, ...(o.texts ?? [])],
+    hide: Object.keys(pts),
+    note: o.note,
   };
 }
 
@@ -75,14 +116,67 @@ const QLIST: [number, number][] = (() => {
 })();
 const qPos = (p: number, q: number) => QLIST.findIndex(([a, b]) => a === p && b === q) + 1;
 
-/** the fraction table: row p, column q; the cell of (hp, hq) is bold */
-const qTable = (hp = 0, hq = 0) => ({
+/** the fraction table: row p, column q */
+const qTable = () => ({
   t: 'table' as const,
-  head: ['', '$q = 1$', '$q = 2$', '$q = 3$', '$q = 4$'],
-  rows: [1, 2, 3, 4].map((p) => [`$p = ${p}$`, ...[1, 2, 3, 4].map((q) => (p === hp && q === hq ? `**$\\frac{${p}}{${q}}$**` : `$\\frac{${p}}{${q}}$`))]),
+  head: ['', '$q{=}1$', '$q{=}2$', '$q{=}3$', '$q{=}4$'],
+  rows: [1, 2, 3, 4].map((p) => [`$p{=}${p}$`, ...[1, 2, 3, 4].map((q) => `$\\frac{${p}}{${q}}$`)]),
 });
 
+/** The fraction table as a drawing that also fits a small board: p/q stands at the point (2q, −0,65·p); the rows are close, so the drawing is wide and low.
+ *  `tone` colours a cell. */
+function qGrid(n: number, tone: (p: number, q: number) => Tone, more: { pts?: Geo['pts']; segs?: Geo['segs']; texts?: Txt[]; note?: string } = {}): Geo {
+  const pts: Record<string, [number, number]> = { Z1: [1.4, -0.65 * n - 0.3], Z2: [2 * n + 0.6, -0.3], ...more.pts };
+  const texts: Txt[] = [];
+  for (let p = 1; p <= n; p++) for (let q = 1; q <= n; q++) texts.push({ at: [2 * q, -0.65 * p], s: `${p}/${q}`, tone: tone(p, q) });
+  return { t: 'geo', pts, segs: more.segs, texts: [...texts, ...(more.texts ?? [])], hide: Object.keys(pts), note: more.note };
+}
+
+/** the fractions p/q of [0, 1] in lowest terms with q ≤ n */
+const farey = (n: number) => {
+  const out: [number, number][] = [];
+  for (let q = 1; q <= n; q++) for (let p = 0; p <= q; p++) if (gcd(p, q) === 1) out.push([p, q]);
+  return out;
+};
+
 // ---------------------------------------------------------------- Eşlemeler
+/** v viewers (discs) above 4 seats (squares); a line joins a viewer and the seat under it */
+function cinema(v: number): Geo {
+  const SEATS = 4;
+  const X = (i: number) => 1.3 * i;
+  const pts: Record<string, [number, number]> = { Z1: [-2.3, -0.45], Z2: [7, 1.8] };
+  const polys: NonNullable<Geo['polys']> = [];
+  const segs: NonNullable<Geo['segs']> = [];
+  for (let i = 0; i < SEATS; i++) {
+    const full = i < v;
+    pts[`A${i}`] = [X(i) - 0.42, -0.42];
+    pts[`B${i}`] = [X(i) + 0.42, -0.42];
+    pts[`C${i}`] = [X(i) + 0.42, 0.42];
+    pts[`D${i}`] = [X(i) - 0.42, 0.42];
+    polys.push({ p: `A${i}B${i}C${i}D${i}`, tone: full ? 'info' : 'warn', fill: full ? 'info' : undefined, dash: !full });
+  }
+  for (let i = 0; i < v; i++) {
+    pts[`V${i}`] = [X(i), 1.38];
+    if (i < SEATS) {
+      pts[`E${i}`] = [X(i), 0.98];
+      pts[`F${i}`] = [X(i), 0.44];
+      segs.push({ s: `E${i}F${i}`, tone: 'dim' });
+    }
+  }
+  return {
+    t: 'geo',
+    pts,
+    polys,
+    segs,
+    circles: Array.from({ length: v }, (_, i) => ({ c: `V${i}`, r: 0.4, tone: i < SEATS ? ('acc' as const) : ('warn' as const), fill: i < SEATS ? ('acc' as const) : ('warn' as const) })),
+    texts: [
+      { at: [-1.5, 1.38], s: 'Seyirci', tone: 'acc' },
+      { at: [-1.5, 0], s: 'Koltuk', tone: 'info' },
+    ],
+    hide: Object.keys(pts),
+  };
+}
+
 const eslemeler: Lesson = {
   id: 'ileri-eslemeler',
   goal: 'Bir fonksiyonun birebir, örten ya da eşleme olup olmadığını tanımla denetleyebilir; eleman sayısını eşlemeyle açıklayabilirsin.',
@@ -91,6 +185,12 @@ const eslemeler: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir sinema salonu düşün. Hiç saymadan seyirci sayısının koltuk sayısına eşit olduğunu anlayabilir misin?\n\nEvet: herkes bir koltuğa oturdu, hiçbir koltuk boş kalmadı ve kimse kimsenin kucağında değil. **Eşleştirmek**, saymaktan daha temel bir fikirdir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Seyirci', min: 1, max: 6, value: 4 },
+        view: (v) => cinema(v),
+        caption: (v) => (v < 4 ? `${4 - v} koltuk boş kaldı: seyirci daha az.` : v === 4 ? 'Herkes oturdu, boş koltuk yok: sayılar eşit.' : `${v - 4} seyirci ayakta kaldı: seyirci daha çok.`),
+      },
     },
     {
       k: 'explain',
@@ -101,12 +201,13 @@ const eslemeler: Lesson = {
     {
       k: 'explain',
       text: '$f$ **örten**dir: $B$\'nin her elemanına en az bir ok gelir. Hiçbir eleman açıkta kalmaz.\n\nŞekildeki fonksiyon örtendir ama birebir değildir: $1$ ve $2$ aynı yere gidiyor.',
-      viz: arrows(['1', '2', '3', '4'], ['a', 'b', 'c'], [[0, 0], [1, 0], [2, 1], [3, 2]]),
+      viz: arrows(['1', '2', '3', '4'], ['a', 'b', 'c'], [[0, 0, 'info'], [1, 0, 'info'], [2, 1], [3, 2]]),
       rule: 'Örten: B\'nin her y elemanı için f(x) = y olan en az bir x vardır.',
     },
     {
       k: 'quiz',
       text: '$f: \\{-2, -1, 0, 1, 2\\} \\to \\{0, 1, 4\\}$, $f(x) = x^2$. Bu fonksiyon için hangisi doğrudur?',
+      viz: { t: 'table', head: ['$x$', '$-2$', '$-1$', '$0$', '$1$', '$2$'], rows: [['$f(x)$', '$4$', '$1$', '$0$', '$1$', '$4$']] },
       options: ['Birebir ve örten', 'Birebir ama örten değil', 'Örten ama birebir değil', 'Ne birebir ne örten', 'Fonksiyon değil'],
       answer: 2,
       why: '$0$, $1$ ve $4$\'ün hepsine ok gelir: örten. Ama $f(-1) = f(1) = 1$: iki farklı eleman aynı yere gider, birebir değil.',
@@ -119,11 +220,13 @@ const eslemeler: Lesson = {
     {
       k: 'explain',
       text: '"$A$\'nın $3$ elemanı var" ne demek? $\\{1, 2, 3\\}$ ile $A$ arasında bir eşleme var demek. Saymak budur: elemanlara $1, 2, 3$ etiketlerini birebir ve eksiksiz dağıtmak.\n\nİki sonlu kümenin eleman sayısı eşittir, ancak ve ancak aralarında bir eşleme vardır.',
+      viz: arrows(['1', '2', '3'], ['▲', '■', '●'], [[0, 0], [1, 1], [2, 2]], { names: ['{1, 2, 3}', 'A'] }),
       rule: 'İki küme arasında eşleme varsa bu kümeler aynı büyüklüktedir (aynı kardinaliteye sahiptir).',
     },
     {
       k: 'example',
       text: '**Teorem.** $A$\'nın $m$, $B$\'nin $n$ elemanı olsun ve $m > n$. O zaman $A$\'dan $B$\'ye birebir fonksiyon yoktur.',
+      viz: arrows(['1', '2', '3', '4'], ['a', 'b', 'c'], [[0, 0], [1, 1], [2, 2, 'err'], [3, 2, 'err']], { note: '4 eleman, 3 yer: iki ok aynı yere düşer.' }),
       lines: [
         'Olmayana ergi: $f: A \\to B$ birebir olsun.',
         '$A$\'nın $m$ elemanı $m$ farklı yere gider.',
@@ -135,6 +238,7 @@ const eslemeler: Lesson = {
     {
       k: 'input',
       text: '$A = \\{1, 2, 3\\}$, $B = \\{a, b, c, d, e\\}$. $A$\'dan $B$\'ye kaç tane **birebir** fonksiyon vardır?',
+      viz: arrows(['1', '2', '3'], ['a', 'b', 'c', 'd', 'e'], [[0, 1], [1, 3], [2, 0]], { note: 'Birebir fonksiyonlardan biri' }),
       answer: 60,
       hints: ['$1$\'in gideceği yer için kaç seçenek var?', '$1$ için 5, $2$ için kalan 4, $3$ için kalan 3 seçenek.'],
       solution: '$1$ için $5$, $2$ için $4$, $3$ için $3$ seçenek: $5 \\cdot 4 \\cdot 3 = 60$.',
@@ -143,6 +247,7 @@ const eslemeler: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '"Her elemandan tek bir ok çıkar" birebirlik değildir; fonksiyon olmanın tanımıdır.\n\nBirebirlik **gelen** oklarla ilgilidir: hiçbir elemana iki ok gelmez. Örtenlik de gelen oklarla ilgilidir: her elemana en az bir ok gelir.',
+      viz: { t: 'table', head: ['', 'Hangi ok?', 'Kaç tane?'], rows: [['Fonksiyon', 'çıkan', 'tam 1'], ['Birebir', 'gelen', 'en çok 1'], ['Örten', 'gelen', 'en az 1']] },
     },
     {
       k: 'quiz',
@@ -162,6 +267,7 @@ const eslemeler: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: 'Bir şifreleme fonksiyonu birebir olmalıdır; yoksa iki farklı mesaj aynı şifreye düşer ve geri çözülemez.\n\nT.C. kimlik numarası da bir eşlemedir: her vatandaşa tek numara, her numaraya tek vatandaş.',
+      viz: arrows(['evet', 'hayır'], ['k7'], [[0, 0, 'err'], [1, 0, 'err']], { names: ['Mesaj', 'Şifre'], note: 'Birebir değil: "k7" hangi mesajdı?' }),
     },
     {
       k: 'explain',
@@ -266,6 +372,33 @@ const eslemeler: Lesson = {
 };
 
 // ---------------------------------------------------------------- Hilbert oteli
+/** guest n in room n, for n = 1..k */
+const fullHotel = (k: number) => Array.from({ length: k }, (_, i) => ({ room: i + 1, s: String(i + 1) }));
+
+/** The infinite bus, in 20 small steps: first the old guests walk n → 2n, then the passengers walk k → 2k − 1. */
+function busMove(step: number): Geo {
+  const t = Math.min(step, 10) / 10;
+  const u = Math.max(step - 10, 0) / 10;
+  const old = fullHotel(8)
+    .map((g) => ({ ...g, room: g.room * (1 + t) }))
+    .filter((g) => g.room <= 8.01);
+  const bus = [1, 2, 3, 4].map((k) => ({ room: k + u * (k - 1), y: 2.3 - 1.8 * u, s: String(k), tone: 'info' as const }));
+  return hotel(8, [...old, ...bus], { top: 2.75, free: step >= 10 && step < 20 ? [1, 3, 5, 7] : [], texts: step < 20 ? [{ at: [5.6, 2.3], s: 'otobüs', tone: 'info' }] : [] });
+}
+
+/** a hotel with 5 rooms: everybody moves one room to the right, the last guest has no room */
+function finiteHotel(): Geo {
+  const h = hotel(5, fullHotel(5), { closed: true, top: 1.9, note: 'Sonlu otel: 5 numaradaki misafirin gideceği oda yok.' });
+  const pts = { ...h.pts };
+  const segs = [...(h.segs ?? [])];
+  for (let n = 1; n <= 5; n++) {
+    pts[`U${n}`] = [n - 0.32, 1.45];
+    pts[`W${n}`] = [n + 0.32, 1.45];
+    segs.push({ s: `U${n}W${n}`, arrow: true, tone: n < 5 ? 'acc' : 'err' });
+  }
+  return { ...h, pts, segs, texts: [...(h.texts ?? []), { at: [5.75, 1.45], s: '?', tone: 'err' }], hide: Object.keys(pts) };
+}
+
 const hilbert: Lesson = {
   id: 'ileri-hilbert-oteli',
   goal: 'Hilbert oteli örnekleriyle sayılabilir sonsuzluğu açıklayabilir ve ℕ ile bir alt kümesi arasında eşleme kurabilirsin.',
@@ -274,6 +407,7 @@ const hilbert: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir otelin sonsuz çok odası var: $1, 2, 3, \\dots$ Bütün odalar dolu. Kapıdan yeni bir misafir giriyor.\n\nResepsiyon diyor ki: "Yerimiz var." Hiç kimseyi çıkarmadan bu nasıl olur?',
+      viz: hotel(7, [...fullHotel(7), { room: -0.7, s: '?', tone: 'warn' }], { left: -2, texts: [{ at: [-1.2, 1.3], s: 'yeni misafir', tone: 'warn' }] }),
     },
     {
       k: 'explain',
@@ -289,6 +423,7 @@ const hilbert: Lesson = {
     {
       k: 'quiz',
       text: 'Otel dolu ve $5$ yeni misafir geliyor. Herkes $n \\to n + 5$ kuralıyla taşınıyor. $17$ numaralı odadaki misafir hangi odaya gider?',
+      viz: hotel(10, fullHotel(5).map((g) => ({ ...g, room: g.room + 5 })), { free: [1, 2, 3, 4, 5] }),
       options: ['$12$', '$85$', '$17$', '$22$', '$5$'],
       answer: 3,
       why: '$17 + 5 = 22$. $12$ ters yöne kaydırmaktan, $85$ çarpmaktan gelir. Boşalan odalar $1$\'den $5$\'e kadardır.',
@@ -296,13 +431,26 @@ const hilbert: Lesson = {
     {
       k: 'explain',
       text: 'Şimdi sonsuz uzunlukta bir otobüs geliyor: yolcular $1, 2, 3, \\dots$ Kaydırma işe yaramaz; sonsuz oda boşaltmak gerek.\n\nAnons: "$n$ numaradaki misafir $2n$\'ye geçsin." Eskiler çift odalara gider, **tek** odaların hepsi boşalır. Otobüsün $k$. yolcusu $2k - 1$ numaraya girer.',
-      viz: { t: 'table', head: ['Eski misafir $n$', '$1$', '$2$', '$3$', '$4$'], rows: [['Yeni oda $2n$', '$2$', '$4$', '$6$', '$8$'], ['Yolcu $k$ → $2k - 1$', '$1$', '$3$', '$5$', '$7$']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 20, value: 0 },
+        view: busMove,
+        caption: (v) => (v === 0 ? 'Bütün odalar dolu. Otobüs kapıda.' : v < 10 ? 'Eski misafirler yürüyor: $n \\to 2n$.' : v === 10 ? 'Eskiler çift odalarda. Tek odaların hepsi boş.' : v < 20 ? 'Yolcular yerleşiyor: $k \\to 2k - 1$.' : 'Herkesin bir odası var; hiçbir odada iki kişi yok.'),
+        play: true,
+      },
     },
     {
       k: 'example',
       text: 'Bu yerleşimin işe yaradığını ispatla: her misafir bir oda alır ve hiçbir odada iki kişi kalmaz.',
+      viz: hotel(8, [...fullHotel(4).map((g) => ({ ...g, room: 2 * g.room })), ...fullHotel(4).map((g) => ({ ...g, room: 2 * g.room - 1, tone: 'info' as const }))], {
+        top: 1.75,
+        texts: [
+          { at: [2, 1.45], s: 'eski: çift oda', tone: 'acc' },
+          { at: [6, 1.45], s: 'yolcu: tek oda', tone: 'info' },
+        ],
+      }),
       lines: [
-        'Eskiler: $n \\to 2n$ birebir, çünkü $2a = 2b$ ise $a = b$.',
+        'Eskiler: $n \\to 2n$ birebir: $2a = 2b$ ise $a = b$.',
         'Yeniler: $k \\to 2k - 1$ birebir, çünkü $2a - 1 = 2b - 1$ ise $a = b$.',
         'Eskiler çift odaya, yeniler tek odaya gider: iki grup çakışmaz.',
         'Her çift oda $2n$ bir eski misafire, her tek oda $2k - 1$ bir yeni yolcuya ait.',
@@ -312,6 +460,7 @@ const hilbert: Lesson = {
     {
       k: 'explain',
       text: '$\\mathbb{N}$ ile eşlenebilen kümeye **sayılabilir sonsuz** denir. Böyle bir kümenin elemanlarına $1., 2., 3., \\dots$ diye sıra numarası verilebilir.\n\n$n \\leftrightarrow 2n$ eşlemesi gösteriyor: çift sayılar, doğal sayılar kadardır. Parça, bütünle aynı büyüklükte. Sonlu kümelerde bu imkânsızdır.',
+      viz: arrows(['0', '1', '2', '3', '…'], ['0', '2', '4', '6', '…'], [[0, 0], [1, 1], [2, 2], [3, 3]], { names: ['Doğal sayılar', 'Çift sayılar'] }),
       rule: 'Sayılabilir sonsuz küme: ℕ ile arasında eşleme olan küme. Çift sayılar sayılabilir sonsuzdur (n ↔ 2n).',
     },
     {
@@ -324,6 +473,7 @@ const hilbert: Lesson = {
     {
       k: 'input',
       text: 'Sonsuz otobüsün yolcuları $k \\to 2k - 1$ kuralıyla yerleşiyor. $25$. yolcu kaç numaralı odaya girer?',
+      viz: { t: 'table', head: ['Yolcu $k$', '$1$', '$2$', '$3$', '…', '$25$'], rows: [['Oda', '$1$', '$3$', '$5$', '…', '?']] },
       answer: 49,
       hints: ['$k = 25$ koy.'],
       solution: '$2 \\cdot 25 - 1 = 49$. Tek numaralı bir oda: eski misafirlerin hiçbiri orada değil.',
@@ -332,6 +482,7 @@ const hilbert: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '"Sonsuz + 1 = sonsuz" bir sayı işlemi değildir. Söylenen şudur: bir sayılabilir sonsuz kümeye bir eleman eklenince yine $\\mathbb{N}$ ile eşlenebilir.\n\nSonlu otelde bu hile çalışmaz: son odadaki misafirin gideceği oda yoktur.',
+      viz: finiteHotel(),
     },
     {
       k: 'quiz',
@@ -346,6 +497,7 @@ const hilbert: Lesson = {
       when: '1638 – 1920\'ler',
       who: 'Galileo, David Hilbert',
       text: 'Galileo 1638\'de bir tuhaflık fark etti: kare sayılar ($1, 4, 9, \\dots$) doğal sayılarla tek tek eşlenebiliyor; oysa doğal sayıların çoğu kare değil.\n\nHilbert 1920\'lerde Göttingen\'deki derslerinde sonsuzluğun bu davranışını otel örneğiyle anlattı.',
+      viz: { t: 'numline', min: 0, max: 16, marks: [1, 2, 3, 4].map((n) => ({ x: n * n, label: `${n}²` })) },
     },
     {
       k: 'explain',
@@ -450,16 +602,36 @@ const kesirler: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Tam sayılar iki yöne sonsuz uzanır. Kesirler daha da sıktır: iki kesir arasında her zaman başka bir kesir vardır.\n\nBu kümeler $\\mathbb{N}$\'den "daha büyük" mü? Yoksa onların da her elemanına bir sıra numarası verebilir miyiz?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'En büyük payda', min: 1, max: 12, value: 3 },
+        view: (n) => ({ t: 'numline', min: 0, max: 1, step: 0.25, marks: farey(n).map(([p, q]) => ({ x: p / q, tone: q === n ? ('info' as const) : ('acc' as const) })) }),
+        caption: (n) => `$0$ ile $1$ arasında paydası en çok $${n}$ olan $${farey(n).length}$ kesir. Payda büyüdükçe aralar dolar.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Tam sayılar: $0$\'dan başla, sağa ve sola sırayla zıpla: $0, 1, -1, 2, -2, 3, -3, \\dots$\n\nHer tam sayı sonlu adımda gelir: $z > 0$ ise $2z$. sırada, $z \\leq 0$ ise $(-2z + 1)$. sırada. Bu bir eşlemedir: $\\mathbb{Z}$ sayılabilirdir.',
-      viz: { t: 'numline', min: -3, max: 3, jumps: [{ from: 0, to: 1, label: '1' }, { from: 1, to: -1, label: '2' }, { from: -1, to: 2, label: '3' }, { from: 2, to: -2, label: '4' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sıra', min: 1, max: 9, value: 1 },
+        view: (k) => ({
+          t: 'numline',
+          min: -4,
+          max: 4,
+          marks: Array.from({ length: k }, (_, i) => ({ x: zAt(i + 1) || 0, tone: i + 1 === k ? ('acc' as const) : ('ok' as const) })),
+          jumps: k > 1 ? [{ from: zAt(k - 1) || 0, to: zAt(k), label: `${k}.` }] : [],
+        }),
+        caption: (k) => `${k}. sırada $${tex(zAt(k) || 0)}$ var. Liste: $${Array.from({ length: k }, (_, i) => tex(zAt(i + 1) || 0)).join(', ')}$`,
+        play: true,
+      },
       rule: 'ℤ sayılabilirdir: 0, 1, −1, 2, −2, … sırası her tam sayıya bir sıra numarası verir.',
     },
     {
       k: 'quiz',
       text: '$0, 1, -1, 2, -2, 3, -3, \\dots$ listesinde $0$ birinci sıradadır. Onuncu sıradaki sayı hangisidir?',
+      viz: { t: 'numline', min: -5, max: 5, marks: [1, 2, 3, 4, 5].map((k) => ({ x: zAt(k) || 0, label: `${k}.`, tone: 'ok' as const })) },
       options: ['$-5$', '$10$', '$-4$', '$4$', '$5$'],
       answer: 4,
       why: 'Çift sıralarda pozitifler var: $2z$. sırada $z$. $10 = 2 \\cdot 5$, öyleyse $5$. $-5$ on birinci sıradadır.',
@@ -475,16 +647,18 @@ const kesirler: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Sıra', min: 1, max: 11, value: 4 },
-        view: (k) => qTable(QLIST[k - 1][0], QLIST[k - 1][1]),
+        view: (k) => qGrid(5, (p, q) => (qPos(p, q) === k ? 'acc' : qPos(p, q) > 0 && qPos(p, q) < k ? 'ok' : 'dim')),
         caption: (k) => `${k}. kesir: $\\frac{${QLIST[k - 1][0]}}{${QLIST[k - 1][1]}}$. Liste: $${QLIST.slice(0, k)
           .map(([p, q]) => `\\tfrac{${p}}{${q}}`)
           .join(', ')}$`,
+        play: true,
       },
       rule: 'Pozitif kesirler sayılabilirdir: p + q = 2, 3, 4, … köşegenlerini sırayla dolaş, sadeleşenleri atla.',
     },
     {
       k: 'quiz',
       text: 'Köşegen sırasında (her köşegende $p$ büyükten küçüğe, sadeleşenler atlanır) liste $\\frac{1}{1}, \\frac{2}{1}, \\frac{1}{2}, \\frac{3}{1}, \\frac{1}{3}, \\dots$ diye başlar. $\\frac{3}{2}$ kaçıncı sıradadır?',
+      viz: qGrid(4, (p, q) => (p === 3 && q === 2 ? 'warn' : 'fg')),
       options: ['$5$', '$6$', '$7$', '$8$', '$9$'],
       answer: 2,
       why: '$p + q = 5$ köşegeni: $\\frac{4}{1}, \\frac{3}{2}, \\frac{2}{3}, \\frac{1}{4}$. Önceki köşegenlerden $5$ kesir geldi ($\\frac{2}{2}$ atlandı). $\\frac{4}{1}$ altıncı, $\\frac{3}{2}$ yedinci.',
@@ -492,18 +666,20 @@ const kesirler: Lesson = {
     {
       k: 'example',
       text: '**Teorem.** Pozitif kesirlerin kümesi sayılabilir sonsuzdur.',
+      viz: qGrid(5, (p, q) => (p + q === 5 ? 'acc' : p + q < 5 ? 'ok' : 'dim'), { note: 'p + q = 5 köşegeni: 4 hücre. Ondan önce 1 + 2 + 3 = 6 hücre.' }),
       lines: [
         '$\\frac{p}{q}$ kesri, $p + q = s$ numaralı köşegendedir.',
         '$s$. köşegende $s - 1$ hücre var: sonlu.',
         'Öyleyse $\\frac{p}{q}$\'den önce sonlu sayıda hücre gelir.',
         'Her kesir sonlu adımda listeye girer; atlananlar listeyi bozmaz.',
-        'Listedeki sıra numarası, $\\mathbb{N}$ ile kesirler arasında bir eşlemedir.',
+        'Sıra numarası, $\\mathbb{N}$ ile bir eşleme verir.',
         'Negatifler için: $0$, sonra her kesrin önce artısı, sonra eksisi. $\\mathbb{Q}$ da sayılabilir.',
       ],
     },
     {
       k: 'input',
       text: 'Tabloda (sadeleşenler dahil) $p + q = 2, 3, \\dots, 10$ köşegenlerinde toplam kaç hücre vardır?',
+      viz: qGrid(4, (p, q) => (({ 2: 'acc', 3: 'info', 4: 'vio' }) as Record<number, Tone>)[p + q] ?? 'dim'),
       answer: 45,
       hints: ['$s$. köşegende $s - 1$ hücre var.', '$1 + 2 + \\dots + 9$'],
       solution: 'Köşegenlerdeki hücre sayıları $1, 2, \\dots, 9$. Toplam $\\frac{9 \\cdot 10}{2} = 45$.',
@@ -512,6 +688,12 @@ const kesirler: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Bir sıralama ancak **her** eleman sonlu adımda geliyorsa işe yarar.\n\n$\\frac{1}{1}, \\frac{1}{2}, \\frac{1}{3}, \\dots$ diye ilk satırdan gidersen $\\frac{2}{1}$\'e hiç ulaşamazsın. Sonsuz bir liste, bir sonsuz parçayı bitirmeden başka yere geçemez.',
+      viz: qGrid(4, (p, q) => (p === 1 ? 'err' : p === 2 && q === 1 ? 'warn' : 'dim'), {
+        pts: Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`A${i}`, [2 * i + 0.55, -0.65]], [`B${i}`, [2 * i + 1.45, -0.65]]])) as Record<string, [number, number]>,
+        segs: [1, 2, 3, 4].map((i) => ({ s: `A${i}B${i}`, arrow: true, tone: 'err' as const })),
+        texts: [{ at: [9.8, -0.65], s: '…', tone: 'err' }],
+        note: 'İlk satır hiç bitmez: 2/1’e sıra gelmez.',
+      }),
       rule: 'Bir sonsuz liste, ancak her eleman sonlu sayıda adımdan sonra geliyorsa bir eşleme verir.',
     },
     {
@@ -531,7 +713,8 @@ const kesirler: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '**Cantor eşleme fonksiyonu**, iki doğal sayıyı köşegen sırasıyla tek bir doğal sayıya çevirir ve geri açar. Hesaplanabilirlik kuramında ve bazı veri yapılarında iki anahtarı tek anahtarda saklamak için kullanılır.\n\nBir arama programı da kesirleri köşegen sırasıyla tarayınca hiçbirini atlamaz.',
+      text: '**Cantor eşleme fonksiyonu**, iki doğal sayıyı köşegen sırasıyla tek bir doğal sayıya çevirir ve geri açar (tahtada: $(a, b)$ ikilisinin numarası). Hesaplanabilirlik kuramında ve bazı veri yapılarında iki anahtarı tek anahtarda saklamak için kullanılır.\n\nBir arama programı da kesirleri köşegen sırasıyla tarayınca hiçbirini atlamaz.',
+      viz: { t: 'table', head: ['', '$b{=}0$', '$b{=}1$', '$b{=}2$'], rows: [0, 1, 2].map((a) => [`$a{=}${a}$`, ...[0, 1, 2].map((b) => `$${((a + b) * (a + b + 1)) / 2 + b}$`)]) },
     },
     {
       k: 'explain',
@@ -615,6 +798,37 @@ const diagTable = (rows: string[], upto: number) => ({
   rows: rows.map((r, i) => [`$r_{${i + 1}}$`, ...r.split('').map((c, j) => (i === j && j < upto ? `**${c}**` : c))]),
 });
 
+/** The list as a drawing that fits a small board: row n is r_n = 0,…; the first `upto` digits of the diagonal are circled.
+ *  `withD`: the new number d stands under the list, with as many digits as there are circles. */
+function diagGeo(rows: string[], upto: number, withD = false): Geo {
+  const n = rows.length;
+  const len = rows[0].length;
+  const SUB = '₀₁₂₃₄₅₆₇₈₉';
+  // rows are close together, so the drawing stays low and its digits stay large on a small board
+  const g = 0.72;
+  const last = -(n - 1) * g;
+  const yD = last - 1.1;
+  const pts: Record<string, [number, number]> = { Z1: [-2.3, withD ? yD - 0.45 : last - 0.5], Z2: [len + 0.3, 0.5] };
+  const texts: Txt[] = [];
+  rows.forEach((r, i) => {
+    texts.push({ at: [-1.35, -i * g], s: `r${SUB[i + 1]} = 0,`, tone: 'dim' });
+    r.split('').forEach((c, j) => texts.push({ at: [j, -i * g], s: c }));
+    texts.push({ at: [len, -i * g], s: '…', tone: 'dim' });
+  });
+  const marked = Math.min(upto, n, len);
+  for (let i = 0; i < marked; i++) pts[`D${i + 1}`] = [i, -i * g];
+  const segs: NonNullable<Geo['segs']> = [];
+  if (withD) {
+    pts.U = [-2.2, last - 0.55];
+    pts.W = [len + 0.2, last - 0.55];
+    segs.push({ s: 'UW', tone: 'dim' });
+    texts.push({ at: [-1.35, yD], s: 'd = 0,', tone: 'warn' });
+    for (let j = 0; j < marked; j++) texts.push({ at: [j, yD], s: flip(rows[j][j]), tone: 'warn' });
+    texts.push({ at: [marked, yD], s: '…', tone: 'warn' });
+  }
+  return { t: 'geo', pts, segs, circles: Array.from({ length: marked }, (_, i) => ({ c: `D${i + 1}`, r: 0.33, tone: 'acc' as const, fill: 'acc' as const })), texts, hide: Object.keys(pts) };
+}
+
 const kosegen: Lesson = {
   id: 'ileri-cantor-kosegen',
   goal: 'Köşegen yöntemiyle 0 ile 1 arasındaki gerçel sayıların sayılamayacağını ispatlayabilir ve bir listeye göre köşegen sayıyı kurabilirsin.',
@@ -623,11 +837,12 @@ const kosegen: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$\\mathbb{Z}$ sayılabilir, kesirler de sayılabilir. Belki **her** sonsuz küme sayılabilirdir?\n\n$0$ ile $1$ arasındaki bütün gerçel sayıları bir listeye dizmeyi dene: $r_1, r_2, r_3, \\dots$ Hiçbirini atlamadan yapılabilir mi?',
+      viz: { t: 'numline', min: 0, max: 1, step: 0.1, marks: LIST6.map((r, i) => ({ x: Number(`0.${r}`), label: `r${'₁₂₃₄₅₆'[i]}` })) },
     },
     {
       k: 'explain',
-      text: 'Her gerçel sayı ondalık açılımla yazılır: $0{,}a_1 a_2 a_3 \\dots$ Örneğin $\\frac{1}{3} = 0{,}333\\dots$\n\nBirinin liste yaptığını **varsay**. Satır $n$\'de $r_n$ sayısının basamakları yazılı. Kalın rakamlar **köşegeni** oluşturur: $r_n$\'nin $n$. basamağı.',
-      viz: diagTable(LIST6, 6),
+      text: 'Her gerçel sayı ondalık açılımla yazılır: $0{,}a_1 a_2 a_3 \\dots$ Örneğin $\\frac{1}{3} = 0{,}333\\dots$\n\nBirinin liste yaptığını **varsay**. Satır $n$\'de $r_n$ sayısının basamakları yazılı. Daire içindeki rakamlar **köşegeni** oluşturur: $r_n$\'nin $n$. basamağı.',
+      viz: diagGeo(LIST6, 6),
     },
     {
       k: 'explain',
@@ -635,7 +850,7 @@ const kosegen: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Basamak', min: 1, max: 6, value: 3 },
-        view: (k) => diagTable(LIST6, k),
+        view: (k) => diagGeo(LIST6, k, true),
         caption: (k) => `$d = 0{,}${LIST6.slice(0, k).map((r, i) => flip(r[i])).join('')}\\dots$`,
       },
       rule: 'Köşegen sayı: n. basamağı, listedeki n. sayının n. basamağından farklı seçilir. Bu sayı listede olamaz.',
@@ -643,6 +858,7 @@ const kosegen: Lesson = {
     {
       k: 'quiz',
       text: 'Liste: $r_1 = 0{,}5271\\dots$, $r_2 = 0{,}3509\\dots$, $r_3 = 0{,}8814\\dots$, $r_4 = 0{,}6025\\dots$ Kural: köşegen rakamı $5$ ise $4$, değilse $5$. $d$\'nin ilk dört basamağı nedir?',
+      viz: diagGeo(['5271', '3509', '8814', '6025'], 4),
       options: ['$0{,}5515$', '$0{,}4454$', '$0{,}4445$', '$0{,}6626$', '$0{,}5545$'],
       answer: 1,
       why: 'Köşegen: $r_1$\'in 1. basamağı $5$, $r_2$\'nin 2. basamağı $5$, $r_3$\'ün 3. basamağı $1$, $r_4$\'ün 4. basamağı $5$. Kurala göre $4, 4, 5, 4$. $0{,}5515$ köşegenin kendisidir.',
@@ -650,24 +866,26 @@ const kosegen: Lesson = {
     {
       k: 'example',
       text: '**Teorem.** $0$ ile $1$ arasındaki gerçel sayılar sayılamaz.',
+      viz: diagGeo(LIST6.slice(0, 4).map((r) => r.slice(0, 4)), 4, true),
       lines: [
-        'Olmayana ergi: bu sayılar bir listeye dizilsin: $r_1, r_2, r_3, \\dots$',
+        'Olmayana ergi: hepsi $r_1, r_2, r_3, \\dots$ diye listelensin.',
         'Köşegen kuralıyla $d = 0{,}d_1 d_2 d_3 \\dots$ sayısını kur.',
-        '$d$ yalnız $4$ ve $5$ rakamlarından oluşur; $0$ ile $1$ arasındadır.',
+        '$d$ yalnız $4$ ve $5$\'ten oluşur; $0$ ile $1$ arasındadır.',
         'Her $n$ için $d$, $r_n$\'den $n$. basamakta ayrılır: $d \\neq r_n$.',
         'Öyleyse $d$ listede yok. Ama liste hepsini içeriyordu. Çelişki.',
-        'Böyle bir liste yoktur: $(0, 1)$ aralığı sayılamaz.',
+        'Öyleyse $(0, 1)$ aralığı sayılamaz.',
       ],
     },
     {
       k: 'explain',
       text: 'Demek ki iki farklı sonsuzluk var. $\\mathbb{N}$, $\\mathbb{Z}$, $\\mathbb{Q}$: sayılabilir; büyüklüğüne $\\aleph_0$ denir ("alef sıfır" diye okunur).\n\n$\\mathbb{R}$ sayılamaz; ondan **kesin olarak büyüktür**. $\\mathbb{N}$, $\\mathbb{R}$\'nin içine birebir girer ama örten bir eşleme yoktur.',
-      viz: { t: 'formula', tex: '|\\mathbb{N}| = |\\mathbb{Z}| = |\\mathbb{Q}| = \\aleph_0 \\; < \\; |\\mathbb{R}|', note: '|A|: A\'nın büyüklüğü (kardinalitesi).' },
+      viz: { t: 'table', head: ['Küme', 'Büyüklük'], rows: [['$\\mathbb{N}$, $\\mathbb{Z}$, $\\mathbb{Q}$', '$\\aleph_0$: sayılabilir'], ['$\\mathbb{R}$', '$\\aleph_0$\'dan büyük: sayılamaz']] },
       rule: 'ℕ, ℤ, ℚ sayılabilir (ℵ₀); ℝ sayılamaz ve ondan kesin olarak büyüktür.',
     },
     {
       k: 'input',
       text: 'Listedeki $1000$. sayının $1000$. basamağı $7$. Ders kuralıyla ($5$ ise $4$, değilse $5$) $d$\'nin $1000$. basamağı kaçtır?',
+      viz: { t: 'table', head: ['Basamak', '999.', '1000.', '1001.'], rows: [['$r_{1000}$', '…', '$7$', '…'], ['$d$', '…', '?', '…']] },
       answer: 5,
       hints: ['Kural yalnız o basamağa bakar: $7$, $5$\'e eşit mi?'],
       solution: '$7 \\neq 5$, öyleyse $d$\'nin $1000$. basamağı $5$. Böylece $d$, $r_{1000}$\'den kesin farklıdır.',
@@ -676,6 +894,7 @@ const kosegen: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Neden kuralda $0$ ve $9$ yok? Bazı sayıların iki ondalık yazılışı vardır: $0{,}4999\\dots = 0{,}5000\\dots$\n\n$d$ yalnız $4$ ve $5$\'ten oluşunca bu ikilik doğmaz. Basamakları farklı olan iki yazılış gerçekten farklı sayılardır.',
+      viz: { t: 'table', head: ['Sayı', '$0{,}5$\'e uzaklık'], rows: [['$0{,}49$', '$0{,}01$'], ['$0{,}499$', '$0{,}001$'], ['$0{,}4999$', '$0{,}0001$'], ['$0{,}4999\\dots$', '$0$']] },
     },
     {
       k: 'quiz',
@@ -765,6 +984,28 @@ const kosegen: Lesson = {
 // ---------------------------------------------------------------- Sonsuzluğun basamakları
 const setTex = (xs: number[]) => (xs.length ? `\\{${[...xs].sort((a, b) => a - b).join(', ')}\\}` : '\\emptyset');
 
+/** one set balloon with its elements in `cols` columns; `tone` colours an element */
+function bag(items: string[], cols: number, name: string, tone: (i: number) => Tone | undefined = () => undefined, note?: string): Geo {
+  const rows = Math.ceil(items.length / cols);
+  const w = 1.5;
+  const x = (i: number) => ((i % cols) - (cols - 1) / 2) * w;
+  const y = (i: number) => ((rows - 1) / 2 - Math.floor(i / cols)) * 0.8;
+  const rx = (cols * w) / 2 + 0.5;
+  const ry = rows * 0.4 + 0.45;
+  return {
+    t: 'geo',
+    pts: { O: [0, 0] },
+    ellipses: [{ c: 'O', rx, ry, tone: 'dim' }],
+    texts: [{ at: [0, ry + 0.3], s: name, tone: 'dim' }, ...items.map((s, i) => ({ at: [x(i), y(i)] as [number, number], s, tone: tone(i) }))],
+    hide: ['O'],
+    note,
+  };
+}
+
+/** the subset of {a, b, c} with bits v = abc (a is the highest bit) */
+const abcSubset = (v: number) => ['a', 'b', 'c'].filter((_, i) => (v >> (2 - i)) & 1);
+const abcTex = (v: number) => (v ? `\\{${abcSubset(v).join(', ')}\\}` : '\\emptyset');
+
 const kuvvet: Lesson = {
   id: 'ileri-kuvvet-kumesi',
   goal: 'Bir kümenin alt küme sayısını açıklayabilir, Cantor teoremini ispatlayabilir ve süreklilik hipotezinin durumunu doğru anlatabilirsin.',
@@ -773,11 +1014,30 @@ const kuvvet: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$\\{a, b, c\\}$ kümesinden kaç farklı alt küme seçebilirsin? Boş küme $\\emptyset$ ve kümenin kendisi de sayılır.\n\nBir kümenin bütün alt kümelerinin kümesine **kuvvet kümesi** denir: $\\mathcal{P}(A)$ ("A\'nın kuvvet kümesi" diye okunur).',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Alt küme', min: 0, max: 7, value: 0 },
+        view: (v) => {
+          const on = (i: number) => (v >> (2 - i)) & 1;
+          return {
+            t: 'geo',
+            pts: { O: [0, 0] },
+            ellipses: [{ c: 'O', rx: 3.4, ry: 0.95, tone: 'dim' }],
+            texts: [
+              ...['a', 'b', 'c'].map((s, i) => ({ at: [2 * (i - 1), 0.25] as [number, number], s, tone: (on(i) ? 'acc' : 'dim') as Tone })),
+              ...['a', 'b', 'c'].map((_, i) => ({ at: [2 * (i - 1), -0.4] as [number, number], s: on(i) ? 'al' : 'alma', tone: (on(i) ? 'acc' : 'dim') as Tone })),
+            ],
+            hide: ['O'],
+          };
+        },
+        caption: (v) => `${v + 1}. alt küme: $${abcTex(v)}$.${v === 7 ? ' Hepsi bu kadar.' : ''}`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Bir alt küme kurarken her eleman için tek soru sorulur: alınacak mı? İki cevap var: evet ya da hayır.\n\n$n$ eleman, her biri için $2$ seçenek: $2 \\cdot 2 \\cdots 2 = 2^n$ alt küme.',
-      viz: { t: 'tree', root: { label: 'başla', kids: [{ label: 'a var', edge: 'a?', kids: [{ label: '{a, b}', edge: 'b?' }, { label: '{a}', edge: 'b yok' }] }, { label: 'a yok', kids: [{ label: '{b}', edge: 'b?' }, { label: '∅', edge: 'b yok' }] }] } },
+      viz: { t: 'tree', root: { label: '{a, b}', kids: [{ label: 'a var', edge: 'a ✓', tone: 'acc', kids: [{ label: '{a, b}', edge: 'b ✓', tone: 'acc' }, { label: '{a}', edge: 'b ✗', tone: 'acc' }] }, { label: 'a yok', edge: 'a ✗', kids: [{ label: '{b}', edge: 'b ✓' }, { label: '∅', edge: 'b ✗' }] }] } },
       rule: 'n elemanlı bir kümenin 2ⁿ alt kümesi vardır: |𝒫(A)| = 2ⁿ.',
     },
     {
@@ -785,6 +1045,17 @@ const kuvvet: Lesson = {
       text: '$A = \\{1, 2, 3, 4, 5\\}$ kümesinin kaç alt kümesi vardır?',
       options: ['$10$', '$25$', '$32$', '$31$', '$120$'],
       answer: 2,
+      viz: {
+        t: 'geo',
+        pts: { O: [2, 0] },
+        ellipses: [{ c: 'O', rx: 3.1, ry: 1.1, tone: 'dim' }],
+        texts: [
+          { at: [-0.9, 1.35], s: 'A', tone: 'dim' },
+          ...[1, 2, 3, 4, 5].map((k) => ({ at: [k - 1, 0.3] as [number, number], s: String(k) })),
+          ...[1, 2, 3, 4, 5].map((k) => ({ at: [k - 1, -0.4] as [number, number], s: '✓ ✗', tone: 'dim' as const })),
+        ],
+        hide: ['O'],
+      },
       why: '$2^5 = 32$. $31$, boş kümeyi unutmaktan; $25 = 5^2$, kuvvetle kareyi karıştırmaktan; $120 = 5!$, sıralamaları saymaktan gelir.',
     },
     {
@@ -792,40 +1063,44 @@ const kuvvet: Lesson = {
       text: 'Sonlu kümede $2^n > n$: kuvvet kümesi hep daha büyük. Sürgüyle dene.\n\n**Cantor teoremi**: **her** $A$ kümesi için, sonsuz olsa bile, $A$\'dan $\\mathcal{P}(A)$\'ya örten fonksiyon yoktur. Yani $\\mathcal{P}(A)$ her zaman $A$\'dan kesin büyüktür.',
       viz: {
         t: 'dyn',
-        param: { label: '$n$', min: 0, max: 10, value: 3 },
+        param: { label: 'n', min: 0, max: 10, value: 3 },
         view: (n) => ({ t: 'chart', kind: 'bar', data: [{ label: 'n', value: n }, { label: '2ⁿ', value: 2 ** n }] }),
         caption: (n) => `$n = ${n}$, $2^{${n}} = ${2 ** n}$`,
+        play: true,
       },
       rule: 'Cantor teoremi: hiçbir A kümesi için A\'dan 𝒫(A)\'ya örten fonksiyon yoktur; |A| < |𝒫(A)|.',
     },
     {
       k: 'example',
-      text: '**İspat.** $f: A \\to \\mathcal{P}(A)$ herhangi bir fonksiyon olsun. $f$\'nin örten olmadığını göster. ($x \\in B$: "$x$, $B$\'nin elemanıdır"; $\\notin$: "elemanı değildir".)',
+      text: '**İspat.** Her $f: A \\to \\mathcal{P}(A)$ için $f$ örten değildir. ($\\in$: "elemanıdır", $\\notin$: "elemanı değildir".)',
       lines: [
-        'Her $x$ için $f(x)$, $A$\'nın bir alt kümesidir. $x$ ona ait olabilir de olmayabilir de.',
+        '$f(x)$, $A$\'nın bir alt kümesi; $x$ ona ait olabilir ya da olmayabilir.',
         '$D = \\{x \\in A : x \\notin f(x)\\}$ kümesini kur.',
         '$f$ örten olsaydı bir $y$ için $f(y) = D$ olurdu.',
-        '$y \\in D$ ise $D$\'nin tanımından $y \\notin f(y) = D$. Çelişki.',
-        '$y \\notin D$ ise $y \\notin f(y)$, yani tanımdan $y \\in D$. Çelişki.',
-        'Böyle bir $y$ yoktur: $D$\'ye ok gelmez. $f$ örten değildir.',
+        '$y \\in D$ ise tanımdan $y \\notin f(y) = D$. Çelişki.',
+        '$y \\notin D$ ise $y \\notin f(y)$; tanımdan $y \\in D$. Çelişki.',
+        'Böyle $y$ yok: $D$\'ye ok gelmez, $f$ örten değil.',
       ],
+      viz: arrows(['1', '2', '3'], ['{2}', '{1, 2, 3}', '{1, 3}', 'D = {1}'], [[0, 0], [1, 1], [2, 2]], { names: ['A', '𝒫(A)'], toneR: { 3: 'warn' }, note: 'Örnek: 1 ∉ f(1), 2 ∈ f(2), 3 ∈ f(3). D\'ye ok gelmez.' }),
     },
     {
       k: 'quiz',
       text: '$A = \\{1, 2, 3\\}$ ve $f(1) = \\{1, 2\\}$, $f(2) = \\{1\\}$, $f(3) = \\emptyset$. $D = \\{x : x \\notin f(x)\\}$ hangisidir?',
       options: ['$\\{1\\}$', '$\\{1, 2\\}$', '$\\emptyset$', '$\\{2, 3\\}$', '$\\{1, 2, 3\\}$'],
       answer: 3,
+      viz: { t: 'table', head: ['$x$', '$f(x)$', '$x \\in f(x)$ mi?', '$x \\in D$ mi?'], rows: [['$1$', '$\\{1, 2\\}$', '?', '?'], ['$2$', '$\\{1\\}$', '?', '?'], ['$3$', '$\\emptyset$', '?', '?']] },
       why: '$1 \\in f(1)$: $1 \\notin D$. $2 \\notin f(2) = \\{1\\}$: $2 \\in D$. $3 \\notin \\emptyset$: $3 \\in D$. $D = \\{2, 3\\}$ ve gerçekten hiçbir $f(x)$\'e eşit değil.',
     },
     {
       k: 'explain',
       text: 'Teoremi tekrar tekrar uygula: $\\mathbb{N}$, $\\mathcal{P}(\\mathbb{N})$, $\\mathcal{P}(\\mathcal{P}(\\mathbb{N}))$, ... Her biri öncekinden büyük. **Sonsuzlukların sonu yoktur.**\n\nAyrıca $\\mathcal{P}(\\mathbb{N})$, $\\mathbb{R}$ ile aynı büyüklüktedir: $2^{\\aleph_0}$.',
-      viz: { t: 'formula', tex: '\\aleph_0 \\; < \\; 2^{\\aleph_0} \\; < \\; 2^{2^{\\aleph_0}} \\; < \\; \\cdots' },
+      viz: { t: 'table', head: ['Küme', 'Büyüklük'], rows: [['$\\mathbb{N}$', '$\\aleph_0$'], ['$\\mathcal{P}(\\mathbb{N})$, $\\mathbb{R}$', '$2^{\\aleph_0}$'], ['$\\mathcal{P}(\\mathcal{P}(\\mathbb{N}))$', '$2^{2^{\\aleph_0}}$'], ['…', 'her satır öncekinden büyük']] },
     },
     {
       k: 'input',
       text: '$A = \\{a, b\\}$ olsun. $\\mathcal{P}(\\mathcal{P}(A))$ kümesinin kaç elemanı vardır?',
       answer: 16,
+      viz: { t: 'table', head: ['Küme', 'Eleman sayısı'], rows: [['$A$', '$2$'], ['$\\mathcal{P}(A)$', '?'], ['$\\mathcal{P}(\\mathcal{P}(A))$', '?']] },
       hints: ['Önce $|\\mathcal{P}(A)|$ kaç?', '$|\\mathcal{P}(A)| = 4$. Şimdi 4 elemanlı kümenin alt küme sayısı.'],
       solution: '$|\\mathcal{P}(A)| = 2^2 = 4$. $|\\mathcal{P}(\\mathcal{P}(A))| = 2^4 = 16$.',
     },
@@ -833,6 +1108,7 @@ const kuvvet: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$\\mathcal{P}(A)$\'nın elemanları **kümelerdir**. $a \\in A$ ama $a \\in \\mathcal{P}(A)$ değil; $\\{a\\} \\in \\mathcal{P}(A)$.\n\n$\\emptyset$ her kümenin alt kümesidir; bu yüzden $\\emptyset \\in \\mathcal{P}(A)$ her zaman doğrudur.',
+      viz: arrows(['a', 'b'], ['∅', '{a}', '{b}', '{a, b}'], [], { names: ['A', '𝒫(A)'], toneL: { 0: 'acc' }, toneR: { 1: 'acc' }, note: 'a, A\'nın elemanı; {a}, 𝒫(A)\'nın elemanı.' }),
     },
     {
       k: 'explain',
@@ -851,7 +1127,8 @@ const kuvvet: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Bir alışveriş sitesinde 20 filtre seçeneği varsa olası filtre birleşimleri $2^{20} = 1\\,048\\,576$ tanedir. Bu yüzden siteler her birleşimi önceden hazırlamaz, istek gelince hesaplar.\n\nBilgisayarda bir kümenin alt kümeleri de 0-1 dizileriyle (bit maskesi) saklanır.',
+      text: 'Bir alışveriş sitesinde 20 filtre seçeneği varsa olası filtre birleşimleri $2^{20} = 1\\,048\\,576$ tanedir. Bu yüzden siteler her birleşimi önceden hazırlamaz, istek gelince hesaplar.\n\nBilgisayarda bir kümenin alt kümeleri de 0-1 dizileriyle (bit maskesi) saklanır. Tahtada $\\{a, b\\}$ için.',
+      viz: { t: 'table', head: ['$a$', '$b$', 'Alt küme'], rows: Array.from({ length: 4 }, (_, v) => [v & 2 ? '1' : '0', v & 1 ? '1' : '0', `$${abcTex(((v & 2) << 1) | ((v & 1) << 1))}$`]) },
     },
     {
       k: 'explain',
@@ -937,6 +1214,28 @@ type El = number | number[];
 const elTex = (e: El) => (typeof e === 'number' ? String(e) : setTex(e));
 const elKey = (e: El) => (typeof e === 'number' ? `n${e}` : `s${[...e].sort().join(',')}`);
 
+/** Two balloons: sets that do not contain themselves (left) and sets that do (right).
+ *  `inRight`: we assume R ∈ R, so R stands in the right balloon and the rule sends it to the left one. */
+function russellFlip(inRight: boolean): Geo {
+  const y = -0.55;
+  return {
+    t: 'geo',
+    pts: { L: [0, 0], M: [4.6, 0], R1: inRight ? [4.1, y] : [0.5, y], R2: inRight ? [0.7, y] : [3.9, y] },
+    ellipses: [
+      { c: 'L', rx: 1.5, ry: 1.3, tone: 'dim' },
+      { c: 'M', rx: 1.5, ry: 1.3, tone: 'dim' },
+    ],
+    segs: [{ s: 'R1R2', arrow: true, tone: 'err', dash: true, label: 'kural' }],
+    texts: [
+      { at: [0, 1.65], s: 'x ∉ x', tone: 'dim' },
+      { at: [4.6, 1.65], s: 'x ∈ x', tone: 'dim' },
+      { at: [0, 0.45], s: '{1, 2}, ℕ', tone: 'info' },
+      { at: [inRight ? 4.6 : 0, y], s: 'R', tone: 'warn' },
+    ],
+    hide: ['L', 'M', 'R1', 'R2'],
+  };
+}
+
 const russell: Lesson = {
   id: 'ileri-russell',
   goal: 'Russell paradoksunu adım adım anlatabilir ve aksiyomatik küme kuramının bu paradoksu nasıl önlediğini açıklayabilirsin.',
@@ -945,6 +1244,7 @@ const russell: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir köyde tek bir berber var. Kural: berber, kendini tıraş **etmeyen** herkesi tıraş eder; kendini tıraş edeni tıraş etmez.\n\nSoru: berber kendini tıraş eder mi?',
+      viz: arrows(['Berber'], ['Ali', 'Can', 'Berber', 'Ece', 'Efe'], [[0, 0], [0, 1]], { names: ['tıraş eden', 'tıraş edilen'], toneR: { 2: 'warn', 3: 'info', 4: 'info' }, note: 'Ece ile Efe kendini tıraş ediyor (mavi). Berbere ok gelecek mi?' }),
     },
     {
       k: 'explain',
@@ -961,6 +1261,23 @@ const russell: Lesson = {
     {
       k: 'explain',
       text: 'Eski sezgi: "her özellik bir küme belirler". Örneğin "kendini eleman olarak içermeyen kümeler".\n\n$\\{1, 2\\}$ kendini içermez: $\\{1, 2\\} \\notin \\{1, 2\\}$. Russell bu özellikle bir küme kurdu:\n\n$$R = \\{x : x \\notin x\\}$$',
+      viz: {
+        t: 'geo',
+        pts: { L: [0, 0], M: [4.6, 0] },
+        ellipses: [
+          { c: 'L', rx: 1.5, ry: 1.3, tone: 'acc' },
+          { c: 'M', rx: 1.5, ry: 1.3, tone: 'dim' },
+        ],
+        texts: [
+          { at: [0, 1.65], s: 'x ∉ x', tone: 'acc' },
+          { at: [4.6, 1.65], s: 'x ∈ x', tone: 'dim' },
+          { at: [0, 0.4], s: '{1, 2}', tone: 'info' },
+          { at: [0, -0.4], s: 'ℕ,  ∅', tone: 'info' },
+          { at: [4.6, 0], s: '?', tone: 'dim' },
+        ],
+        hide: ['L', 'M'],
+        note: 'R: soldaki balonun bütün elemanlarından oluşan küme.',
+      },
       rule: 'Russell kümesi: R = {x : x ∉ x}, kendini içermeyen kümelerin kümesi.',
     },
     {
@@ -973,6 +1290,13 @@ const russell: Lesson = {
         'Öyleyse $R$ bir küme olamaz.',
         'Sonuç: "her özellik bir küme belirler" sezgisi yanlıştır.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'Deneme', min: 1, max: 8, value: 1 },
+        view: (v) => russellFlip(v % 2 === 1),
+        caption: (v) => (v % 2 === 1 ? `Deneme ${v}: $R \\in R$ varsay (sağ balon). Tanım "$R \\notin R$" der: sola geçmeli.` : `Deneme ${v}: $R \\notin R$ varsay (sol balon). Tanım "$R \\in R$" der: sağa geçmeli.`),
+        play: true,
+      },
     },
     {
       k: 'quiz',
@@ -984,12 +1308,28 @@ const russell: Lesson = {
     {
       k: 'explain',
       text: 'Çözüm: kümeleri açıkça yazılmış **aksiyomlarla** kurmak. Bugünkü standart sistem **ZFC**\'dir (Zermelo-Fraenkel aksiyomları ve seçim aksiyomu).\n\n**Ayırma aksiyomu**: bir özellikle ancak **var olan** bir $A$ kümesinin içinden küme ayırabilirsin: $\\{x \\in A : P(x)\\}$.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], E: [0, 0.4] },
+        ellipses: [
+          { c: 'O', rx: 2.4, ry: 1.3, tone: 'dim' },
+          { c: 'E', rx: 1.7, ry: 0.45, tone: 'acc', dash: true },
+        ],
+        texts: [
+          { at: [-2.5, 1.45], s: 'A', tone: 'dim' },
+          ...[2, 4, 6].map((k, i) => ({ at: [i - 1, 0.4] as [number, number], s: String(k), tone: 'acc' as const })),
+          ...[1, 3, 5].map((k, i) => ({ at: [i - 1, -0.5] as [number, number], s: String(k), tone: 'dim' as const })),
+          { at: [0, 1.75], s: '{x ∈ A : x çift}', tone: 'acc' },
+        ],
+        hide: ['O', 'E'],
+      },
       rule: 'Ayırma aksiyomu: bir özellik yeni bir küme belirlemez; yalnız var olan bir A kümesinden {x ∈ A : P(x)} alt kümesini ayırır.',
     },
     {
       k: 'input',
       text: 'Ayırma aksiyomuyla bir küme kur: $A = \\mathcal{P}(\\{1, 2, 3\\})$ ve $B = \\{x \\in A : 1 \\in x\\}$. $B$ kümesinin kaç elemanı vardır?',
       answer: 4,
+      viz: bag(['∅', '{1}', '{2}', '{3}', '{1, 2}', '{1, 3}', '{2, 3}', '{1, 2, 3}'], 4, 'A = 𝒫({1, 2, 3})'),
       hints: ['$\\{1, 2, 3\\}$\'ün $1$\'i içeren alt kümelerini yaz.', '$1$ kesin var; $2$ ve $3$ için al ya da alma.'],
       solution: '$B = \\{\\{1\\}, \\{1, 2\\}, \\{1, 3\\}, \\{1, 2, 3\\}\\}$: $2^2 = 4$ eleman.',
     },
@@ -997,6 +1337,22 @@ const russell: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Paradoks "mantık bozuk" demek değildir. Gösterdiği şey: sezgisel bir varsayım (her özellik bir küme belirler) yanlıştır.\n\nAyrıca ZFC\'de **bütün kümelerin kümesi** yoktur. Olsaydı ayırma aksiyomuyla ondan $R$ ayrılabilirdi ve paradoks geri gelirdi.',
+      viz: {
+        t: 'geo',
+        pts: { V: [0, 0], R: [4.4, 0], P: [1.75, 0], Q: [3.45, 0] },
+        ellipses: [
+          { c: 'V', rx: 1.6, ry: 1.1, tone: 'err', dash: true },
+          { c: 'R', rx: 0.8, ry: 0.7, tone: 'warn' },
+        ],
+        segs: [{ s: 'PQ', arrow: true, tone: 'dim', label: 'ayırma' }],
+        texts: [
+          { at: [0, 0.25], s: 'V', tone: 'err' },
+          { at: [0, -0.35], s: 'bütün kümeler', tone: 'err' },
+          { at: [4.4, 0], s: 'R', tone: 'warn' },
+        ],
+        hide: ['V', 'R', 'P', 'Q'],
+        note: 'V olsaydı R ondan ayrılırdı: çelişki. Öyleyse V yoktur.',
+      },
       rule: 'ZFC\'de bütün kümelerin kümesi yoktur; olsaydı ayırma ile Russell kümesi kurulurdu.',
     },
     {
@@ -1017,6 +1373,7 @@ const russell: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: 'Bir hesap tablosunda hücre kendi değerine başvurursa program "döngüsel başvuru" uyarısı verir: kendine gönderme bir değer üretmez.\n\nProgramlama dillerinin tür sistemleri ve Lean gibi ispat denetleyicileri, Russell\'ın önerdiği **tipler kuramından** gelen katmanlarla bu tür çelişkileri önler.',
+      viz: { t: 'table', head: ['Hücre', 'Formül', 'Değer'], rows: [['A1', '=B1 + 1', 'hata'], ['B1', '=A1 + 1', 'hata']] },
     },
     {
       k: 'explain',
