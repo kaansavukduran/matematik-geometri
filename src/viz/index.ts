@@ -57,7 +57,7 @@ export function renderViz(v: Visual): HTMLElement {
   box.className = `viz viz-${v.t}`;
   if (v.t !== 'dyn') {
     box.innerHTML = safe(() => vizHtml(v));
-    if (v.t === 'formula') fitWidth(box);
+    if (v.t === 'formula' || v.t === 'table') fitWidth(box);
     return box;
   }
   const pic = document.createElement('div');
@@ -77,12 +77,15 @@ export function renderViz(v: Visual): HTMLElement {
   range.value = String(v.param.value);
   name.textContent = v.param.label;
   label.append(name, range, out);
+  const fit = fitWidth(pic);
   const draw = () => {
     const x = Number(range.value);
     const shown = `${String(x).replace('.', ',').replace('-', '−')}${v.param.unit ?? ''}`;
     out.textContent = shown;
     range.setAttribute('aria-valuetext', shown);
-    pic.innerHTML = safe(() => vizHtml(v.view(x)));
+    const inner = v.view(x);
+    pic.innerHTML = safe(() => vizHtml(inner));
+    if (inner.t === 'formula' || inner.t === 'table') fit();
     cap.innerHTML = v.caption ? safe(() => md(v.caption!(x))) : '';
     cap.hidden = !v.caption;
   };
@@ -131,19 +134,26 @@ export function renderViz(v: Visual): HTMLElement {
   return box;
 }
 
-/** a formula wider than the board gets a smaller font, so that no part is cut off */
-function fitWidth(box: HTMLElement) {
-  if (typeof ResizeObserver === 'undefined') return;
-  const fit = () => {
-    const f = box.querySelector<HTMLElement>('.viz-formula');
-    const k = f?.querySelector<HTMLElement>('.katex-display > .katex, .katex');
-    if (!f || !k) return;
+/** a formula or a table wider than the board gets a smaller font, so that no part is cut off */
+function fitter(box: HTMLElement): () => void {
+  return () => {
+    const f = box.querySelector<HTMLElement>('.viz-formula, .viz-table');
+    if (!f) return;
+    const base = f.classList.contains('viz-table') ? 16 : 1.45;
+    const unit = f.classList.contains('viz-table') ? 'px' : 'em';
     f.style.fontSize = '';
+    const k = f.classList.contains('viz-table') ? f : f.querySelector<HTMLElement>('.katex-display > .katex, .katex');
+    if (!k) return;
     const room = box.clientWidth - 8;
     const need = k.scrollWidth;
-    if (room > 0 && need > room) f.style.fontSize = `${Math.max(0.45, (1.45 * room) / need).toFixed(3)}em`;
+    if (room > 0 && need > room) f.style.fontSize = `${Math.max(base * 0.45, (base * room) / need).toFixed(3)}${unit}`;
   };
-  new ResizeObserver(fit).observe(box);
+}
+
+function fitWidth(box: HTMLElement): () => void {
+  const fit = fitter(box);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box);
+  return fit;
 }
 
 /** problems of the last render calls (the content check reads this) */

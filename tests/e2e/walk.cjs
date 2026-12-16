@@ -36,9 +36,11 @@ const KEY = 'matematik-kadikoy:v1';
         stage: stage && getComputedStyle(stage).display !== 'none' ? Math.round(stage.getBoundingClientRect().height) : 0,
         svgH: svg ? Math.round(svg.getBoundingClientRect().height) : 0,
         err: !!document.querySelector('.viz-err, .tex-err'),
+        // content of the board that is wider than the board (a table, a formula)
+        boardWide: (() => { const bb = document.querySelector('.board-body'); return bb && getComputedStyle(bb).display !== 'none' ? bb.scrollWidth - bb.clientWidth : 0; })(),
       };
     });
-    if (m.over > 1 || m.wide > 0 || m.err) over.push({ lesson, step, state, ...m });
+    if (m.over > 1 || m.wide > 0 || m.err || m.boardWide > 1) over.push({ lesson, step, state, ...m });
   };
   const primary = () => page.locator('.p-actions .btn.primary, .p-actions .kp-go').first();
 
@@ -80,7 +82,7 @@ const KEY = 'matematik-kadikoy:v1';
   }
   await browser.close();
   const byLesson = {};
-  for (const o of over) (byLesson[o.lesson] ??= []).push(`${o.step}:${o.state}${o.over > 1 ? `+${o.over}` : ''}${o.wide > 0 ? ' WIDE' : ''}${o.err ? ' ERR' : ''}`);
+  for (const o of over) (byLesson[o.lesson] ??= []).push(`${o.step}:${o.state}${o.over > 1 ? `+${o.over}` : ''}${o.wide > 0 ? ' WIDE' : ''}${o.boardWide > 1 ? ` TAHTA+${o.boardWide}` : ''}${o.err ? ' ERR' : ''}`);
   console.log(`${W}x${H}: ${ids.length} ders, ${steps} adım`, JSON.stringify(kinds));
   console.log(`sığmayan durum: ${over.length}`);
   for (const [l, list] of Object.entries(byLesson)) console.log(' ', l, list.join(', '));

@@ -221,7 +221,7 @@ button.crumb:hover { color: var(--fg); }
 .viz-play.on::before { width: 4px; height: 14px; border: 0; border-left: 4px solid #fff; border-right: 4px solid #fff; margin: 0; box-sizing: content-box; }
 .viz-slider output { font: 700 16px var(--mono); min-width: 4ch; text-align: right; color: #fff; }
 .viz-table { border-collapse: collapse; margin: 0 auto; font-size: 16px; }
-.viz-table th, .viz-table td { border: 1px solid rgba(255,255,255,.24); padding: 6px 12px; text-align: center; }
+.viz-table th, .viz-table td { border: 1px solid rgba(255,255,255,.24); padding: .375em .75em; text-align: center; }
 .viz-table thead th { background: rgba(255,255,255,.09); }
 .viz-formula { text-align: center; font-size: 1.45em; }
 .viz-note { font-size: 15px; margin-top: 8px; color: #d9dbe4; }
