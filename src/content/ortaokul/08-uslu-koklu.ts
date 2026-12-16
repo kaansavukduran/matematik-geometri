@@ -1,5 +1,5 @@
 // Ortaokul · Üslü ve kareköklü ifadeler
-import type { Lesson } from '../types';
+import type { Cell, Lesson, Tone } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { tex } from '../../core/num';
 
@@ -26,6 +26,12 @@ function sci(a: number, e: number) {
   return { d, m, n, tex: `${m} \\cdot 10^{${n}}` };
 }
 
+/** small raised digits for drawing labels: sup(-3) = ⁻³ */
+const sup = (n: number) => [...String(n)].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)] ?? '⁻').join('');
+
+/** k equal factors as coloured table cells: the expanded power */
+const factors = (b: number, k: number, tone: Tone): Cell[] => Array.from({ length: k }, () => ({ s: `$${b}$`, tone }));
+
 // ---------------------------------------------------------------- Üs kuralları
 const usKurallari: Lesson = {
   id: 'ort-us-kurallari',
@@ -35,6 +41,23 @@ const usKurallari: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir bakteri her saat ikiye bölünüyor. İlk 3 saatte sayısı $2^3$ kat, sonraki 4 saatte $2^4$ kat artıyor. Toplam artış $2^3 \\cdot 2^4$ kat olur.\n\nBu çarpımı her seferinde açarak hesaplamak uzun sürer. Üs kuralları işi kısaltır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Geçen saat', min: 0, max: 7, value: 7 },
+        view: (v) => ({
+          t: 'chart',
+          kind: 'bar',
+          yMax: 128,
+          data: Array.from({ length: v + 1 }, (_, h) => ({ label: `${h}`, value: 2 ** h, tone: (h === 0 ? 'dim' : h <= 3 ? 'acc' : 'info') as Tone })),
+        }),
+        caption: (v) =>
+          v === 0
+            ? 'Başlangıçta $1$ bakteri var.'
+            : v <= 3
+              ? `${v} saatte sayı $2^{${v}} = ${2 ** v}$ katına çıktı.`
+              : `İlk 3 saatte $2^3$, sonraki ${v - 3} saatte $2^{${v - 3}}$ kat: toplam $2^3 \\cdot 2^{${v - 3}} = ${2 ** v}$ kat.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -42,8 +65,9 @@ const usKurallari: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'İkinci üs', min: 1, max: 6, value: 2 },
-        view: (v) => ({ t: 'formula', tex: `2^{3} \\cdot 2^{${v}} = 2^{${3 + v}}` }),
-        caption: (v) => `$8 \\cdot ${tex(2 ** v)} = ${tex(8 * 2 ** v)} = 2^{${3 + v}}$`,
+        view: (v) => ({ t: 'table', head: Array.from({ length: 3 + v }, (_, i) => String(i + 1)), rows: [[...factors(2, 3, 'acc'), ...factors(2, v, 'info')]] }),
+        caption: (v) => `$2^3 \\cdot 2^{${v}}$: $3 + ${v} = ${3 + v}$ tane $2$ çarpılır. $8 \\cdot ${tex(2 ** v)} = ${tex(8 * 2 ** v)} = 2^{${3 + v}}$`,
+        play: true,
       },
       rule: '$a^m \\cdot a^n = a^{m+n}$ (tabanlar aynı olmalı).',
     },
@@ -57,12 +81,20 @@ const usKurallari: Lesson = {
     {
       k: 'explain',
       text: 'Bölmede aynı çarpanlar sadeleşir:\n\n$$\\frac{5^6}{5^2} = \\frac{5 \\cdot 5 \\cdot 5 \\cdot 5 \\cdot 5 \\cdot 5}{5 \\cdot 5} = 5^4$$\n\nPaydadaki iki $5$, paydaki iki $5$ ile gider. Üsler çıkarılır: $6 - 2 = 4$. Şimdilik üst, alttan büyük olsun.',
-      viz: { t: 'formula', tex: '\\frac{5^6}{5^2} = 5^{6-2} = 5^4' },
+      viz: {
+        t: 'table',
+        rows: [
+          ['Pay', { s: '$\\cancel{5}$', tone: 'err' }, { s: '$\\cancel{5}$', tone: 'err' }, ...factors(5, 4, 'acc')],
+          ['Payda', { s: '$\\cancel{5}$', tone: 'err' }, { s: '$\\cancel{5}$', tone: 'err' }, '', '', '', ''],
+          ['Kalan', '', '', ...factors(5, 4, 'ok')],
+        ],
+      },
       rule: 'Taban aynı ve $m > n$ iken $\\frac{a^m}{a^n} = a^{m-n}$.',
     },
     {
       k: 'example',
       text: 'Sadeleştir: $\\dfrac{2^3 \\cdot 2^5}{2^4}$',
+      viz: { t: 'dots', groups: [3, 5], perRow: 5, strike: 4, labels: ['2³', '2⁵'], tones: ['acc', 'info'] },
       lines: ['Paydaki çarpımda taban aynı. Üsleri topla: $2^3 \\cdot 2^5 = 2^{3+5} = 2^8$', 'İfade şu hâle geldi: $\\dfrac{2^8}{2^4}$', 'Bölmede üsleri çıkar: $2^{8-4} = 2^4$', '$2^4 = 16$'],
     },
     {
@@ -70,18 +102,23 @@ const usKurallari: Lesson = {
       tag: 'tarih',
       when: '1614',
       who: 'John Napier',
-      text: 'Napier, çarpmayı toplamaya çeviren logaritma tablolarını yayımladı. Fikir, ilk kurala benzer: üsleri toplamak, sayıları çarpmak demektir.\n\nGök bilimcilerin aylar süren çarpma ve bölmeleri günlere indi.',
+      text: 'Napier, çarpmayı toplamaya çeviren logaritma tablolarını yayımladı. Fikir, ilk kurala benzer: üsleri toplamak, sayıları çarpmak demektir. Tabloda $4 \\cdot 8 = 32$ çarpımı, üstte $2 + 3 = 5$ toplamıdır.\n\nGök bilimcilerin aylar süren çarpma ve bölmeleri günlere indi.',
+      viz: {
+        t: 'table',
+        rows: [
+          ['$n$', '$1$', { s: '$2$', tone: 'info' }, { s: '$3$', tone: 'info' }, '$4$', { s: '$5$', tone: 'ok' }, '$6$'],
+          ['$2^n$', '$2$', { s: '$4$', tone: 'info' }, { s: '$8$', tone: 'info' }, '$16$', { s: '$32$', tone: 'ok' }, '$64$'],
+        ],
+      },
     },
     {
       k: 'explain',
       text: '$(2^3)^2$, $2^3$ sayısının iki kez çarpılması demektir:\n\n$$(2^3)^2 = 2^3 \\cdot 2^3 = 2^{3+3} = 2^6$$\n\n$3 + 3 = 3 \\cdot 2$ olduğu için üsler çarpılır.',
       viz: {
-        t: 'table',
-        head: ['Yazılış', 'Açılış', 'Sonuç'],
-        rows: [
-          ['$(2^3)^2$', '$2^3 \\cdot 2^3$', '$2^6$'],
-          ['$(5^2)^3$', '$5^2 \\cdot 5^2 \\cdot 5^2$', '$5^6$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Dış üs', min: 1, max: 4, value: 2 },
+        view: (v) => ({ t: 'table', rows: Array.from({ length: v }, (_, i) => ['$2^3$', ...factors(2, 3, i % 2 ? 'info' : 'acc')]) }),
+        caption: (v) => `$(2^3)^{${v}}$: ${v} satır, her satırda $3$ tane $2$. Toplam $3 \\cdot ${v} = ${3 * v}$ tane: $2^{${3 * v}}$.`,
       },
       rule: '$(a^m)^n = a^{m \\cdot n}$',
     },
@@ -94,7 +131,18 @@ const usKurallari: Lesson = {
     },
     {
       k: 'explain',
-      text: '$(2 \\cdot 3)^2$ ifadesini aç:\n\n$$(2 \\cdot 3)^2 = (2 \\cdot 3)(2 \\cdot 3) = 2 \\cdot 2 \\cdot 3 \\cdot 3 = 2^2 \\cdot 3^2$$\n\nKontrol: $6^2 = 36$ ve $4 \\cdot 9 = 36$. Üs, çarpımdaki her çarpana dağılır.',
+      text: '$(2 \\cdot 3)^2$ ifadesini aç:\n\n$$(2 \\cdot 3)^2 = (2 \\cdot 3)(2 \\cdot 3) = 2 \\cdot 2 \\cdot 3 \\cdot 3 = 2^2 \\cdot 3^2$$\n\nKontrol: $6^2 = 36$ ve $4 \\cdot 9 = 36$. Üs, çarpımdaki her çarpana dağılır. Tahtada $6 \\cdot 6$ kare, $2^2 = 4$ parçaya ayrılır; her parça $3^2 = 9$ kare.',
+      viz: {
+        t: 'grid',
+        w: 6,
+        h: 6,
+        rects: [
+          { x: 0, y: 0, w: 3, h: 3, tone: 'acc', label: '9' },
+          { x: 3, y: 0, w: 3, h: 3, tone: 'info', label: '9' },
+          { x: 0, y: 3, w: 3, h: 3, tone: 'info', label: '9' },
+          { x: 3, y: 3, w: 3, h: 3, tone: 'acc', label: '9' },
+        ],
+      },
       rule: '$(a \\cdot b)^n = a^n \\cdot b^n$',
     },
     {
@@ -108,16 +156,43 @@ const usKurallari: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Çarparken **taban değişmez**, üsler toplanır: $2^3 \\cdot 2^2 = 2^5$, $4^5$ değil.\n\nToplamada kural yoktur: $2^3 + 2^2 = 8 + 4 = 12$. Bu, $2^5 = 32$ değildir.\n\nTabanlar farklıysa ($2^3 \\cdot 3^2$) üsler toplanmaz.',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        data: [
+          { label: '2³ · 2²', value: 32, tone: 'ok' },
+          { label: '2⁵', value: 32, tone: 'ok' },
+          { label: '2³ + 2²', value: 12, tone: 'err' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Bilgisayar belleği $2$\'nin kuvvetleriyle ölçülür. $1$ kilobayt $2^{10}$ bayttır. Bellek hesabında $1$ megabayt, $1$ kilobaytın $2^{10}$ katı sayılır: $2^{10} \\cdot 2^{10} = 2^{20}$ bayt.\n\nBakteri sayısı da böyle büyür: her yeni saat üssü bir artırır.',
+      viz: {
+        t: 'table',
+        head: ['Birim', 'Kuvvet', 'Bayt'],
+        rows: [
+          ['1 KB', '$2^{10}$', '$1024$'],
+          ['1 MB', '$2^{10} \\cdot 2^{10} = 2^{20}$', '$1\\,048\\,576$'],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Taban aynıysa çarparken üsler toplanır, bölerken çıkarılır.\n- Üssün üssünde üsler çarpılır.\n- Çarpımın üssü, her çarpanın üssüdür.\n\nKarıştırma: $2^3 \\cdot 2^2 = 2^5$ ile $(2^3)^2 = 2^6$.',
+      viz: {
+        t: 'table',
+        head: ['Kural', 'Örnek'],
+        rows: [
+          ['Çarpma', '$2^3 \\cdot 2^2 = 2^5$'],
+          ['Bölme', '$5^6 \\div 5^2 = 5^4$'],
+          ['Üssün üssü', '$(2^3)^2 = 2^6$'],
+          ['Çarpımın üssü', '$(2 \\cdot 3)^2 = 2^2 \\cdot 3^2$'],
+        ],
+      },
     },
   ],
   gens: [
@@ -265,31 +340,47 @@ const negatifUs: Lesson = {
     {
       k: 'quiz',
       text: '$5^0 + 3^0$ kaçtır?',
+      viz: {
+        t: 'table',
+        head: ['Kuvvet', 'Değer'],
+        rows: [
+          ['$5^2$', '$25$'],
+          ['$5^1$', '$5$'],
+          ['$5^0$', { s: '?', tone: 'warn' }],
+        ],
+      },
       options: ['$0$', '$1$', '$2$', '$8$'],
       answer: 2,
       why: '$5^0 = 1$ ve $3^0 = 1$. Toplam $1 + 1 = 2$. $8$ yanıtı tabanları toplamaktan gelir.',
     },
     {
       k: 'explain',
-      text: 'Örüntü $2^0 = 1$\'de durmaz. Yarıya bölmeye devam et. Sürgüyü sola çek.\n\n$2^{-1} = \\frac{1}{2}$, $2^{-2} = \\frac{1}{4}$, $2^{-3} = \\frac{1}{8}$. Negatif üs, sonucu negatif yapmaz; tersini alır.',
+      text: 'Örüntü $2^0 = 1$\'de durmaz. Yarıya bölmeye devam et. Oynat: şerit her adımda yarıya iner.\n\n$2^{-1} = \\frac{1}{2}$, $2^{-2} = \\frac{1}{4}$, $2^{-3} = \\frac{1}{8}$. Negatif üs, sonucu negatif yapmaz; tersini alır.',
       viz: {
         t: 'dyn',
-        param: { label: 'Son üs', min: -4, max: 3, value: -2 },
+        param: { label: 'Üs $-n$ için $n$', min: 0, max: 4, value: 2 },
         view: (v) => ({
-          t: 'table',
-          head: ['Kuvvet', 'Değer'],
-          rows: Array.from({ length: 3 - v + 1 }, (_, i) => {
-            const e = 3 - i;
-            return [`$2^{${e}}$`, e >= 0 ? `$${2 ** e}$` : `$\\frac{1}{${2 ** -e}}$`];
-          }),
+          t: 'frac',
+          items: Array.from({ length: v + 1 }, (_, i) => ({ n: 1, d: 2 ** i, label: i === 0 ? '2⁰ = 1' : `2${sup(-i)} = 1/${2 ** i}`, tone: (i === v ? 'acc' : 'info') as Tone })),
         }),
-        caption: (v) => (v >= 0 ? `$2^{${v}} = ${2 ** v}$` : `$2^{${v}} = \\frac{1}{2^{${-v}}} = \\frac{1}{${2 ** -v}}$`),
+        caption: (v) => (v === 0 ? '$2^0 = 1$: bütün şerit.' : `$2^{-${v}} = \\frac{1}{2^{${v}}} = \\frac{1}{${2 ** v}}$: boyalı parça her adımda yarıya iner.`),
+        play: true,
       },
       rule: '$a^{-n} = \\dfrac{1}{a^n}$ ($a \\neq 0$).',
     },
     {
       k: 'quiz',
       text: '$3^{-2}$ hangisine eşittir?',
+      viz: {
+        t: 'table',
+        head: ['Kuvvet', 'Değer'],
+        rows: [
+          ['$3^1$', '$3$'],
+          ['$3^0$', '$1$'],
+          ['$3^{-1}$', '$\\frac{1}{3}$'],
+          ['$3^{-2}$', { s: '?', tone: 'warn' }],
+        ],
+      },
       options: ['$-9$', '$-6$', '$\\frac{1}{9}$', '$\\frac{1}{6}$'],
       answer: 2,
       why: '$3^{-2} = \\frac{1}{3^2} = \\frac{1}{9}$. Negatif üs sonucu negatif yapmaz. $\\frac{1}{6}$ yanıtı $3 \\cdot 2$ hatasından gelir.',
@@ -297,6 +388,7 @@ const negatifUs: Lesson = {
     {
       k: 'example',
       text: '$\\left(\\dfrac{2}{3}\\right)^{-2}$ kaçtır?',
+      viz: { t: 'grid', w: 3, h: 3, rects: [{ x: 0, y: 0, w: 2, h: 2, tone: 'acc', label: '4/9' }], note: 'tersi: 9/4' },
       lines: ['Negatif üs, tersini alır: $\\left(\\frac{2}{3}\\right)^{-2} = \\dfrac{1}{\\left(\\frac{2}{3}\\right)^2}$', 'Kesrin karesi: $\\left(\\frac{2}{3}\\right)^2 = \\frac{4}{9}$', '$\\dfrac{1}{\\frac{4}{9}} = \\frac{9}{4}$', 'Kısa yol: kesri ters çevir, üssü pozitif yap: $\\left(\\frac{3}{2}\\right)^2 = \\frac{9}{4}$'],
     },
     {
@@ -310,19 +402,29 @@ const negatifUs: Lesson = {
       k: 'explain',
       text: '$10$\'un negatif kuvvetleri ondalık sayı verir. $10^{-n}$, virgülden sonra $n$. basamakta $1$ yazar.\n\n$10^{-1} = \\frac{1}{10} = 0{,}1$. Onda bir, yüzde bir, binde bir basamakları bunlardır.',
       viz: {
-        t: 'table',
-        head: ['Kuvvet', 'Kesir', 'Ondalık'],
-        rows: [
-          ['$10^{-1}$', '$\\frac{1}{10}$', '$0{,}1$'],
-          ['$10^{-2}$', '$\\frac{1}{100}$', '$0{,}01$'],
-          ['$10^{-3}$', '$\\frac{1}{1000}$', '$0{,}001$'],
-        ],
+        t: 'dyn',
+        param: { label: '$n$', min: 1, max: 5, value: 3 },
+        view: (v) => ({
+          t: 'table',
+          head: ['Birler', '0,1', '0,01', '0,001', '0,0001', '0,00001'],
+          rows: [Array.from({ length: 6 }, (_, i): Cell => (i === v ? { s: '$1$', tone: 'acc' } : i < v ? '$0$' : ''))],
+        }),
+        caption: (v) => `$10^{-${v}} = \\frac{1}{${tex(10 ** v)}} = ${dec(1, -v)}$`,
+        play: true,
       },
       rule: '$10^{-n}$ ondalık yazılışta virgülden sonra $n$. basamağa $1$ yazar: $10^{-3} = 0{,}001$.',
     },
     {
       k: 'example',
       text: '$4{,}306$ sayısını $10$\'un kuvvetleriyle çözümle.',
+      viz: {
+        t: 'table',
+        head: ['Birler', 'Onda bir', 'Yüzde bir', 'Binde bir'],
+        rows: [
+          [{ s: '$4$', tone: 'acc' }, { s: '$3$', tone: 'info' }, '$0$', { s: '$6$', tone: 'vio' }],
+          ['$10^0$', '$10^{-1}$', '$10^{-2}$', '$10^{-3}$'],
+        ],
+      },
       lines: ['Birler basamağı: $4 \\cdot 10^0$', 'Onda birler basamağı: $3 \\cdot 10^{-1}$', 'Yüzde birler basamağı: $0 \\cdot 10^{-2}$', 'Binde birler basamağı: $6 \\cdot 10^{-3}$', '$4{,}306 = 4 \\cdot 10^0 + 3 \\cdot 10^{-1} + 0 \\cdot 10^{-2} + 6 \\cdot 10^{-3}$'],
     },
     {
@@ -336,11 +438,35 @@ const negatifUs: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Negatif üs, negatif sonuç demek değildir. $2^{-3} = \\frac{1}{8}$, $-8$ değil.\n\nSayı $0$\'a yaklaşır ama $0$ olmaz. $a^{-n}$, $a^n$\'in **tersidir**.\n\nBir de $0^0$ tanımsızdır. $a^0 = 1$ kuralı $a \\neq 0$ için geçerlidir.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 1, max: 6, value: 3 },
+        view: (v) => ({
+          t: 'numline',
+          min: 0,
+          max: 1,
+          step: 0.25,
+          labelEvery: 1,
+          jumps: Array.from({ length: v }, (_, i) => ({ from: 2 ** -i, to: 2 ** -(i + 1), tone: 'info' as Tone })),
+          marks: [{ x: 2 ** -v, tone: 'acc' }],
+        }),
+        caption: (v) => `$2^{-${v}} = \\frac{1}{${tex(2 ** v)}}$: $0$\'a yaklaşır ama hep $0$\'dan büyüktür.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Küçük uzunluklar $10$\'un negatif kuvvetiyle yazılır. $1$ milimetre $10^{-3}$ metredir. $1$ mikrometre $10^{-6}$ metredir; bir bakterinin boyu birkaç mikrometredir.\n\nBilgisayar çok kısa zamanlarla çalışır: $1$ nanosaniye $10^{-9}$ saniyedir.',
+      viz: {
+        t: 'table',
+        head: ['Birim', 'Kuvvet', 'Ondalık'],
+        rows: [
+          ['1 mm', '$10^{-3}$ m', '$0{,}001$ m'],
+          ['1 μm', '$10^{-6}$ m', '$0{,}000001$ m'],
+          ['1 ns', '$10^{-9}$ s', '$0{,}000000001$ s'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -471,6 +597,14 @@ const bilimsel: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Dünya ile Güneş arası yaklaşık $150\\,000\\,000$ km. Bir atomun boyu yaklaşık $0{,}0000000001$ m.\n\nBu kadar sıfırı yazmak ve okumak zordur. Karıştırmak da kolaydır. Bilim insanları bu sayılar için kısa bir yazılış kullanır.',
+      viz: {
+        t: 'table',
+        head: ['Ölçü', 'Değer', 'Sıfır'],
+        rows: [
+          ['Dünya–Güneş', '$150\\,000\\,000$ km', { s: '$7$', tone: 'ok' }],
+          ['Atom', '$0{,}0000000001$ m', { s: '$10$', tone: 'info' }],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -480,7 +614,7 @@ const bilimsel: Lesson = {
         head: ['Sayı', 'Bilimsel gösterim'],
         rows: [
           ['$300\\,000$', '$3 \\cdot 10^5$'],
-          ['$45\\,000$', '$4{,}5 \\cdot 10^4$'],
+          ['$2\\,700\\,000$', '$2{,}7 \\cdot 10^6$'],
           ['$150\\,000\\,000$', '$1{,}5 \\cdot 10^8$'],
         ],
       },
@@ -491,15 +625,25 @@ const bilimsel: Lesson = {
       text: 'Büyük sayıda virgülü, ilk rakamdan sonra gelene kadar sola kaydır. Kaç basamak kaydırdıysan $n$ odur. Sürgüyü oynat.',
       viz: {
         t: 'dyn',
-        param: { label: 'Üs n', min: 0, max: 8, value: 3 },
-        view: (v) => ({ t: 'formula', tex: `1{,}5 \\cdot 10^{${v}}`, note: 'Bilimsel gösterim' }),
-        caption: (v) => `$1{,}5 \\cdot 10^{${v}} = ${tex(1.5 * 10 ** v)}$`,
+        param: { label: 'Kaydırma $n$', min: 0, max: 8, value: 3 },
+        view: (v) => ({
+          t: 'table',
+          head: Array.from({ length: 9 }, (_, i) => (i >= 9 - v ? String(9 - i) : '')),
+          rows: [[...'150000000'].map((d, i): Cell => ({ s: i === 8 - v ? `$${d}{,}$` : `$${d}$`, tone: i <= 8 - v ? 'acc' : 'info' }))],
+        }),
+        caption: (v) => `$150\\,000\\,000 = ${tex(150000000 / 10 ** v)} \\cdot 10^{${v}}$` + (v === 8 ? '. $1 \\le 1{,}5 < 10$: bilimsel gösterim.' : ''),
+        play: true,
       },
       rule: 'Büyük sayıda virgülü $n$ basamak sola kaydır: $n$ pozitif olur.',
     },
     {
       k: 'example',
       text: '$3\\,450\\,000$ sayısını bilimsel gösterimle yaz.',
+      viz: {
+        t: 'table',
+        head: ['', '6', '5', '4', '3', '2', '1'],
+        rows: [[{ s: '$3{,}$', tone: 'acc' }, ...[4, 5, 0, 0, 0, 0].map((d): Cell => ({ s: `$${d}$`, tone: 'info' }))]],
+      },
       lines: ['Virgül sayının sonunda: $3\\,450\\,000{,}$', 'İlk rakamdan sonra gelene kadar sola kaydır: $3{,}45$', 'Virgül $6$ basamak kaydı. Üs: $n = 6$', '$3\\,450\\,000 = 3{,}45 \\cdot 10^6$', 'Kontrol: $1 \\le 3{,}45 < 10$'],
     },
     {
@@ -525,6 +669,16 @@ const bilimsel: Lesson = {
     {
       k: 'example',
       text: '$(4 \\cdot 10^5) \\cdot (5 \\cdot 10^3)$ işlemini bilimsel gösterimle yaz.',
+      viz: {
+        t: 'table',
+        head: ['', 'Katsayı', 'Kuvvet'],
+        rows: [
+          ['1. sayı', '$4$', '$10^5$'],
+          ['2. sayı', '$5$', '$10^3$'],
+          ['Çarpım', { s: '$20$', tone: 'err' }, '$10^8$'],
+          ['Düzelt', { s: '$2$', tone: 'ok' }, { s: '$10^9$', tone: 'ok' }],
+        ],
+      },
       lines: ['Katsayıları çarp: $4 \\cdot 5 = 20$', '$10$\'un kuvvetlerini çarp: $10^5 \\cdot 10^3 = 10^8$', 'Sonuç $20 \\cdot 10^8$. Ama $20$, $10$\'dan küçük değil.', '$20 = 2 \\cdot 10$ olduğundan $20 \\cdot 10^8 = 2 \\cdot 10 \\cdot 10^8 = 2 \\cdot 10^9$'],
     },
     {
@@ -538,6 +692,24 @@ const bilimsel: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Sayıları karşılaştırırken önce **üslere** bak. Üssü büyük olan sayı büyüktür. Üsler eşitse $a$\'ya bak.\n\n$3 \\cdot 10^5 = 300\\,000$ sayısı $9 \\cdot 10^4 = 90\\,000$ sayısından büyüktür. $9 > 3$ olması aldatmasın.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$a$', min: 1, max: 9, value: 9 },
+        view: (v) => ({
+          t: 'numline',
+          min: 0,
+          max: 300000,
+          step: 50000,
+          labelEvery: 2,
+          ranges: [{ from: 0, to: v * 10000, tone: 'info' }],
+          marks: [
+            { x: v * 10000, label: `${v}·10⁴`, tone: 'info' },
+            { x: 300000, label: '3·10⁵', tone: 'ok' },
+          ],
+        }),
+        caption: (v) => `$${v} \\cdot 10^4 = ${tex(v * 10000)} < 300\\,000$: $a$ büyüse de üssü küçük olan küçük kalır.`,
+        play: true,
+      },
       rule: 'Önce üsleri karşılaştır; üsler eşitse $a$ değerlerini karşılaştır.',
     },
     {
@@ -553,16 +725,42 @@ const bilimsel: Lesson = {
       when: 'MÖ 250 dolayı',
       who: 'Arşimet',
       text: 'Arşimet, evreni dolduracak kum tanelerinin sayısını bulmaya çalıştı. O zamanın sayı yazımıyla bu çok zordu. Bu yüzden büyük sayılar için yeni bir yazım kurdu.\n\nSonucu bugünkü yazımla yaklaşık $10^{63}$ civarındadır.',
+      viz: {
+        t: 'table',
+        head: ['Arşimet', 'Bugün'],
+        rows: [
+          ['bir miryad', '$10\\,000 = 10^4$'],
+          ['miryad kere miryad', '$10^8$'],
+          ['kum taneleri', { s: 'yaklaşık $10^{63}$', tone: 'acc' }],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Işığın hızı yaklaşık $3 \\cdot 10^8$ m/s. Bir ışık yılı yaklaşık $9{,}46 \\cdot 10^{12}$ km.\n\nKüçük tarafta: bir kırmızı kan hücresinin çapı yaklaşık $7 \\cdot 10^{-6}$ m. Hesap makineleri taşan sayıları bu biçimde gösterir.',
+      viz: {
+        t: 'table',
+        head: ['Ne?', 'Yaklaşık'],
+        rows: [
+          ['Işık hızı', { s: '$3 \\cdot 10^8$ m/s', tone: 'ok' }],
+          ['Işık yılı', { s: '$9{,}46 \\cdot 10^{12}$ km', tone: 'ok' }],
+          ['Kan hücresi', { s: '$7 \\cdot 10^{-6}$ m', tone: 'info' }],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Bilimsel gösterim: $a \\cdot 10^n$, $1 \\le a < 10$.\n- Büyük sayıda $n > 0$, küçük sayıda $n < 0$.\n- Çarparken katsayılar çarpılır, üsler toplanır. Gerekirse $a$\'yı $1$ ile $10$ arasına getir.\n\nKarıştırma: $10^{-4}$ negatif değil, küçük bir sayıdır.',
+      viz: {
+        t: 'table',
+        head: ['Sayı', 'Gösterim', 'Üs'],
+        rows: [
+          ['$45\\,000$', '$4{,}5 \\cdot 10^4$', { s: '$n > 0$', tone: 'ok' }],
+          ['$0{,}0032$', '$3{,}2 \\cdot 10^{-3}$', { s: '$n < 0$', tone: 'info' }],
+        ],
+      },
     },
   ],
   gens: [
@@ -683,18 +881,40 @@ const karekok: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Kare bir bahçenin alanı $25$ m². Kenarı kaç metredir?\n\nKenar, kendisiyle çarpılınca $25$ vermeli. $5 \\cdot 5 = 25$ olduğundan kenar $5$ m. Bu işleme **karekök almak** denir.',
-      viz: { t: 'grid', w: 5, h: 5, rects: [{ x: 0, y: 0, w: 5, h: 5, tone: 'ok', label: '25 m²' }] },
+      text: 'Kare bir bahçenin alanı $25$ m². Kenarı kaç metredir?\n\nKenar, kendisiyle çarpılınca $25$ vermeli. $5 \\cdot 5 = 25$ olduğundan kenar $5$ m. Bu işleme **karekök almak** denir. Oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kenar (m)', min: 1, max: 7, value: 5 },
+        view: (v) => ({ t: 'grid', w: 7, h: 7, rects: [{ x: 0, y: 0, w: v, h: v, tone: (v * v < 25 ? 'info' : v * v === 25 ? 'ok' : 'err') as Tone, label: `${v * v}` }] }),
+        caption: (v) =>
+          v * v < 25 ? `Kenar ${v} m: alan $${v}^2 = ${v * v}$ m², $25$\'ten küçük.` : v * v === 25 ? 'Kenar 5 m: alan $5^2 = 25$ m². Aranan kenar bu.' : `Kenar ${v} m: alan $${v}^2 = ${v * v}$ m², $25$\'ten büyük.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Karekök $\\sqrt{\\ }$ işaretiyle yazılır. $\\sqrt{25} = 5$, "karekök $25$ eşittir $5$" diye okunur.\n\nKare almanın tersidir. $5^2 = 25$ olduğu için $\\sqrt{25} = 5$ olur. Kök, alanı verilen karenin kenarıdır.',
-      viz: { t: 'formula', tex: '5^2 = 25 \\;\\Longleftrightarrow\\; \\sqrt{25} = 5' },
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [5, 0], C: [5, 5], D: [0, 5] },
+        polys: [{ p: 'ABCD', fill: 'acc' }],
+        segs: [{ s: 'AB', label: '√25 = 5', tone: 'ok' }],
+        texts: [{ at: [2.5, 2.5], s: 'alan 25' }],
+        hide: ['A', 'B', 'C', 'D'],
+      },
       rule: '$\\sqrt{a} = b$ demek $b^2 = a$ demektir ($b \\ge 0$).',
     },
     {
       k: 'quiz',
       text: '$\\sqrt{49}$ kaçtır?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [7, 0], C: [7, 7], D: [0, 7] },
+        polys: [{ p: 'ABCD', fill: 'acc' }],
+        segs: [{ s: 'AB', label: '?', tone: 'warn' }],
+        texts: [{ at: [3.5, 3.5], s: 'alan 49' }],
+        hide: ['A', 'B', 'C', 'D'],
+      },
       options: ['$24{,}5$', '$98$', '$7$', '$14$'],
       answer: 2,
       why: '$7 \\cdot 7 = 49$ olduğu için $\\sqrt{49} = 7$. $24{,}5$ yanıtı $49$\'u ikiye bölmekten, $14$ yanıtı $7 \\cdot 2$ hatasından gelir.',
@@ -707,12 +927,21 @@ const karekok: Lesson = {
         param: { label: 'Kenar', min: 1, max: 10, value: 4 },
         view: (v) => ({ t: 'grid', w: v, h: v, rects: [{ x: 0, y: 0, w: v, h: v, tone: 'info', label: String(v * v) }] }),
         caption: (v) => `$\\sqrt{${v * v}} = ${v}$ çünkü $${v}^2 = ${v * v}$`,
+        play: true,
       },
       rule: 'Tam kare sayı, bir doğal sayının karesidir: $1, 4, 9, 16, 25, 36, 49, 64, 81, 100$.',
     },
     {
       k: 'example',
       text: 'Alanı $169$ cm² olan karenin çevresi kaç cm\'dir?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [13, 0], C: [13, 13], D: [0, 13] },
+        polys: [{ p: 'ABCD', fill: 'acc' }],
+        segs: [{ s: 'AB', label: '√169 = 13', tone: 'ok' }, { s: 'BC', label: '13', tone: 'ok' }, { s: 'CD', label: '13', tone: 'ok' }, { s: 'DA', label: '13', tone: 'ok' }],
+        texts: [{ at: [6.5, 6.5], s: '169 cm²' }],
+        hide: ['A', 'B', 'C', 'D'],
+      },
       lines: ['Kenar $= \\sqrt{169}$', '$13 \\cdot 13 = 169$ olduğundan kenar $13$ cm', 'Karenin $4$ kenarı vardır. Çevre $= 4 \\cdot 13$', 'Çevre $= 52$ cm'],
     },
     {
@@ -721,11 +950,18 @@ const karekok: Lesson = {
       when: 'MÖ 1800 – 1600 arası',
       who: 'Babil',
       text: 'YBC 7289 adlı kil tablette bir kare ve köşegenleri çizilidir. Üzerinde $\\sqrt{2}$ için yazılan değer yaklaşık $1{,}41421$. Virgülden sonraki 5 basamağın hepsi doğrudur.\n\nTam kare olmayan sayıların kökü böyle yaklaşık bulunur.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1, 0], C: [1, 1], D: [0, 1] },
+        polys: ['ABCD'],
+        segs: [{ s: 'AB', label: '1', tone: 'ok' }, { s: 'AC', label: '≈ 1,41421', tone: 'warn' }],
+        hide: ['A', 'B', 'C', 'D'],
+      },
     },
     {
       k: 'explain',
       text: '$20$ tam kare değil. $4^2 = 16$ ve $5^2 = 25$. $20$, bunların arasında. Alan büyüdükçe kenar büyür; bu yüzden $\\sqrt{20}$, $4$ ile $5$ arasındadır.',
-      viz: { t: 'numline', min: 4, max: 5, step: 0.1, labelEvery: 5, marks: [{ x: 4, label: '4' }, { x: 4.47, label: '√20', tone: 'warn' }, { x: 5, label: '5' }] },
+      viz: { t: 'numline', min: 4, max: 5, step: 0.1, labelEvery: 5, marks: [{ x: 4, tone: 'ok' }, { x: Math.sqrt(20), label: '√20', tone: 'warn' }, { x: 5, tone: 'ok' }] },
       rule: '$n^2 < a < (n+1)^2$ ise $\\sqrt{a}$, $n$ ile $n+1$ arasındadır.',
     },
     {
@@ -738,11 +974,40 @@ const karekok: Lesson = {
     {
       k: 'example',
       text: '$\\sqrt{20}$ değerini onda birler basamağına kadar bul.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Denenen $x$', min: 4, max: 5, step: 0.1, value: 4.4 },
+        view: (v) => {
+          const x = Math.round(v * 10) / 10;
+          return {
+            t: 'plot',
+            x: [4, 5],
+            y: [15, 26],
+            fns: [{ f: (t: number) => t * t, label: 'y = x²' }],
+            hlines: [20],
+            texts: [{ at: [4.08, 20.8], s: '20', tone: 'warn' }],
+            pts: [{ x, y: x * x, tone: x * x < 20 ? 'info' : 'err' }],
+          };
+        },
+        caption: (v) => {
+          const x = Math.round(v * 10) / 10;
+          return `$${tex(x)}^2 = ${tex(x * x)}$` + (x * x < 20 ? ': $20$\'den küçük.' : ': $20$\'den büyük.');
+        },
+        play: true,
+      },
       lines: ['$4^2 = 16 < 20 < 25 = 5^2$. Demek $4 < \\sqrt{20} < 5$', 'Ortaya bak: $4{,}5^2 = 20{,}25$. Bu $20$\'den büyük, yani kök $4{,}5$\'ten küçük', '$4{,}4^2 = 19{,}36$. Bu $20$\'den küçük', '$4{,}4 < \\sqrt{20} < 4{,}5$. Yaklaşık $4{,}47$'],
     },
     {
       k: 'input',
       text: '$\\sqrt{36} + \\sqrt{64}$ kaçtır?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [6, 0], C: [6, 6], D: [0, 6], E: [7, 0], F: [15, 0], G: [15, 8], H: [7, 8] },
+        polys: [{ p: 'ABCD', fill: 'acc' }, { p: 'EFGH', fill: 'info' }],
+        segs: [{ s: 'AB', label: '?', tone: 'warn' }, { s: 'EF', label: '?', tone: 'warn' }],
+        texts: [{ at: [3, 3], s: '36' }, { at: [11, 4], s: '64' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+      },
       answer: 14,
       hints: ['Her kökü ayrı hesapla.', '$\\sqrt{36} = 6$. $\\sqrt{64}$ kaçtır?'],
       solution: '$\\sqrt{36} = 6$ ve $\\sqrt{64} = 8$. Toplam $6 + 8 = 14$.',
@@ -751,6 +1016,14 @@ const karekok: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Kökün içinde toplama varsa önce toplayıp sonra kök alma: $\\sqrt{9 + 16} = \\sqrt{25} = 5$. Ama $\\sqrt{9} + \\sqrt{16} = 3 + 4 = 7$. İkisi farklı.\n\nNegatif sayının karekökü yoktur. Hiçbir sayının karesi negatif çıkmaz.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3], F: [7, 0], G: [7, 4], H: [3, 4], I: [8.5, 0], J: [13.5, 0], K: [13.5, 5], L: [8.5, 5] },
+        polys: [{ p: 'ABCD', fill: 'info' }, { p: 'BFGH', fill: 'info' }, { p: 'IJKL', fill: 'ok' }],
+        segs: [{ s: 'AF', label: '3 + 4 = 7', tone: 'err' }, { s: 'IJ', label: '5', tone: 'ok' }],
+        texts: [{ at: [1.5, 1.5], s: '9' }, { at: [5, 2], s: '16' }, { at: [11, 2.5], s: '25' }],
+        hide: ['A', 'B', 'C', 'D', 'F', 'G', 'H', 'I', 'J', 'K', 'L'],
+      },
       rule: '$\\sqrt{a + b}$, $\\sqrt{a} + \\sqrt{b}$ ile aynı değildir.',
     },
     {
@@ -762,6 +1035,11 @@ const karekok: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $\\sqrt{a} = b$ demek $b^2 = a$ demektir.\n- Tam kare sayının kökü tam sayıdır.\n- Tam kare değilse iki tam kare arasına sıkıştır.\n\nKarıştırma: $\\sqrt{9 + 16} = 5$ ile $\\sqrt{9} + \\sqrt{16} = 7$.',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$n^2$', '$n$', '$n^2$'],
+        rows: [1, 2, 3, 4, 5].map((n) => [`$${n}$`, { s: `$${n * n}$`, tone: 'acc' }, `$${n + 5}$`, { s: `$${(n + 5) ** 2}$`, tone: 'acc' }]),
+      },
     },
   ],
   gens: [
@@ -860,6 +1138,17 @@ const karekok: Lesson = {
 
 // ---------------------------------------------------------------- Kareköklü ifadelerle işlemler
 const rt = (k: number, c: number) => (k === 1 ? `\\sqrt{${c}}` : `${k}\\sqrt{${c}}`);
+/** [k, b] with k²·b: 8, 12, 18, 20, 27, 45, 63, 75 (no 50 or 48: later questions ask √50 and √48 ÷ √3) */
+const ROOTS: [number, number][] = [
+  [2, 2],
+  [2, 3],
+  [3, 2],
+  [2, 5],
+  [3, 3],
+  [3, 5],
+  [3, 7],
+  [5, 3],
+];
 
 const karekokIslem: Lesson = {
   id: 'ort-karekok-islem',
@@ -881,11 +1170,36 @@ const karekokIslem: Lesson = {
     {
       k: 'explain',
       text: 'Çarpma: $\\sqrt{4} \\cdot \\sqrt{9} = 2 \\cdot 3 = 6$ ve $\\sqrt{4 \\cdot 9} = \\sqrt{36} = 6$. İkisi eşit.\n\nBölme de böyle: $\\dfrac{\\sqrt{36}}{\\sqrt{4}} = \\dfrac{6}{2} = 3$ ve $\\sqrt{\\dfrac{36}{4}} = \\sqrt{9} = 3$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$k$', min: 3, max: 7, value: 3 },
+        view: (k) => ({
+          t: 'grid',
+          w: 2 * k,
+          h: 2 * k,
+          rects: [
+            { x: 0, y: 0, w: k, h: k, tone: 'acc', label: `${k * k}` },
+            { x: k, y: 0, w: k, h: k, tone: 'info', label: `${k * k}` },
+            { x: 0, y: k, w: k, h: k, tone: 'info', label: `${k * k}` },
+            { x: k, y: k, w: k, h: k, tone: 'acc', label: `${k * k}` },
+          ],
+        }),
+        caption: (k) => `$4$ kare, her biri $${k * k}$: $\\sqrt{4} \\cdot \\sqrt{${k * k}} = 2 \\cdot ${k} = ${2 * k}$ ve $\\sqrt{${4 * k * k}} = ${2 * k}$.`,
+        play: true,
+      },
       rule: '$\\sqrt{a} \\cdot \\sqrt{b} = \\sqrt{ab}$ ve $\\dfrac{\\sqrt{a}}{\\sqrt{b}} = \\sqrt{\\dfrac{a}{b}}$ ($a \\ge 0$, $b > 0$).',
     },
     {
       k: 'quiz',
       text: '$\\sqrt{2} \\cdot \\sqrt{8}$ kaçtır?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [2.828, 0], C: [2.828, 1.414], D: [0, 1.414] },
+        polys: [{ p: 'ABCD', fill: 'acc' }],
+        segs: [{ s: 'AB', label: '√8', tone: 'ok' }, { s: 'BC', label: '√2', tone: 'ok' }],
+        texts: [{ at: [1.414, 0.707], s: 'alan ?', tone: 'warn' }],
+        hide: ['A', 'B', 'C', 'D'],
+      },
       options: ['$\\sqrt{10}$', '$4$', '$16$', '$2\\sqrt{2}$'],
       answer: 1,
       why: '$\\sqrt{2} \\cdot \\sqrt{8} = \\sqrt{16} = 4$. $\\sqrt{10}$ yanıtı kök içlerini toplamaktan gelir.',
@@ -900,7 +1214,19 @@ const karekokIslem: Lesson = {
     {
       k: 'explain',
       text: 'Kök içinde tam kare çarpan varsa dışarı çıkar: $\\sqrt{12} = \\sqrt{4 \\cdot 3} = \\sqrt{4} \\cdot \\sqrt{3} = 2\\sqrt{3}$.\n\nİçinden en büyük tam kare çarpanı ayır. Kökün içinde tam kare çarpan kalmayınca ifade sadedir.',
-      viz: { t: 'formula', tex: '\\sqrt{12} = \\sqrt{4 \\cdot 3} = 2\\sqrt{3}' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Örnek', min: 1, max: 8, value: 2 },
+        view: (v) => {
+          const [k, b] = ROOTS[v - 1];
+          return { t: 'tree', root: { label: `√${k * k * b}`, kids: [{ label: `√${k * k} = ${k}`, tone: 'ok' }, { label: `√${b}`, tone: 'info' }] } };
+        },
+        caption: (v) => {
+          const [k, b] = ROOTS[v - 1];
+          return `$\\sqrt{${k * k * b}} = \\sqrt{${k * k} \\cdot ${b}} = ${k}\\sqrt{${b}}$`;
+        },
+        play: true,
+      },
       rule: '$\\sqrt{a^2 b} = a\\sqrt{b}$: tam kare çarpanın kökü dışarı çıkar.',
     },
     {
@@ -912,17 +1238,44 @@ const karekokIslem: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Toplama ve çıkarmada yalnız **kökleri aynı** olanlar birleşir. Bu, elma toplamaya benzer: $3$ elma $+$ $5$ elma $= 8$ elma.\n\n$3\\sqrt{2} + 5\\sqrt{2} = 8\\sqrt{2}$. Ama $\\sqrt{2} + \\sqrt{3}$ birleşmez; $\\sqrt{5}$ değildir.',
+      text: 'Toplama ve çıkarmada yalnız **kökleri aynı** olanlar birleşir. Bu, elma toplamaya benzer: $3$ elma $+$ $5$ elma $= 8$ elma.\n\n$3\\sqrt{2} + 5\\sqrt{2} = 8\\sqrt{2}$. Ama $\\sqrt{2} + \\sqrt{3}$ birleşmez; $\\sqrt{5}$ değildir. Tahtada her pul bir $\\sqrt{2}$.',
+      viz: { t: 'dots', groups: [3, 5], perRow: 5, labels: ['3√2', '5√2'], tones: ['acc', 'info'] },
       rule: '$a\\sqrt{c} + b\\sqrt{c} = (a + b)\\sqrt{c}$. Kök içleri farklıysa toplanmaz.',
     },
     {
       k: 'example',
       text: '$\\sqrt{18} + \\sqrt{8} - \\sqrt{2}$ işlemini yap.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 6,
+        tickText: [
+          { x: 1, s: '√2' },
+          { x: 2, s: '2√2' },
+          { x: 3, s: '3√2' },
+          { x: 4, s: '4√2' },
+          { x: 5, s: '5√2' },
+          { x: 6, s: '6√2' },
+        ],
+        jumps: [
+          { from: 0, to: 2, label: '√8', tone: 'info' },
+          { from: 2, to: 5, label: '+√18' },
+          { from: 5, to: 4, label: '−√2', tone: 'err' },
+        ],
+        marks: [{ x: 4, tone: 'ok' }],
+      },
       lines: ['Kök içleri farklı. Önce sadeleştir.', '$\\sqrt{18} = \\sqrt{9 \\cdot 2} = 3\\sqrt{2}$', '$\\sqrt{8} = \\sqrt{4 \\cdot 2} = 2\\sqrt{2}$', 'İfade: $3\\sqrt{2} + 2\\sqrt{2} - 1\\sqrt{2}$', 'Katsayıları işle: $(3 + 2 - 1)\\sqrt{2} = 4\\sqrt{2}$'],
     },
     {
       k: 'explain',
-      text: 'Ondalık sayıda önce kesre çevir: $\\sqrt{0{,}49} = \\sqrt{\\dfrac{49}{100}} = \\dfrac{7}{10} = 0{,}7$.\n\nVirgülden sonra $2$ basamak varsa kökte $1$ basamak olur. Virgülden sonra $4$ basamak varsa kökte $2$ basamak olur.',
+      text: 'Ondalık sayıda önce kesre çevir: $\\sqrt{0{,}49} = \\sqrt{\\dfrac{49}{100}} = \\dfrac{7}{10} = 0{,}7$.\n\nVirgülden sonra $2$ basamak varsa kökte $1$ basamak olur. Virgülden sonra $4$ basamak varsa kökte $2$ basamak olur. Tahtadaki büyük kare $1$ birim.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kenar (onda bir)', min: 1, max: 10, value: 7 },
+        view: (k) => ({ t: 'grid', w: 10, h: 10, rects: [{ x: 0, y: 0, w: k, h: k, tone: 'acc', label: k === 10 ? '1' : `0,${String(k * k).padStart(2, '0')}` }] }),
+        caption: (k) => `$\\sqrt{${tex((k * k) / 100)}} = ${tex(k / 10)}$: alan ${k * k} yüzde bir, kenar ${k} onda bir.`,
+        play: true,
+      },
       rule: '$\\sqrt{0{,}49} = \\sqrt{\\frac{49}{100}} = 0{,}7$: virgülden sonraki basamak sayısı kökte yarıya iner.',
     },
     {
@@ -936,16 +1289,43 @@ const karekokIslem: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Dışarı çıkan sayı **kökü alınmış** olmalı. $\\sqrt{12} = 2\\sqrt{3}$, $4\\sqrt{3}$ değil.\n\nToplamada kök içlerini toplama: $\\sqrt{2} + \\sqrt{2} = 2\\sqrt{2}$, $\\sqrt{4} = 2$ değil.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 7,
+        marks: [
+          { x: 3.464, label: '√12 = 2√3', tone: 'ok' },
+          { x: 6.928, label: '4√3', tone: 'err' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Kenarı $1$ olan karenin köşegeni $\\sqrt{2}$ olur. Kenarı $3$ olan karenin köşegeni $3\\sqrt{2}$.\n\nİnşaatta ve ekran boyutunda bu sayılar çıkar. Sade yazılış, hesabı kısaltır.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3] },
+        polys: ['ABCD'],
+        segs: [{ s: 'AB', label: '3', tone: 'ok' }, { s: 'BC', label: '3', tone: 'ok' }, { s: 'AC', label: '3√2', tone: 'acc' }],
+        rights: ['ABC'],
+        hide: ['A', 'B', 'C', 'D'],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- $\\sqrt{a} \\cdot \\sqrt{b} = \\sqrt{ab}$, bölmede de aynı.\n- $\\sqrt{a^2 b} = a\\sqrt{b}$.\n- Yalnız kök içleri aynı olanlar toplanır.\n\nKarıştırma: $\\sqrt{2} + \\sqrt{3}$ ile $\\sqrt{2} \\cdot \\sqrt{3} = \\sqrt{6}$.',
+      viz: {
+        t: 'table',
+        head: ['İşlem', 'Örnek'],
+        rows: [
+          ['Çarpma', '$\\sqrt{3} \\cdot \\sqrt{12} = \\sqrt{36} = 6$'],
+          ['Sadeleştirme', '$\\sqrt{18} = 3\\sqrt{2}$'],
+          ['Toplama', '$2\\sqrt{5} + \\sqrt{5} = 3\\sqrt{5}$'],
+          ['Toplanmaz', { s: '$\\sqrt{2} + \\sqrt{3}$', tone: 'err' }],
+        ],
+      },
     },
   ],
   gens: [
@@ -1035,6 +1415,17 @@ const karekokIslem: Lesson = {
 };
 
 // ---------------------------------------------------------------- Gerçek sayılar: rasyonel ve irrasyonel
+/** √2 cut after 1..7 decimals and its exact square */
+const SQRT2: [string, string][] = [
+  ['1{,}4', '1{,}96'],
+  ['1{,}41', '1{,}9881'],
+  ['1{,}414', '1{,}999396'],
+  ['1{,}4142', '1{,}99996164'],
+  ['1{,}41421', '1{,}9999899241'],
+  ['1{,}414213', '1{,}999998409369'],
+  ['1{,}4142135', '1{,}99999982358225'],
+];
+
 const irrasyonel: Lesson = {
   id: 'ort-irrasyonel',
   goal: 'Rasyonel ve irrasyonel sayıyı ayırt edebilir, $\\sqrt{2}$\'nin neden kesir olmadığını anlatabilir, sayı kümelerinin ilişkisini söyleyebilirsin.',
@@ -1054,11 +1445,32 @@ const irrasyonel: Lesson = {
     {
       k: 'explain',
       text: '$\\dfrac{a}{b}$ biçiminde yazılabilen sayıya **rasyonel sayı** denir ($a$ ve $b$ tam sayı, $b \\neq 0$). $\\frac{3}{4}$, $-2$, $0{,}25$ rasyoneldir.\n\nRasyonel sayının ondalık yazılışı ya biter ya da bir basamak grubu tekrar eder: $\\frac{1}{3} = 0{,}333\\dots$',
+      viz: {
+        t: 'table',
+        head: ['Sayı', 'Ondalık', 'Yazılış'],
+        rows: [
+          ['$\\frac{3}{4}$', '$0{,}75$', { s: 'biter', tone: 'ok' }],
+          ['$-2$', '$-2$', { s: 'biter', tone: 'ok' }],
+          ['$\\frac{1}{3}$', '$0{,}333\\dots$', { s: 'devreder', tone: 'info' }],
+          ['$\\frac{2}{11}$', '$0{,}1818\\dots$', { s: 'devreder', tone: 'info' }],
+        ],
+      },
       rule: 'Rasyonel sayı $\\frac{a}{b}$ biçimindedir; ondalık yazılışı biter veya devreder.',
     },
     {
       k: 'explain',
-      text: '$\\sqrt{2} = 1{,}41421356\\dots$ basamakları hiç bitmez ve tekrar da etmez. Böyle sayılar kesirle yazılamaz. Bunlara **irrasyonel sayı** denir.\n\n$\\pi = 3{,}14159\\dots$ da irrasyoneldir. Çemberin çevresinin çapına oranıdır.',
+      text: '$\\sqrt{2} = 1{,}41421356\\dots$ basamakları hiç bitmez ve tekrar da etmez. Böyle sayılar kesirle yazılamaz. Bunlara **irrasyonel sayı** denir.\n\n$\\pi = 3{,}14159\\dots$ da irrasyoneldir. Çemberin çevresinin çapına oranıdır. Oynat: her yeni basamakta kare $2$\'ye biraz daha yaklaşır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Basamak', min: 1, max: 7, value: 3 },
+        view: (v) => ({
+          t: 'table',
+          head: ['$\\sqrt{2} \\approx$', 'Karesi'],
+          rows: SQRT2.slice(0, v).map(([a, b], i): Cell[] => (i === v - 1 ? [{ s: `$${a}$`, tone: 'acc' }, { s: `$${b}$`, tone: 'acc' }] : [`$${a}$`, `$${b}$`])),
+        }),
+        caption: (v) => `Virgülden sonra ${v} basamak: karesi $2$\'den küçük, ama hiç $2$ olmuyor.`,
+        play: true,
+      },
       rule: 'İrrasyonel sayı, kesirle yazılamayan sayıdır; ondalık yazılışı ne biter ne devreder.',
     },
     {
@@ -1070,7 +1482,12 @@ const irrasyonel: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Neden kesir olamaz? $\\sqrt{2} = \\frac{a}{b}$ olsun ve kesir sade olsun. Kare al: $a^2 = 2b^2$. Demek $a^2$ çift, $a$ da çift: $a = 2k$.\n\n$4k^2 = 2b^2$ ise $b^2 = 2k^2$. Demek $b$ de çift. İkisi çift olunca kesir sadeleşir. Bu, "sade" demekle çelişir.',
+      text: 'Neden kesir olamaz? $\\sqrt{2} = \\frac{a}{b}$ olsun ve kesir sade olsun. Kare al: $a^2 = 2b^2$. Demek $a^2$ çift, $a$ da çift: $a = 2k$.\n\n$4k^2 = 2b^2$ ise $b^2 = 2k^2$. Demek $b$ de çift. İkisi çift olunca kesir sadeleşir. Bu, "sade" demekle çelişir. Tablo: karesi çift olan sayı çifttir.',
+      viz: {
+        t: 'table',
+        head: ['$a$', '$a^2$'],
+        rows: [1, 2, 3, 4, 5, 6].map((a): Cell[] => (a % 2 ? [`$${a}$`, `$${a * a}$`] : [{ s: `$${a}$`, tone: 'info' }, { s: `$${a * a}$`, tone: 'info' }])),
+      },
       rule: '$\\sqrt{2}$ rasyonel olsaydı sade kesir $\\frac{a}{b}$ için hem $a$ hem $b$ çift olurdu: çelişki.',
     },
     {
@@ -1082,7 +1499,7 @@ const irrasyonel: Lesson = {
         max: 4,
         step: 0.5,
         labelEvery: 2,
-        marks: [{ x: 0.5, label: '1/2', tone: 'info' }, { x: 1.414, label: '√2', tone: 'warn' }, { x: 3, label: '3', tone: 'info' }, { x: 3.1416, label: 'π', tone: 'warn' }],
+        marks: [{ x: 0.5, label: '1/2', tone: 'info' }, { x: 1.414, label: '√2', tone: 'warn' }, { x: 3, tone: 'info' }, { x: 3.1416, label: 'π', tone: 'warn' }],
       },
       rule: 'Doğal sayılar ⊂ tam sayılar ⊂ rasyonel sayılar ⊂ gerçek sayılar. İrrasyonel sayılar rasyonel değildir.',
     },
@@ -1096,6 +1513,19 @@ const irrasyonel: Lesson = {
     {
       k: 'example',
       text: '$\\sqrt{18}$ sayısını sınıflandır ve sayı doğrusunda yerini bul.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Denenen $x$', min: 4, max: 5, step: 0.1, value: 4.2 },
+        view: (v) => {
+          const x = Math.round(v * 10) / 10;
+          return { t: 'numline', min: 4, max: 5, step: 0.1, labelEvery: 5, ranges: [{ from: 4, to: x, tone: x * x < 18 ? 'info' : 'err' }], marks: [{ x: Math.sqrt(18), label: '√18', tone: 'warn' }] };
+        },
+        caption: (v) => {
+          const x = Math.round(v * 10) / 10;
+          return `$${tex(x)}^2 = ${tex(x * x)}$` + (x * x < 18 ? ': $18$\'den küçük.' : ': $18$\'den büyük.');
+        },
+        play: true,
+      },
       lines: ['$18$ tam kare değil. $\\sqrt{18}$ irrasyonel sayıdır.', '$4^2 = 16 < 18 < 25 = 5^2$. Demek $4 < \\sqrt{18} < 5$', '$18$, $16$\'ya yakın. $4{,}2^2 = 17{,}64$ ve $4{,}3^2 = 18{,}49$', '$4{,}2 < \\sqrt{18} < 4{,}3$'],
     },
     {
@@ -1104,6 +1534,21 @@ const irrasyonel: Lesson = {
       when: 'MÖ 450 dolayı',
       who: 'Pisagorcular',
       text: 'Pisagorcular her uzunluğun iki tam sayının oranı olduğuna inanırdı. Sonra kenarı 1 olan karenin köşegenine baktılar: $\\sqrt{2}$.\n\nBu sayı hiçbir kesirle yazılamaz. Böylece **irrasyonel** sayılar bulundu.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [1, 0], B: [1, 1], C: [0, 1], P: [1.4142, 0], E: [2.3, 0], F: [-0.3, 0] },
+        polys: ['OABC'],
+        segs: [{ s: 'FE', tone: 'dim' }, { s: 'OB', label: '√2', tone: 'warn' }],
+        arcs: [{ c: 'O', from: 'P', to: 'B', tone: 'warn' }],
+        texts: [
+          { at: [0, -0.2], s: '0' },
+          { at: [1, -0.2], s: '1' },
+          { at: [1.4142, -0.2], s: '√2', tone: 'warn' },
+          { at: [2, -0.2], s: '2' },
+        ],
+        hide: ['O', 'A', 'B', 'C', 'E', 'F'],
+        noName: ['P'],
+      },
     },
     {
       k: 'input',
@@ -1116,16 +1561,54 @@ const irrasyonel: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Ondalık yazılışı sonsuz giden her sayı irrasyonel değildir. $0{,}333\\dots = \\frac{1}{3}$ devreder, rasyoneldir.\n\n$3{,}14$ ve $\\frac{22}{7}$ de $\\pi$ değildir; yaklaşık değerleridir. $\\pi$ hiçbir kesre eşit olmaz.',
+      viz: {
+        t: 'numline',
+        min: 3.139,
+        max: 3.144,
+        step: 0.001,
+        labelEvery: 1,
+        marks: [
+          { x: 3.14, label: '3,14', tone: 'info' },
+          { x: Math.PI, label: 'π', tone: 'warn' },
+          { x: 22 / 7, label: '22/7', tone: 'info' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'A4 kâğıdının uzun kenarı, kısa kenarının $\\sqrt{2}$ katıdır. Böylece ikiye katlanınca biçimi değişmez.\n\nTekerleğin çevresi $\\pi$ ile hesaplanır. Hesap makinesindeki $\\pi$ tuşu bu irrasyonel sayının uzun bir yaklaşığını verir.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1.4142, 0], C: [1.4142, 1], D: [0, 1], M: [0.7071, 0], N: [0.7071, 1] },
+        polys: ['ABCD', { p: 'AMND', fill: 'info' }],
+        segs: [{ s: 'AB', label: '√2', tone: 'warn' }, { s: 'BC', label: '1', tone: 'ok' }, { s: 'MN', dash: true }],
+        hide: ['A', 'B', 'C', 'D', 'M', 'N'],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Rasyonel sayı kesir biçiminde yazılır.\n- İrrasyonel sayı kesirle yazılamaz: $\\sqrt{2}$, $\\pi$.\n- Rasyonel ve irrasyonel sayılar gerçek sayıları oluşturur.\n\nKarıştırma: $\\sqrt{16} = 4$ rasyoneldir; $\\sqrt{15}$ irrasyoneldir.',
+      viz: {
+        t: 'geo',
+        pts: { P: [-5, -3], Q: [5, -3], R: [5, 3], S: [-5, 3], K: [-1.5, 0], L: [-2, 0], M: [-2.4, 0], T: [3.4, 0] },
+        polys: ['PQRS'],
+        ellipses: [
+          { c: 'K', rx: 3.2, ry: 2.6, fill: 'info' },
+          { c: 'L', rx: 2.2, ry: 1.8, fill: 'ok' },
+          { c: 'M', rx: 1.1, ry: 0.9, fill: 'acc' },
+          { c: 'T', rx: 1.3, ry: 2.2, fill: 'warn' },
+        ],
+        texts: [
+          { at: [-2.4, 0], s: 'ℕ' },
+          { at: [-0.75, 0], s: 'ℤ' },
+          { at: [0.95, 0], s: 'ℚ' },
+          { at: [3.4, 0], s: 'İrrasyonel' },
+          { at: [4.4, 2.5], s: 'ℝ' },
+        ],
+        hide: ['P', 'Q', 'R', 'S', 'K', 'L', 'M', 'T'],
+      },
     },
   ],
   gens: [
