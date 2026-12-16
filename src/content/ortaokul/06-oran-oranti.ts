@@ -1,7 +1,37 @@
 // Ortaokul · Oran ve orantı
-import type { Lesson, Rng } from '../types';
+import type { Lesson, Rng, Visual } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { gcd, simp, tex } from '../../core/num';
+
+/** "= 3" for a whole number, "≈ 1,71" otherwise (LaTeX) */
+function approx(x: number): string {
+  const r = Math.round(x * 100) / 100;
+  return Math.abs(x - r) < 1e-9 ? `= ${tex(r)}` : `\\approx ${tex(r)}`;
+}
+
+/** a/b = c/d with the two cross products: outer (dışlar) a·d, inner (içler) b·c */
+function crossViz(a: string, b: string, c: string, d: string): Visual {
+  return {
+    t: 'plot',
+    x: [-1.5, 4.5],
+    y: [-1.7, 1.7],
+    bare: true,
+    segs: [
+      { a: [-0.45, 0], b: [0.45, 0], tone: 'fg' },
+      { a: [2.55, 0], b: [3.45, 0], tone: 'fg' },
+      { a: [0.5, 0.5], b: [2.5, -0.5], tone: 'acc' },
+      { a: [0.5, -0.5], b: [2.5, 0.5], tone: 'info' },
+    ],
+    texts: [
+      { at: [0, 0.5], s: a, tone: 'acc' },
+      { at: [0, -0.6], s: b, tone: 'info' },
+      { at: [3, 0.5], s: c, tone: 'info' },
+      { at: [3, -0.6], s: d, tone: 'acc' },
+      { at: [1.5, 1.35], s: `içler: ${b} · ${c}`, tone: 'info' },
+      { at: [1.5, -1.45], s: `dışlar: ${a} · ${d}`, tone: 'acc' },
+    ],
+  };
+}
 
 /** a coprime pair (p, q) with p != q, both in 1..max */
 function coprimePair(r: Rng, max: number): [number, number] {
@@ -21,7 +51,7 @@ const oran: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Sınıfta 12 kız ve 8 erkek var. "Kızlar 4 fazla" diyebilirsin. Ama başka bir sınıfta 30 kız ve 26 erkek varsa bu fark seni yanıltır.\n\nDaha iyi soru: kızlar erkeklerin kaç katı? Bu soruyu **oran** yanıtlar.',
-      viz: { t: 'dots', groups: [12, 8], perRow: 6, labels: ['12 kız', '8 erkek'] },
+      viz: { t: 'dots', groups: [12, 8], perRow: 6, labels: ['12 kız', '8 erkek'], tones: ['acc', 'info'] },
     },
     {
       k: 'explain',
@@ -29,14 +59,16 @@ const oran: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Kırmızı bilye', min: 1, max: 8, value: 3 },
-        view: (v) => ({ t: 'dots', groups: [v, 4], perRow: 4, labels: [`${v} kırmızı`, '4 mavi'] }),
+        view: (v) => ({ t: 'dots', groups: [v, 4], perRow: 4, labels: [`${v} kırmızı`, '4 mavi'], tones: ['err', 'info'] }),
         caption: (v) => `Kırmızı $:$ mavi $= ${v} : 4 = \\dfrac{${v}}{4}$`,
+        play: true,
       },
       rule: '$a : b$ oranı $\\dfrac{a}{b}$ kesridir. Sıra önemlidir: $a : b$ ile $b : a$ farklıdır.',
     },
     {
       k: 'quiz',
       text: '5 kırmızı ve 3 mavi bilye var. Mavinin kırmızıya oranı kaçtır?',
+      viz: { t: 'dots', groups: [5, 3], perRow: 5, labels: ['kırmızı', 'mavi'], tones: ['err', 'info'] },
       options: ['$\\dfrac{5}{3}$', '$\\dfrac{3}{5}$', '$\\dfrac{3}{8}$', '$\\dfrac{5}{8}$'],
       answer: 1,
       why: 'Önce söylenen sayı üste gelir: mavi $3$, kırmızı $5$. Oran $3 : 5$. $\\dfrac{5}{3}$ ise kırmızının maviye oranıdır.',
@@ -50,12 +82,24 @@ const oran: Lesson = {
     {
       k: 'explain',
       text: '$12 : 8$ oranında iki sayıyı da $4$ ile bölersen $3 : 2$ olur. Oran değişmez: 12 kız 8 erkek ile 3 kız 2 erkek aynı dengeyi anlatır.\n\nEn sade oran için iki sayıyı **EBOB**\'a böl.',
-      viz: { t: 'table', head: ['Oran', 'Böl', 'Sade oran'], rows: [['$12 : 8$', '$4$ ile', '$3 : 2$']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Takım sayısı', min: 1, max: 4, value: 4 },
+        view: (v) =>
+          12 % v === 0 && 8 % v === 0
+            ? { t: 'dots', groups: Array.from({ length: 2 * v }, (_, i) => (i % 2 ? 8 / v : 12 / v)), perRow: v === 4 ? 1 : 3, tones: Array.from({ length: 2 * v }, (_, i) => (i % 2 ? 'info' : 'acc')) }
+            : { t: 'dots', groups: [12, 8], perRow: 6, labels: ['12 kız', '8 erkek'], tones: ['acc', 'info'] },
+        caption: (v) =>
+          12 % v === 0 && 8 % v === 0
+            ? `${v} eş takım: her takımda ${12 / v} kız, ${8 / v} erkek. Oran $${12 / v} : ${8 / v}$.`
+            : `${v} eş takım olmaz: $8$ erkek ${v} takıma eşit bölünmez.`,
+      },
       rule: 'Oranı sadeleştirmek için iki sayıyı EBOB\'larına böl. Oran değişmez.',
     },
     {
       k: 'example',
       text: 'Bir kalem 15 cm, bir cetvel 0,3 m uzunluğunda. Kalemin cetvele oranı kaçtır?',
+      viz: { t: 'ruler', max: 30, from: 0, to: 15, unit: 'cm' },
       lines: [
         'Aynı birime çevir: $0{,}3$ m $= 30$ cm.',
         'Oranı yaz: kalem $:$ cetvel $= 15 : 30$.',
@@ -66,6 +110,7 @@ const oran: Lesson = {
     {
       k: 'input',
       text: '18 kız ve 24 erkek öğrenci var. Kızların erkeklere oranı en sade hâliyle kaçtır?',
+      viz: { t: 'dots', groups: [18, 24], perRow: 6, labels: ['18 kız', '24 erkek'], tones: ['acc', 'info'] },
       answer: '3/4',
       lowest: true,
       hints: ['Oranı $\\dfrac{18}{24}$ olarak yaz.', 'İki sayıyı da $6$ ile böl.'],
@@ -74,12 +119,13 @@ const oran: Lesson = {
     {
       k: 'explain',
       text: 'Torbada 3 kırmızı ve 5 mavi bilye var.\n\n- **Parça : parça**: kırmızı $:$ mavi $= 3 : 5$\n- **Parça : bütün**: kırmızı $:$ bütün $= 3 : 8$\n\nBütün, parçaların toplamıdır: $3 + 5 = 8$.',
-      viz: { t: 'frac', items: [{ n: 3, d: 8, label: 'kırmızı: 3/8' }] },
+      viz: { t: 'frac', items: [{ n: 3, d: 8, label: 'kırmızı: 3/8', tone: 'err' }] },
       rule: 'Parça : bütün oranında bütün, parçaların toplamıdır.',
     },
     {
       k: 'quiz',
       text: 'Bir sınıfta kız $:$ erkek $= 2 : 3$. Sınıfın kaçta kaçı kızdır?',
+      viz: { t: 'dots', groups: [2, 3], perRow: 3, labels: ['kız', 'erkek'], tones: ['acc', 'info'] },
       options: ['$\\dfrac{2}{3}$', '$\\dfrac{3}{5}$', '$\\dfrac{2}{5}$', '$\\dfrac{1}{5}$'],
       answer: 2,
       why: 'Bütün $2 + 3 = 5$ parçadır. Kız $2$ parça: $\\dfrac{2}{5}$. $\\dfrac{2}{3}$ parça : parça oranıdır.',
@@ -87,12 +133,19 @@ const oran: Lesson = {
     {
       k: 'explain',
       text: '**Birim oran**, "1 tanesi kaç?" sorusunun yanıtıdır. Toplamı sayıya böl.\n\n6 kalem 18 TL ise: $18 : 6 = 3$. Yani 1 kalem 3 TL.\n\nBirim oranı bulunca her miktarı bulursun: 10 kalem $= 10 \\cdot 3 = 30$ TL.',
-      viz: { t: 'table', head: ['Kalem', 'Fiyat'], rows: [['6', '18 TL'], ['1', '3 TL'], ['10', '30 TL']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kalem sayısı', min: 1, max: 10, value: 6 },
+        view: (v) => ({ t: 'dots', groups: Array.from({ length: v }, () => 3), perRow: 1, tones: Array.from({ length: v }, () => 'acc' as const) }),
+        caption: (v) => `Her sütun 1 kalem: 3 tane 1 TL. ${v} kalem $= ${v} \\cdot 3 = ${3 * v}$ TL.`,
+        play: true,
+      },
       rule: 'Birim oran: toplamı sayıya böl. İstenen miktar için bu sayıyla çarp.',
     },
     {
       k: 'input',
       text: 'Bir koli 12 su şişesi içeriyor ve 30 TL. 1 şişe kaç TL?',
+      viz: { t: 'table', head: ['Şişe', 'Fiyat'], rows: [['12', '30 TL'], ['1', { s: '?', tone: 'warn' }]] },
       answer: '2,5',
       unit: 'TL',
       hints: ['Toplam fiyatı şişe sayısına böl.'],
@@ -108,6 +161,14 @@ const oran: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [16, 0], C: [16, 9], D: [0, 9] },
+        polys: [{ p: 'ABCD', fill: 'info' }],
+        segs: [{ s: 'AB', label: '16' }, { s: 'BC', label: '9' }],
+        hide: ['A', 'B', 'C', 'D'],
+        texts: [{ at: [8, 4.5], s: 'ekran 16 : 9' }],
+      },
       text: 'Ekran oranı $16 : 9$, boya karışımı, harita ölçeği, bir futbolcunun gol / maç oranı: hepsi orandır.\n\nMarketteki "100 gram başına fiyat" bir birim orandır. Hangi ürünün ucuz olduğunu bulmanı sağlar.',
     },
     {
@@ -231,12 +292,18 @@ const dogruOranti: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '1 kg elma 20 TL. 2 kg alırsan 40 TL, 3 kg alırsan 60 TL ödersin. Kilo artınca fiyat da aynı düzende artıyor.\n\nBöyle iki niceliğin ilişkisine **doğru orantı** denir.',
-      viz: { t: 'table', head: ['Elma (kg)', 'Fiyat (TL)'], rows: [['1', '20'], ['2', '40'], ['3', '60']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Elma', min: 1, max: 8, value: 3, unit: 'kg' },
+        view: (v) => ({ t: 'chart', kind: 'bar', unit: 'TL', yMax: 160, data: Array.from({ length: v }, (_, i) => ({ label: `${i + 1} kg`, value: 20 * (i + 1), tone: i + 1 === v ? ('acc' as const) : ('info' as const) })) }),
+        caption: (v) => `${v} kg elma: $${v} \\cdot 20 = ${20 * v}$ TL. Oran $\\dfrac{${20 * v}}{${v}} = 20$, hep aynı.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Doğru orantıda biri 2 kat olunca öbürü de 2 kat olur. 3 kat olunca 3 kat olur. Yarıya inince öbürü de yarıya iner.\n\nİki niceliğin **oranı hep aynı** kalır.',
-      viz: { t: 'table', head: ['kg', 'TL', 'TL $:$ kg'], rows: [['1', '20', '20'], ['2', '40', '20'], ['3', '60', '20']] },
+      viz: { t: 'table', head: ['kg', 'TL', 'TL $:$ kg'], rows: [['1', '20', { s: '20', tone: 'ok' }], ['2', '40', { s: '20', tone: 'ok' }], ['3', '60', { s: '20', tone: 'ok' }]] },
       rule: 'Doğru orantıda biri $k$ kat olunca öbürü de $k$ kat olur. Oranları sabittir.',
     },
     {
@@ -251,27 +318,29 @@ const dogruOranti: Lesson = {
       text: 'Oran hep aynı $k$ sayısıysa $\\dfrac{y}{x} = k$ olur. Buradan $y = kx$ çıkar. $k$ sayısına **orantı sabiti** denir.\n\nSürgüyle $k$\'yi değiştir: doğru dikleşir.',
       viz: {
         t: 'dyn',
-        param: { label: 'Orantı sabiti k', min: 1, max: 5, value: 2 },
-        view: (v) => ({ t: 'plot', x: [0, 5], y: [0, 25], fns: [{ f: (x) => v * x, label: `y = ${v}x` }], pts: [{ x: 1, y: v, label: `(1, ${v})` }], tick: 5 }),
-        caption: (v) => `$y = ${v}x$: her $x$ için $y$, $${v}$ katıdır.`,
+        param: { label: 'Orantı sabiti $k$', min: 0.5, max: 5, step: 0.5, value: 2 },
+        view: (v) => ({ t: 'plot', x: [0, 5], y: [0, 25], fns: [{ f: (x) => v * x, label: `y = ${String(v).replace('.', ',')}x`, tone: 'acc' }], pts: [{ x: 1, y: v, label: `(1; ${String(v).replace('.', ',')})`, tone: 'acc' }], tick: 5 }),
+        caption: (v) => `$y = ${tex(v)}x$: her $x$ için $y$, $x$'in $${tex(v)}$ katıdır.`,
+        play: true,
       },
       rule: 'Doğru orantıda $y = kx$. $k$ orantı sabitidir: $k = \\dfrac{y}{x}$.',
     },
     {
       k: 'example',
       text: 'Tabloda $x$ ile $y$ doğru orantılıdır. Boşlukları bul.',
-      viz: { t: 'table', head: ['$x$', '$y$'], rows: [['2', '6'], ['5', '?'], ['8', '?']] },
+      viz: { t: 'table', head: ['$x$', '$y$'], rows: [['2', { s: '6', tone: 'ok' }], ['5', { s: '?', tone: 'warn' }], ['8', { s: '?', tone: 'warn' }]] },
       lines: ['Orantı sabiti: $k = \\dfrac{6}{2} = 3$', 'Bağıntı: $y = 3x$', '$x = 5$ için: $y = 3 \\cdot 5 = 15$', '$x = 8$ için: $y = 3 \\cdot 8 = 24$'],
     },
     {
       k: 'explain',
       text: 'İki oranın eşitliğine **orantı** denir: $\\dfrac{a}{b} = \\dfrac{c}{d}$. İki yanı $b \\cdot d$ ile çarparsan $a \\cdot d = b \\cdot c$ çıkar.\n\nÖrnek: $\\dfrac{3}{4} = \\dfrac{x}{12}$ için $4x = 36$, yani $x = 9$.',
-      viz: { t: 'formula', tex: '\\dfrac{a}{b} = \\dfrac{c}{d} \\;\\Rightarrow\\; a \\cdot d = b \\cdot c', note: 'İçler: $b$ ve $c$. Dışlar: $a$ ve $d$.' },
+      viz: crossViz('3', '4', 'x', '12'),
       rule: 'Orantıda içler çarpımı dışlar çarpımına eşittir: $\\dfrac{a}{b} = \\dfrac{c}{d} \\Rightarrow ad = bc$.',
     },
     {
       k: 'input',
       text: '4 defter 36 TL ise 7 defter kaç TL?',
+      viz: { t: 'table', head: ['Defter', 'Fiyat (TL)'], rows: [['4', '36'], ['7', { s: '?', tone: 'warn' }]] },
       answer: 63,
       unit: 'TL',
       hints: ['Önce 1 defterin fiyatını (orantı sabitini) bul.', '$36 : 4$ işlemini yap.'],
@@ -281,12 +350,19 @@ const dogruOranti: Lesson = {
       k: 'explain',
       text: 'Doğru orantının grafiği **orijinden** ($(0, 0)$ noktasından) geçen bir doğrudur. Çünkü $x = 0$ ise $y = k \\cdot 0 = 0$.\n\nGrafikte $y = 2x$: noktalar tek bir doğru üzerindedir.',
       viz: {
-        t: 'plot',
-        x: [0, 5],
-        y: [0, 10],
-        fns: [{ f: (x) => 2 * x, label: 'y = 2x' }],
-        pts: [{ x: 0, y: 0, label: 'O' }, { x: 1, y: 2 }, { x: 2, y: 4 }, { x: 3, y: 6 }, { x: 4, y: 8 }],
-        tick: 1,
+        t: 'dyn',
+        param: { label: '$x$', min: 0, max: 5, step: 0.25, value: 3 },
+        view: (v) => ({
+          t: 'plot',
+          x: [0, 5],
+          y: [0, 10],
+          fns: [{ f: (x) => 2 * x, label: 'y = 2x', tone: 'acc' }],
+          pts: [{ x: 0, y: 0, label: 'O' }, { x: v, y: 2 * v, tone: 'warn' }],
+          segs: [{ a: [v, 0], b: [v, 2 * v], dash: true, tone: 'dim' }, { a: [0, 2 * v], b: [v, 2 * v], dash: true, tone: 'dim' }],
+          tick: 1,
+        }),
+        caption: (v) => (v === 0 ? '$x = 0$ iken $y = 2 \\cdot 0 = 0$: doğru orijinden geçer.' : `$x = ${tex(v)}$ iken $y = ${tex(2 * v)}$. Oran $\\dfrac{y}{x} = 2$, hep aynı.`),
+        play: true,
       },
       rule: 'Doğru orantının grafiği orijinden geçen bir doğrudur.',
     },
@@ -300,11 +376,13 @@ const dogruOranti: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: { t: 'table', head: ['kg', 'Çarp (doğru)', 'Topla (yanlış)'], rows: [['1', '20 TL', '20 TL'], ['3', { s: '60 TL', tone: 'ok' }, { s: '22 TL', tone: 'err' }]] },
       text: 'Doğru orantıda **çarpma** vardır, toplama yok.\n\n1 kg 20 TL ise 3 kg için "20 + 2 = 22" diye düşünme. Kilo 3 kat oldu; fiyat da 3 kat olur: $60$ TL.\n\nİki nicelik birlikte artıyor diye hep doğru orantı olmaz. Önce oranların aynı olup olmadığına bak.',
     },
     {
       k: 'input',
       text: '$\\dfrac{x}{6} = \\dfrac{20}{15}$ orantısında $x$ kaçtır?',
+      viz: crossViz('x', '6', '20', '15'),
       answer: 8,
       hints: ['İçler çarpımı dışlar çarpımına eşit: $15x = 6 \\cdot 20$.', '$15x = 120$ olur. İki yanı $15$\'e böl.'],
       solution: '$15x = 6 \\cdot 20 = 120$. Buradan $x = 120 : 15 = 8$.',
@@ -314,16 +392,33 @@ const dogruOranti: Lesson = {
       tag: 'tarih',
       when: 'MÖ 600 dolayı',
       who: 'Thales',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [0, 1.5], C: [1.5, 0], P: [3.5, 0], Q: [6.5, 0], T: [5, 3], H: [5, 0], G: [8, 0] },
+        polys: [{ p: 'PQT', fill: 'warn' }],
+        segs: [{ s: 'AB', tone: 'acc', label: 'boy' }, { s: 'AC', tone: 'acc', label: 'gölge' }, { s: 'BC', dash: true, tone: 'dim' }, { s: 'TG', dash: true, tone: 'dim' }, { s: 'TH', dash: true, label: 'h', tone: 'info' }, { s: 'HG', label: 'h', tone: 'info' }],
+        hide: ['A', 'B', 'C', 'P', 'Q', 'T', 'H', 'G'],
+        note: 'Güneş ışınları paralel: boy = gölge. Şekil ölçekli değildir.',
+      },
       text: 'Anlatıldığına göre Thales, Mısır\'da bir piramidin yüksekliğini gölgesinden buldu. Bir değneğin gölgesi boyuna eşit olduğu anda piramidin gölgesini ölçtü.\n\nCismin boyu ile gölgesi doğru orantılıdır. Ulaşılamayan yükseklikler böyle ölçülür.',
     },
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'table', head: ['Malzeme', '4 kişi', '8 kişi'], rows: [['Un', '200 g', { s: '400 g', tone: 'ok' }], ['Yumurta', '2', { s: '4', tone: 'ok' }], ['Süt', '1 bardak', { s: '2 bardak', tone: 'ok' }]] },
       text: 'Yemek tarifini 4 kişiden 8 kişiye büyütürken her malzemeyi 2 katına çıkarırsın. Benzin litresi sabit fiyatlıysa ödeme litreyle doğru orantılıdır.\n\nSabit hızla giden araçta yol da süreyle doğru orantılıdır.',
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: {
+        t: 'plot',
+        x: [0, 5],
+        y: [0, 10],
+        fns: [{ f: (x) => 2 * x, label: 'y = 2x (oran sabit)', tone: 'acc' }, { f: (x) => x + 2, label: 'y = x + 2 (fark sabit)', tone: 'err', dash: true }],
+        pts: [{ x: 0, y: 0, label: 'O' }, { x: 0, y: 2, tone: 'err' }],
+        tick: 1,
+      },
       text: '- Biri $k$ kat olunca öbürü de $k$ kat olur.\n- $y = kx$ ve $k = \\dfrac{y}{x}$ sabittir.\n- Orantıda içler çarpımı dışlar çarpımına eşittir.\n- Grafik orijinden geçen doğrudur.\n\nKarıştırma: $y = kx$ (oran sabit) ile $y = x + k$ (fark sabit).',
     },
   ],
@@ -433,17 +528,34 @@ const tersOranti: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir boya işini 1 usta 12 günde bitiriyor. 2 usta 6 günde, 3 usta 4 günde, 4 usta 3 günde bitirir.\n\nUsta arttıkça gün azalıyor. Bu ilişkiye **ters orantı** denir.',
-      viz: { t: 'table', head: ['Usta', 'Gün'], rows: [['1', '12'], ['2', '6'], ['3', '4'], ['4', '3']] },
+      viz: { t: 'chart', kind: 'bar', unit: 'gün', data: [{ label: '1 usta', value: 12 }, { label: '2 usta', value: 6 }, { label: '3 usta', value: 4 }, { label: '4 usta', value: 3 }] },
     },
     {
       k: 'explain',
       text: 'Ters orantıda biri 2 kat olunca öbürü yarıya iner. 3 kat olunca üçte birine iner.\n\nİki niceliğin **çarpımı hep aynı** kalır.',
-      viz: { t: 'table', head: ['Usta', 'Gün', 'Çarpım'], rows: [['1', '12', '12'], ['2', '6', '12'], ['3', '4', '12']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Usta sayısı', min: 1, max: 12, value: 3 },
+        view: (v) => ({
+          t: 'plot',
+          x: [0, 12],
+          y: [0, 12],
+          fns: [{ f: (x) => 12 / x, from: 1, dash: true, tone: 'dim' }],
+          areas: [{ f: () => 12 / v, from: 0, to: v, tone: 'acc' }],
+          pts: [{ x: v, y: 12 / v, tone: 'acc' }],
+          tick: 2,
+          xLabel: 'usta',
+          yLabel: 'gün',
+        }),
+        caption: (v) => `Dikdörtgenin eni ${v} usta, boyu $12 : ${v} ${approx(12 / v)}$ gün. Alan hep $12$: usta $\\times$ gün $= 12$.`,
+        play: true,
+      },
       rule: 'Ters orantıda biri $k$ kat olunca öbürü $k$ kat azalır (böl). Çarpım sabittir.',
     },
     {
       k: 'quiz',
       text: 'Bir yol 60 km/sa hızla 4 saatte alınıyor. Hız 120 km/sa olursa süre kaç saat olur?',
+      viz: { t: 'plot', x: [0, 130], y: [0, 5], areas: [{ f: () => 4, from: 0, to: 60, tone: 'acc' }], vlines: [120], texts: [{ at: [30, 2], s: '60 · 4' }, { at: [120, 4.5], s: '?', tone: 'warn' }], tick: 20, xLabel: 'hız', yLabel: 'saat' },
       options: ['$8$ saat', '$6$ saat', '$2$ saat', '$4$ saat'],
       answer: 2,
       why: 'Hız 2 kat oldu. Ters orantıda süre yarıya iner: $4 : 2 = 2$ saat. Çarpım sabit: $60 \\cdot 4 = 120 \\cdot 2 = 240$.',
@@ -453,25 +565,28 @@ const tersOranti: Lesson = {
       text: 'Ters orantıda $x \\cdot y = k$ sabittir. Buradan $y = \\dfrac{k}{x}$ çıkar.\n\nSürgüyle $k$\'yi değiştir: $x$ büyürken $y$ hep küçülür.',
       viz: {
         t: 'dyn',
-        param: { label: 'Çarpım k', min: 2, max: 12, value: 6 },
-        view: (v) => ({ t: 'plot', x: [0, 12], y: [0, 12], fns: [{ f: (x) => v / x, label: `y = ${v}/x`, from: 1 }], pts: [{ x: 1, y: v }, { x: 2, y: v / 2 }], tick: 2 }),
+        param: { label: 'Çarpım $k$', min: 2, max: 12, value: 6 },
+        view: (v) => ({ t: 'plot', x: [0, 12], y: [0, 12], fns: [{ f: (x) => v / x, label: `y = ${v}/x`, from: 1, tone: 'acc' }], pts: [{ x: 1, y: v, tone: 'acc' }, { x: 2, y: v / 2, tone: 'info' }], tick: 2 }),
         caption: (v) => `$x \\cdot y = ${v}$. $x = 2$ iken $y = ${tex(v / 2)}$.`,
+        play: true,
       },
       rule: 'Ters orantıda $x \\cdot y = k$ sabittir; $y = \\dfrac{k}{x}$.',
     },
     {
       k: 'example',
       text: '6 işçi bir işi 10 günde bitiriyor. Aynı işi 15 işçi kaç günde bitirir?',
+      viz: { t: 'table', head: ['İşçi', 'Gün', 'Çarpım'], rows: [['6', '10', { s: '60', tone: 'ok' }], ['15', { s: '?', tone: 'warn' }, { s: '60', tone: 'ok' }]] },
       lines: ['İşçi sayısı ile gün ters orantılı: çarpım sabit.', 'Sabit: $k = 6 \\cdot 10 = 60$', '$15 \\cdot y = 60$', '$y = 60 : 15 = 4$ gün.'],
     },
     {
       k: 'explain',
       text: 'Çarpım neden sabit? İş miktarı değişmez. Her işçi günde aynı işi yapar. Toplam iş $=$ işçi sayısı $\\times$ gün sayısı.\n\nİş aynı kaldığı için çarpım da aynı kalır. Yol $=$ hız $\\times$ süre için de böyledir.',
-      viz: { t: 'formula', tex: 'x \\cdot y = k', note: 'işçi $\\times$ gün $=$ iş, hız $\\times$ süre $=$ yol' },
+      viz: { t: 'grid', w: 12, h: 4, rects: [{ x: 0, y: 0, w: 3, h: 4, label: '3 × 4', tone: 'acc' }, { x: 5, y: 0, w: 6, h: 2, label: '6 × 2', tone: 'info' }], note: 'Her kare: 1 işçinin 1 günlük işi. İkisi de 12 kare.' },
     },
     {
       k: 'input',
       text: '12 işçi bir duvarı 8 günde örüyor. Aynı duvarı 16 işçi kaç günde örer?',
+      viz: { t: 'table', head: ['İşçi', 'Gün'], rows: [['12', '8'], ['16', { s: '?', tone: 'warn' }]] },
       answer: 6,
       unit: 'gün',
       hints: ['Çarpımı bul: işçi $\\cdot$ gün.', '$12 \\cdot 8$ sabit. $16 \\cdot y$ da aynı sayıya eşit.'],
@@ -484,8 +599,8 @@ const tersOranti: Lesson = {
         t: 'plot',
         x: [0, 12],
         y: [0, 12],
-        fns: [{ f: (x) => 12 / x, label: 'y = 12/x', from: 1 }],
-        pts: [{ x: 2, y: 6 }, { x: 3, y: 4 }, { x: 4, y: 3 }, { x: 6, y: 2 }],
+        fns: [{ f: (x) => 12 / x, label: 'y = 12/x', from: 1, tone: 'acc' }],
+        pts: [{ x: 2, y: 6, label: '(2; 6)' }, { x: 3, y: 4, label: '(3; 4)' }, { x: 4, y: 3, label: '(4; 3)' }, { x: 6, y: 2, label: '(6; 2)' }],
         tick: 2,
       },
       rule: 'Ters orantının grafiği orijinden geçmeyen bir eğridir.',
@@ -500,12 +615,19 @@ const tersOranti: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Biri artarken öbürü azalıyorsa her zaman ters orantı olmaz.\n\nİki sayının toplamı $10$ olsun. $x = 2$ iken $y = 8$; $x = 4$ iken $y = 6$. Çarpımlar $16$ ve $24$: sabit değil.\n\nTest: çarpım sabit mi?',
-      viz: { t: 'table', head: ['$x$', '$y$', '$x \\cdot y$'], rows: [['2', '8', '16'], ['4', '6', '24']] },
+      text: 'Biri artarken öbürü azalıyorsa her zaman ters orantı olmaz.\n\nToplamı $10$ olan iki sayı: $x = 2$, $y = 8$ ise çarpım $16$; $x = 4$, $y = 6$ ise $24$.\n\nTest: çarpım sabit mi? Burada değil.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: 1, max: 9, value: 2 },
+        view: (v) => ({ t: 'grid', w: 10, h: 9, rects: [{ x: 0, y: 0, w: v, h: 10 - v, tone: 'err', label: `${v} × ${10 - v}` }] }),
+        caption: (v) => `$x = ${v}$, $y = ${10 - v}$: $x \\cdot y = ${v * (10 - v)}$ kare. Çarpım değişiyor; ters orantı değil.`,
+        play: true,
+      },
     },
     {
       k: 'input',
       text: 'Hızı 40 km/sa olan bir araç yolu 6 saatte alıyor. Hızı 60 km/sa olursa yolu kaç saatte alır?',
+      viz: { t: 'table', head: ['Hız (km/sa)', 'Süre (saat)'], rows: [['40', '6'], ['60', { s: '?', tone: 'warn' }]] },
       answer: 4,
       unit: 'saat',
       hints: ['Yol sabit: hız $\\cdot$ süre sabit.', '$40 \\cdot 6$ kaç yapar?'],
@@ -516,6 +638,15 @@ const tersOranti: Lesson = {
       tag: 'tarih',
       when: 'MÖ 250 dolayı',
       who: 'Arşimedes',
+      viz: {
+        t: 'geo',
+        pts: { L: [-2, 0], R: [3, 0], O: [0, 0], E: [-0.4, -0.7], F: [0.4, -0.7], A: [-2.4, 0], B: [-1.6, 0], C: [-1.6, 0.9], D: [-2.4, 0.9], K: [2.7, 0], M: [3.3, 0], N: [3.3, 0.6], P: [2.7, 0.6] },
+        polys: [{ p: 'OFE', fill: 'dim' }, { p: 'ABCD', fill: 'acc' }, { p: 'KMNP', fill: 'info' }],
+        segs: [{ s: 'LO', label: '2 m' }, { s: 'OR', label: '3 m' }],
+        hide: ['L', 'R', 'O', 'E', 'F', 'A', 'B', 'C', 'D', 'K', 'M', 'N', 'P'],
+        texts: [{ at: [-2, 1.4], s: '3 kg', tone: 'acc' }, { at: [3, 1.1], s: '2 kg', tone: 'info' }],
+        note: '3 kg · 2 m = 2 kg · 3 m: denge.',
+      },
       text: 'Arşimedes kaldıracı inceledi. Dayanak noktasının iki yanında ağırlık ile kol uzunluğunun çarpımı eşit olunca denge kurulur.\n\nYani ağırlık ile kol uzunluğu ters orantılıdır. Ağır yükü uzun bir kolla küçük bir kuvvetle kaldırabilirsin.',
     },
     {
@@ -526,6 +657,14 @@ const tersOranti: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
+      viz: {
+        t: 'plot',
+        x: [0, 6],
+        y: [0, 12],
+        fns: [{ f: (x) => 2 * x, label: 'doğru: y = 2x', tone: 'info' }, { f: (x) => 12 / x, from: 1, label: 'ters: y = 12/x', tone: 'acc' }],
+        tick: 2,
+        legend: 'tr',
+      },
       text: '- Ters orantıda biri artınca öbürü azalır; çarpım sabittir.\n- $x \\cdot y = k$, $y = \\dfrac{k}{x}$.\n- Grafik orijinden geçmeyen eğridir.\n\nKarıştırma: **doğru orantı** ($\\dfrac{y}{x}$ sabit) ile **ters orantı** ($x \\cdot y$ sabit).',
     },
   ],
@@ -649,6 +788,15 @@ const olcek: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [8, 0], C: [8, 4], D: [4, 7], E: [0, 4], F: [10, 0], G: [12, 0], H: [12, 1], I: [11, 1.75], J: [10, 1] },
+        polys: [{ p: 'ABCDE', fill: 'info' }, { p: 'FGHIJ', fill: 'acc' }],
+        segs: [{ s: 'AB', label: '8 birim' }, { s: 'FG', label: '2 birim' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
+        texts: [{ at: [4, 3], s: 'gerçek' }, { at: [11, 3], s: 'harita', tone: 'acc' }],
+        note: 'Her uzunluk 4\'te 1\'ine iner: ölçek 1 : 4.',
+      },
       text: 'Türkiye bin kilometreden uzun, ama haritası bir kâğıda sığar. Harita bunu nasıl yapar?\n\nHer uzunluğu **aynı oranda** küçültür. Bu orana **ölçek** denir. Ölçeği bilirsen haritadan gerçek uzaklığı hesaplarsın.',
     },
     {
@@ -659,12 +807,14 @@ const olcek: Lesson = {
         param: { label: 'Haritada (cm)', min: 1, max: 8, value: 3, unit: 'cm' },
         view: (v) => ({ t: 'ruler', max: 10, from: 0, to: v, unit: 'cm' }),
         caption: (v) => `Ölçek $1 : 100\\,000$. Gerçekte $${tex(v * 100000)}$ cm $= ${v}$ km.`,
+        play: true,
       },
       rule: 'Ölçek $1 : n$ ise gerçek uzunluk, haritadaki uzunluğun $n$ katıdır.',
     },
     {
       k: 'quiz',
       text: 'Ölçek $1 : 500$. Haritada 3 cm olan uzaklık gerçekte kaç cm?',
+      viz: { t: 'ruler', max: 10, from: 0, to: 3, unit: 'cm' },
       options: ['$503$', '$1\\,500$', '$150$', '$167$'],
       answer: 1,
       why: 'Gerçek uzunluk, haritadakinin $500$ katıdır: $3 \\cdot 500 = 1\\,500$ cm. $167$ değeri $500 : 3$ bölmesinden çıkar; yanlış yöndür.',
@@ -678,11 +828,13 @@ const olcek: Lesson = {
     {
       k: 'example',
       text: 'Ölçek $1 : 250\\,000$. Haritada 6 cm olan yol gerçekte kaç km?',
+      viz: { t: 'numline', min: 0, max: 6, step: 2, tickText: [{ x: 0, s: '0' }, { x: 2, s: '5 km' }, { x: 4, s: '10 km' }, { x: 6, s: '15 km' }], jumps: [{ from: 0, to: 6, label: '6 cm' }], ranges: [{ from: 0, to: 6, tone: 'acc' }] },
       lines: ['Gerçek uzunluk, haritadakinin $250\\,000$ katı.', '$6 \\cdot 250\\,000 = 1\\,500\\,000$ cm', 'cm\'yi km\'ye çevirmek için $100\\,000$\'e böl.', '$1\\,500\\,000 : 100\\,000 = 15$', 'Gerçek uzaklık $15$ km.'],
     },
     {
       k: 'input',
       text: 'Ölçek $1 : 50\\,000$. Haritada 8 cm olan uzaklık gerçekte kaç km?',
+      viz: { t: 'ruler', max: 10, from: 0, to: 8, unit: 'cm' },
       answer: 4,
       unit: 'km',
       hints: ['Önce gerçek uzunluğu cm bul: $8 \\cdot 50\\,000$.', 'Sonra $100\\,000$\'e böl.'],
@@ -691,11 +843,13 @@ const olcek: Lesson = {
     {
       k: 'explain',
       text: 'Ölçeği de bulabilirsin. Haritada 5 cm, gerçekte 25 km olsun.\n\nÖnce ikisini cm yap: 25 km $= 2\\,500\\,000$ cm. Oran: $5 : 2\\,500\\,000$. İki sayıyı $5$\'e bölersen $1 : 500\\,000$ çıkar.',
+      viz: { t: 'table', head: ['', 'Harita', 'Gerçek'], rows: [['Verilen', '5 cm', '25 km'], ['cm ile', '5', '2 500 000'], ['$5$\'e böl', { s: '1', tone: 'ok' }, { s: '500 000', tone: 'ok' }]] },
       rule: 'Ölçeği bulmak için iki uzunluğu cm yap, haritadaki sayıyı 1 yapacak şekilde böl.',
     },
     {
       k: 'quiz',
       text: 'Haritada 4 cm, gerçekte 2 km olan bir yolun ölçeği nedir?',
+      viz: { t: 'ruler', max: 10, from: 0, to: 4, unit: 'cm' },
       options: ['$1 : 5\\,000$', '$1 : 500\\,000$', '$1 : 50\\,000$', '$1 : 200\\,000$'],
       answer: 2,
       why: '$2$ km $= 200\\,000$ cm. Oran $4 : 200\\,000$. İki sayıyı $4$\'e böl: $1 : 50\\,000$. $1 : 200\\,000$, 4\'e bölmeyi unutmaktan çıkar.',
@@ -703,16 +857,24 @@ const olcek: Lesson = {
     {
       k: 'explain',
       text: 'Harita gerçeği **küçültür**: $1 : n$ ve $n > 1$. Bir böcek çizimi ise gerçeği **büyütür**: $10 : 1$ ölçeği, çizimde 10 cm olanın gerçekte 1 cm olduğunu söyler.\n\nÖlçekteki ilk sayı çizimi, ikinci sayı gerçeği gösterir.',
-      viz: { t: 'table', head: ['Ölçek', 'Anlamı'], rows: [['$1 : 1000$', 'Küçültme'], ['$10 : 1$', 'Büyütme']] },
+      viz: { t: 'table', head: ['Ölçek', 'Çizim', 'Gerçek', 'Anlamı'], rows: [['$1 : 1000$', '1 cm', '1 000 cm', { s: 'Küçültme', tone: 'info' }], ['$10 : 1$', '10 cm', '1 cm', { s: 'Büyütme', tone: 'acc' }]] },
     },
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Ölçekteki $n$ (bin)', min: 10, max: 100, step: 10, value: 10 },
+        view: (v) => ({ t: 'ruler', max: 10, from: 0, to: 100 / v, unit: 'cm' }),
+        caption: (v) => `Ölçek $1 : ${tex(v * 1000)}$. Gerçekte 1 km olan yol haritada $${tex(100000)} : ${tex(v * 1000)} ${approx(100 / v)}$ cm.`,
+        play: true,
+      },
       text: 'Ölçeğin ikinci sayısı büyüdükçe harita gerçeği daha çok küçültür. $1 : 1000$ haritası bir mahalleyi ayrıntılı gösterir. $1 : 1\\,000\\,000$ haritası bir ülkeyi gösterir ama ayrıntı azdır.\n\nHesapta önce hep cm ile çalış; en sonda km yap.',
     },
     {
       k: 'input',
       text: 'Haritada 2 cm olan bir uzaklık gerçekte 5 km. Ölçek $1 : ?$ olduğuna göre $?$ yerine hangi sayı gelir?',
+      viz: { t: 'ruler', max: 10, from: 0, to: 2, unit: 'cm' },
       answer: 250000,
       hints: ['5 km kaç cm eder?', '$500\\,000$ cm gerçek uzunluk. Haritadaki 2 cm\'i 1 yapmak için ikisini 2\'ye böl.'],
       solution: '$5$ km $= 500\\,000$ cm. $2 : 500\\,000 = 1 : 250\\,000$.',
@@ -727,6 +889,7 @@ const olcek: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'table', head: ['Ölçek', 'Gerçek', 'Model'], rows: [['$1 : 100$', '10 m bina', '10 cm'], ['$1 : 64$', '4 m araba', '6,25 cm'], [{ s: '$100 : 1$', tone: 'acc' }, '0,1 mm böcek', '1 cm']] },
       text: 'Telefonundaki harita uygulaması yakınlaştırdıkça ölçeği değiştirir. Mimarlar binanın maketini $1 : 100$ gibi bir ölçekle yapar. Oyuncak arabalar çoğu kez $1 : 64$ ölçeğindedir.\n\nMikroskop görüntüsü ise gerçeği büyütür.',
     },
     {
