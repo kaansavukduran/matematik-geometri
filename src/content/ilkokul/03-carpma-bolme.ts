@@ -49,6 +49,7 @@ const carpma: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'dots', groups: [6, 6, 6], perRow: 6, labels: ['6', '6', '6'] },
       text: '$6 + 6 + 6$ toplamında kaç eşit grup var?',
       options: ['$6$', '$3$', '$18$', '$2$'],
       answer: 1,
@@ -57,7 +58,7 @@ const carpma: Lesson = {
     {
       k: 'explain',
       text: 'Tekrarlı toplamı kısa yazmak için **çarpma** kullanırız. İşareti $\\times$.\n\n4 grup, her grupta 3 pul: $4 \\times 3 = 12$\n\nOkunuşu: "dört kere üç eşittir on iki".',
-      viz: { t: 'dyn', param: { label: 'Grup sayısı', min: 1, max: 8, value: 4 }, view: (v) => ({ t: 'array', rows: v, cols: 3 }), caption: (v) => `$${v} \\times 3 = ${v * 3}$` },
+      viz: { t: 'dyn', param: { label: 'Grup sayısı', min: 1, max: 8, value: 4 }, play: true, view: (v) => ({ t: 'array', rows: v, cols: 3 }), caption: (v) => `$${v} \\times 3 = ${v * 3}$` },
       rule: 'Grup sayısı $\\times$ her gruptaki sayı = toplam. $4 \\times 3 = 12$',
     },
     {
@@ -81,11 +82,13 @@ const carpma: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'array', rows: 3, cols: 4 },
       tag: 'dikkat',
       text: 'Çarpma ile toplamayı karıştırma.\n\n$3 + 4 = 7$ ama $3 \\times 4 = 12$.\n\nÇarpma, 3 eşit grubun her birinde 4 nesne olduğunu söyler. Toplama ise iki sayıyı birleştirir.',
     },
     {
       k: 'quiz',
+      viz: { t: 'dots', groups: [8, 8, 8], perRow: 4, labels: ['8', '8', '8'] },
       text: '$8 + 8 + 8$ toplamı hangi çarpmaya eşittir?',
       options: ['$8 \\times 8$', '$3 \\times 3$', '$3 \\times 8$', '$11 \\times 8$'],
       answer: 2,
@@ -101,10 +104,12 @@ const carpma: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'array', rows: 6, cols: 10 },
       text: 'Yumurta kolisi, çikolata kutusu, sıra sıra dizilmiş sandalyeler, bir paketteki 6\'lı su şişeleri: hepsi eşit gruptur.\n\nMarkette 6 paket alıp her pakette 10 tane varsa kasada $6 \\times 10$ hesaplanır.',
     },
     {
       k: 'explain',
+      viz: { t: 'array', rows: 4, cols: 3, markRows: 1 },
       tag: 'ozet',
       text: '- Eşit grupların toplamı tekrarlı toplamadır.\n- Kısa yazılışı çarpmadır: $4 \\times 3 = 12$.\n- Çarpılan sayılar çarpan, sonuç çarpımdır.\n\nKarıştırma: $3 + 4 = 7$, $3 \\times 4 = 12$.',
     },
@@ -162,6 +167,7 @@ const carpimTablosu: Lesson = {
   steps: [
     {
       k: 'explain',
+      viz: { t: 'array', rows: 7, cols: 6 },
       tag: 'neden',
       text: 'Bir dükkânda 7 kutu var. Her kutuda 6 kalem var. Her seferinde $6 + 6 + 6 + \\dots$ diye toplamak yavaş.\n\n**Çarpım tablosu**, bu sonuçların hazır listesidir. Tabloyu ezberlemek yerine **kurmayı** öğreneceksin.',
     },
@@ -176,7 +182,7 @@ const carpimTablosu: Lesson = {
       text: '**10\'lar** ve **5\'ler** ritmik saymadır. 10\'lar: 10, 20, 30, ... 5\'ler: 5, 10, 15, 20, ...\n\n5\'lerin son rakamı hep 5 veya 0\'dır. Sürgüyü oynat.',
       viz: {
         t: 'dyn',
-        param: { label: 'Kaç kez 5', min: 1, max: 10, value: 4 },
+        param: { label: 'Kaç kez 5', min: 1, max: 10, value: 4 }, play: true,
         view: (v) => ({ t: 'numline', min: 0, max: 50, step: 5, labelEvery: 2, jumps: Array.from({ length: v }, (_, i) => ({ from: 5 * i, to: 5 * (i + 1), label: '+5' })) }),
         caption: (v) => `$${v} \\times 5 = ${5 * v}$`,
       },
@@ -184,6 +190,7 @@ const carpimTablosu: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'array', rows: 5, cols: 7, markRows: 1 },
       text: '$5 \\times 7$ kaçtır?',
       options: ['$30$', '$40$', '$35$', '$57$'],
       answer: 2,
@@ -192,7 +199,16 @@ const carpimTablosu: Lesson = {
     {
       k: 'explain',
       text: '**9\'lar:** 10 katından bir eksilt.\n\n$9 \\times 6$ için $10 \\times 6 = 60$ bul. Sonra 6 çıkar: $60 - 6 = 54$.\n\nÇünkü 9 grup, 10 grubun bir eksiğidir.',
-      viz: { t: 'formula', tex: '9 \\times 6 = 10 \\times 6 - 6 = 54' },
+      viz: {
+        t: 'grid',
+        w: 6,
+        h: 10,
+        rects: [
+          { x: 0, y: 0, w: 6, h: 9, tone: 'ok', label: '9 × 6' },
+          { x: 0, y: 9, w: 6, h: 1, tone: 'err', label: '−6' },
+        ],
+        note: '60 − 6 = 54',
+      },
       rule: '$9 \\times n = 10 \\times n - n$. Örnek: $9 \\times 6 = 60 - 6 = 54$',
     },
     {
@@ -203,11 +219,13 @@ const carpimTablosu: Lesson = {
     },
     {
       k: 'example',
+      viz: { t: 'array', rows: 8, cols: 7, markRows: 4 },
       text: '$8 \\times 7$ kaçtır? Bilmiyorsan 2\'lerden kur.',
       lines: ['4\'ler, 2\'lerin iki katıdır. 8\'ler, 4\'lerin iki katıdır.', '$2 \\times 7 = 14$', '$4 \\times 7 = 14 + 14 = 28$', '$8 \\times 7 = 28 + 28 = 56$'],
     },
     {
       k: 'input',
+      viz: { t: 'array', rows: 9, cols: 8, markRows: 1 },
       text: '$9 \\times 8$ kaçtır?',
       answer: 72,
       hints: ['9\'u 10 yapıp çarp: $10 \\times 8$ kaçtır?', '$10 \\times 8 = 80$. Şimdi 9 grup istiyoruz; bir grubu eksilt.'],
@@ -217,7 +235,16 @@ const carpimTablosu: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Unuttuğun sonucu tahmin etme. Bildiğin komşu sonuçtan çıkar.\n\n$6 \\times 7$ aklına gelmedi mi? $6 \\times 6 = 36$ bil. Bir grup daha ekle: $36 + 6 = 42$.',
-      viz: { t: 'table', head: ['İşlem', 'Sonuç'], rows: [['$6 \\times 6$', '36'], ['$6 \\times 7$', '36 + 6 = 42']] },
+      viz: {
+        t: 'grid',
+        w: 6,
+        h: 7,
+        rects: [
+          { x: 0, y: 1, w: 6, h: 6, tone: 'ok', label: '6 × 6 = 36' },
+          { x: 0, y: 0, w: 6, h: 1, tone: 'info', label: '+6' },
+        ],
+        note: '36 + 6 = 42',
+      },
     },
     {
       k: 'quiz',
@@ -236,10 +263,27 @@ const carpimTablosu: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Alışverişte "4 tane, tanesi 5 TL" dersin. Takvimde haftalar 7\'şer günlüktür. Saat 5\'er dakikalık adımlarla okunur.\n\nÇarpım tablosu bu hesapları hemen yapmanı sağlar.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Uzun kol', min: 1, max: 11, value: 4 },
+        play: true,
+        view: (v) => ({ t: 'clock', h: 3, m: 5 * v }),
+        caption: (v) => `Uzun kol ${v} sayısında: $${v} \\times 5 = ${5 * v}$ dakika`,
+      },
+      text: 'Alışverişte "4 tane, tanesi 5 TL" dersin. Takvimde haftalar 7\'şer günlüktür. Saat 5\'er dakikalık adımlarla okunur. Tahtadaki saati oynat.\n\nÇarpım tablosu bu hesapları hemen yapmanı sağlar.',
     },
     {
       k: 'explain',
+      viz: {
+        t: 'grid',
+        w: 6,
+        h: 8,
+        rects: [
+          { x: 0, y: 1, w: 6, h: 7, tone: 'ok', label: '6 × 7 = 42' },
+          { x: 0, y: 0, w: 6, h: 1, tone: 'info', label: '+6' },
+        ],
+        note: '6 × 8 = 42 + 6 = 48',
+      },
       tag: 'ozet',
       text: '- 2\'ler: ikiye katla. 5\'ler ve 10\'lar: ritmik say.\n- 9\'lar: 10 katından bir eksilt.\n- Unuttuğunu komşu işlemden kur.\n\nKarıştırma: $6 \\times 7 = 42$, $6 \\times 8 = 48$.',
     },
@@ -309,11 +353,13 @@ const carpmaOzellik: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['Önce 2×5', 'Önce 5×7'], rows: [['$(2 \\times 5) \\times 7$', '$2 \\times (5 \\times 7)$'], ['$10 \\times 7 = 70$', '$2 \\times 35 = 70$']] },
       text: 'Üç sayıyı çarparken hangi ikisini önce çarptığın önemli değil. Buna **birleşme özelliği** denir.\n\n$(2 \\times 5) \\times 7 = 10 \\times 7 = 70$\n\n$2 \\times (5 \\times 7) = 2 \\times 35 = 70$\n\nParantez, önce yapılacak işlemi gösterir.',
       rule: 'Birleşme: üç sayıyı çarparken hangi ikisini önce çarptığın önemli değildir. $(2 \\times 5) \\times 7 = 2 \\times (5 \\times 7)$',
     },
     {
       k: 'quiz',
+      viz: { t: 'array', rows: 4, cols: 9 },
       text: 'Kutuya hangi sayı gelir?\n\n$$4 \\times 9 = 9 \\times \\square$$',
       options: ['$9$', '$36$', '$13$', '$4$'],
       answer: 3,
@@ -324,14 +370,14 @@ const carpmaOzellik: Lesson = {
       text: 'Bir çarpmayı iki parçaya bölebilirsin. Sürgüyü oynat: 7 satırı iki parçaya ayır.\n\n$7 \\times 6$ işlemini $5 \\times 6$ ve $2 \\times 6$ olarak topla. Buna **dağılma özelliği** denir.',
       viz: {
         t: 'dyn',
-        param: { label: 'Üst parçadaki satır', min: 1, max: 6, value: 5 },
+        param: { label: 'Üst parçadaki satır', min: 1, max: 6, value: 5 }, play: true,
         view: (v) => ({
           t: 'grid',
           w: 6,
           h: 7,
           rects: [
-            { x: 0, y: 0, w: 6, h: v, tone: 'ok', label: String(6 * v) },
-            { x: 0, y: v, w: 6, h: 7 - v, tone: 'info', label: String(6 * (7 - v)) },
+            { x: 0, y: 7 - v, w: 6, h: v, tone: 'ok', label: String(6 * v) },
+            { x: 0, y: 0, w: 6, h: 7 - v, tone: 'info', label: String(6 * (7 - v)) },
           ],
         }),
         caption: (v) => `$7 \\times 6 = ${v} \\times 6 + ${7 - v} \\times 6 = ${6 * v} + ${6 * (7 - v)} = 42$`,
@@ -340,6 +386,7 @@ const carpmaOzellik: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dots', groups: [7], perRow: 7, labels: ['1 grup, 7 nesne'] },
       text: '**1 ile çarpma:** 1 grup, her grupta 7 nesne. Sayı değişmez: $1 \\times 7 = 7$.\n\n**0 ile çarpma:** 5 grup, her grupta hiç nesne yok. Toplam yine yok: $5 \\times 0 = 0$.',
       rule: 'Bir sayıyı 1 ile çarparsan sayı aynı kalır. Bir sayıyı 0 ile çarparsan sonuç 0 olur.',
     },
@@ -372,6 +419,7 @@ const carpmaOzellik: Lesson = {
     },
     {
       k: 'input',
+      viz: { t: 'grid', w: 15, h: 8, rects: [{ x: 0, y: 0, w: 10, h: 8, tone: 'ok', label: '8 × 10' }, { x: 10, y: 0, w: 5, h: 8, tone: 'info', label: '8 × 5' }] },
       text: '$8 \\times 15$ kaçtır? $15 = 10 + 5$ diye ayır.',
       answer: 120,
       hints: ['$8 \\times 10$ kaçtır?', '$8 \\times 10 = 80$. Şimdi $8 \\times 5$ kaçtır? Sonra ikisini topla.'],
@@ -379,6 +427,7 @@ const carpmaOzellik: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'grid', w: 6, h: 3, rects: [{ x: 0, y: 0, w: 4, h: 3, tone: 'ok', label: '3 × 4' }, { x: 4, y: 0, w: 2, h: 3, tone: 'info', label: '3 × 2' }] },
       text: '$3 \\times (4 + 2)$ kaçtır?',
       options: ['$14$', '$12$', '$9$', '$18$'],
       answer: 3,
@@ -389,15 +438,27 @@ const carpmaOzellik: Lesson = {
       tag: 'tarih',
       when: 'MÖ 1650 dolayı',
       who: 'Eski Mısır',
+      viz: { t: 'table', head: ['Kat', 'Sonuç', 'Seç'], rows: [['1', '5', '✓'], ['2', '10', ''], ['4', '20', '✓'], ['8', '40', '✓']] },
       text: 'Eski Mısırlılar çarpmayı ikiye katlayarak yapardı. Ahmes papirüsünde bu yöntem görülür.\n\n$13 \\times 5$ için 5\'i katlarlar: 5, 10, 20, 40. Sonra $8 + 4 + 1 = 13$ olan katları toplarlar: $40 + 20 + 5 = 65$. Bu, dağılma özelliğidir.',
     },
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: {
+        t: 'grid',
+        w: 20,
+        h: 6,
+        rects: [
+          { x: 0, y: 0, w: 19, h: 6, tone: 'ok', label: '6 × 19' },
+          { x: 19, y: 0, w: 1, h: 6, tone: 'err' },
+        ],
+        note: 'Kırmızı sütun 6: 6 × 20 − 6 = 114',
+      },
       text: 'Çarpmanın özellikleri kafadan hesabı kolaylaştırır. Alışverişte "6 tane 19 TL" hesabı için $6 \\times 20 - 6$ de yapılır.\n\nHesap makineleri ve bilgisayarlar çarpmayı da bu özelliklerle parçalar.',
     },
     {
       k: 'explain',
+      viz: { t: 'array', rows: 3, cols: 7, markRows: 1 },
       tag: 'ozet',
       text: '- Değişme: $3 \\times 7 = 7 \\times 3$\n- Dağılma: $7 \\times 6 = 5 \\times 6 + 2 \\times 6$\n- 1 ile çarpınca aynı kalır, 0 ile çarpınca 0 olur.\n- 10 ile çarpınca bir, 100 ile çarpınca iki sıfır eklenir.\n\nKarıştırma: $3 \\times (4 + 2)$ ile $3 \\times 4 + 2$ farklıdır.',
     },
@@ -453,6 +514,7 @@ const cokBasamakCarpma: Lesson = {
   steps: [
     {
       k: 'explain',
+      viz: { t: 'grid', w: 23, h: 4, rects: [{ x: 0, y: 0, w: 23, h: 4, tone: 'warn', label: '23 × 4 = ?' }] },
       tag: 'neden',
       text: 'Bir otobüste 23 koltuk var. 4 otobüs var. Kaç koltuk var?\n\n$23 + 23 + 23 + 23$ yazmak uzun. Çarpım tablosu da 23\'e kadar gitmez. Büyük sayıyı parçalara ayırmak gerekir.',
     },
@@ -472,11 +534,13 @@ const cokBasamakCarpma: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Aynı işlemi alt alta yazarak yaparız. **Birlerden** başla.\n\n$3 \\times 4 = 12$: birler basamağına $2$ yaz, $1$ onluğu **elde** olarak tut.\n\nSonra onlara geç: $2 \\times 4 = 8$ ve elde $1$: $9$.\n\n$$\\begin{array}{r} 23 \\\\ \\times \\ 4 \\\\ \\hline 92 \\end{array}$$',
+      viz: { t: 'table', head: ['Onlar', 'Birler'], rows: [['1 (elde)', ''], ['2', '3'], ['×', '4'], ['9', '2']] },
+      text: 'Aynı işlemi alt alta yazarak yaparız. **Birlerden** başla. Tahtaya bak.\n\n$3 \\times 4 = 12$: birler basamağına $2$ yaz, $1$ onluğu **elde** olarak tut.\n\nSonra onlara geç: $2 \\times 4 = 8$ ve elde $1$: $9$. Sonuç $92$.',
       rule: 'Alt alta çarparken birlerden başla. Birlerin çarpımı 10 veya fazlaysa onluğu elde olarak onlara ekle.',
     },
     {
       k: 'quiz',
+      viz: { t: 'grid', w: 14, h: 5, rects: [{ x: 0, y: 0, w: 10, h: 5, tone: 'ok', label: '10 × 5' }, { x: 10, y: 0, w: 4, h: 5, tone: 'info', label: '4 × 5' }] },
       text: '$14 \\times 5$ kaçtır?',
       options: ['$50$', '$70$', '$20$', '$74$'],
       answer: 1,
@@ -484,11 +548,13 @@ const cokBasamakCarpma: Lesson = {
     },
     {
       k: 'example',
+      viz: { t: 'grid', w: 36, h: 4, rects: [{ x: 0, y: 0, w: 30, h: 4, tone: 'ok', label: '30 × 4' }, { x: 30, y: 0, w: 6, h: 4, tone: 'info', label: '6 × 4' }] },
       text: '$36 \\times 4$ işlemini alt alta yap.',
       lines: ['Birler: $6 \\times 4 = 24$. $4$ yaz, $2$ elde.', 'Onlar: $3 \\times 4 = 12$', 'Eldeyi ekle: $12 + 2 = 14$. Onlar ve yüzler basamağına $14$ yaz.', 'Sonuç: $144$'],
     },
     {
       k: 'input',
+      viz: { t: 'grid', w: 47, h: 3, rects: [{ x: 0, y: 0, w: 40, h: 3, tone: 'ok', label: '40 × 3' }, { x: 40, y: 0, w: 7, h: 3, tone: 'info', label: '7 × 3' }] },
       text: '$47 \\times 3$ kaçtır?',
       answer: 141,
       hints: ['Birlerden başla: $7 \\times 3$ kaçtır?', '$7 \\times 3 = 21$. $1$ yaz, $2$ elde. Sonra $4 \\times 3$ ve eldeyi ekle.'],
@@ -511,16 +577,38 @@ const cokBasamakCarpma: Lesson = {
     },
     {
       k: 'example',
+      viz: {
+        t: 'grid',
+        w: 13,
+        h: 12,
+        rects: [
+          { x: 0, y: 0, w: 13, h: 10, tone: 'ok', label: '13 × 10 = 130' },
+          { x: 0, y: 10, w: 13, h: 2, tone: 'info', label: '13 × 2 = 26' },
+        ],
+      },
       text: '$13 \\times 12$ işlemini alt alta yap.',
       lines: ['12 sayısı $10 + 2$. Önce 2 ile çarp: $13 \\times 2 = 26$', 'Sonra 10 ile çarp: $13 \\times 10 = 130$', 'Bu satırı bir basamak sola kaydır. Sağına $0$ gelir.', 'İki satırı topla: $26 + 130 = 156$', 'Alan modeliyle aynı: $100 + 30 + 20 + 6 = 156$'],
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['İşlem', 'Sonuç'], rows: [['$13 \\times 2$', '$26$'], ['$13 \\times 10$ (doğru)', '$130$'], ['$13 \\times 10$ (sıfır unutuldu)', '$13$, toplam $39$ yanlış']] },
       tag: 'dikkat',
       text: 'Onlar basamağıyla çarparken sağa $0$ yazmayı unutma.\n\n$13 \\times 10 = 130$. Sağa $0$ yazmazsan $13$ çıkar ve toplam yanlış olur: $26 + 13 = 39$.',
     },
     {
       k: 'quiz',
+      viz: {
+        t: 'grid',
+        w: 21,
+        h: 12,
+        rects: [
+          { x: 0, y: 0, w: 20, h: 10, tone: 'ok', label: '20 × 10' },
+          { x: 20, y: 0, w: 1, h: 10, tone: 'info' },
+          { x: 0, y: 10, w: 20, h: 2, tone: 'warn', label: '20 × 2' },
+          { x: 20, y: 10, w: 1, h: 2, tone: 'vio' },
+        ],
+        note: '21 = 20 + 1 ve 12 = 10 + 2',
+      },
       text: '$21 \\times 12$ kaçtır?',
       options: ['$42$', '$210$', '$232$', '$252$'],
       answer: 3,
@@ -536,10 +624,23 @@ const cokBasamakCarpma: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: {
+        t: 'grid',
+        w: 24,
+        h: 12,
+        rects: [
+          { x: 0, y: 0, w: 20, h: 10, tone: 'ok', label: '20 × 10' },
+          { x: 20, y: 0, w: 4, h: 10, tone: 'info', label: '4 × 10' },
+          { x: 0, y: 10, w: 20, h: 2, tone: 'warn', label: '20 × 2' },
+          { x: 20, y: 10, w: 4, h: 2, tone: 'vio', label: '4 × 2' },
+        ],
+        note: '24 öğrenci × 12 kalem',
+      },
       text: '24 öğrencinin her birine 12 kalem verilirse $24 \\times 12$ hesaplanır. Yılda 52 hafta, her hafta 7 gün vardır: $52 \\times 7$.\n\nMarkette fiş çıkarırken bilgisayar da aynı çarpmayı yapar.',
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Birler basamağı', min: 1, max: 9, value: 3 }, play: true, view: (v) => ({ t: 'grid', w: 20 + v, h: 4, rects: [{ x: 0, y: 0, w: 20, h: 4, tone: 'ok', label: '80' }, { x: 20, y: 0, w: v, h: 4, tone: 'info', label: String(4 * v) }] }), caption: (v) => `$${20 + v} \\times 4 = 80 + ${4 * v} = ${80 + 4 * v}$` },
       tag: 'ozet',
       text: '- Sayıyı onluk ve birliğe ayır, çarp, topla.\n- Alt alta çarparken birlerden başla, eldeyi onlara ekle.\n- İkinci çarpanın onlar basamağıyla çarparken sağa $0$ yaz.\n\nKarıştırma: $13 \\times 10 = 130$, $13 \\times 1 = 13$.',
     },
@@ -608,12 +709,13 @@ const bolme: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Elmaları sırayla birer birer dağıt. Herkes aynı sayıda elma alınca dur. Buna **eşit paylaştırma** denir.\n\n12 elma 3 kişiye paylaşılınca her kişiye 4 elma düşer. Sürgüyle kişi sayısını değiştir.',
+      text: 'Elmaları sırayla birer birer dağıt. Herkes aynı sayıda elma alınca dur. Buna **eşit paylaştırma** denir.\n\n12 elma 3 kişiye paylaşılınca her kişiye 4 elma düşer. Oynat düğmesine bas ve izle.',
       viz: {
         t: 'dyn',
-        param: { label: 'Kişi sayısı', min: 2, max: 4, value: 3 },
-        view: (v) => ({ t: 'dots', groups: Array(v).fill(12 / v), perRow: 3, labels: Array.from({ length: v }, (_, i) => `${i + 1}. kişi`) }),
-        caption: (v) => `$12 \\div ${v} = ${12 / v}$: her kişiye ${12 / v} elma düşer.`,
+        param: { label: 'Dağıtılan elma', min: 0, max: 12, value: 12 }, play: true,
+        // the apples are dealt one by one: the 1st to Ali, the 2nd to Ece, the 3rd to Can, the 4th to Ali again
+        view: (v) => ({ t: 'dots', groups: [Math.floor((v + 2) / 3), Math.floor((v + 1) / 3), Math.floor(v / 3)], perRow: 2, labels: ['Ali', 'Ece', 'Can'] }),
+        caption: (v) => (v === 12 ? '$12 \\div 3 = 4$: her kişiye 4 elma düşer.' : `${v} elma dağıtıldı, ${12 - v} elma kaldı.`),
       },
     },
     {
@@ -623,6 +725,7 @@ const bolme: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'dots', groups: [20], perRow: 10, labels: ['20 kalem'] },
       text: '20 kalemi 4 kutuya eşit paylaştırıyorsun. Her kutuya kaç kalem düşer?',
       options: ['$16$', '$24$', '$5$', '$80$'],
       answer: 2,
@@ -648,6 +751,7 @@ const bolme: Lesson = {
     },
     {
       k: 'input',
+      viz: { t: 'dots', groups: [45], perRow: 10, labels: ['45 pul'] },
       text: '$45 \\div 9$ kaçtır?',
       answer: 5,
       hints: ['$9 \\times \\square = 45$ olan sayıyı ara.', '9\'ların tablosuna bak: 9, 18, 27, 36, 45. Kaçıncı sayı?'],
@@ -655,6 +759,7 @@ const bolme: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['İşlem', 'Anlamı', 'Her kişiye'], rows: [['$12 \\div 3$', '12 elma, 3 kişi', '4 elma'], ['$3 \\div 12$', '3 elma, 12 kişi', '1 elma bile düşmez']] },
       tag: 'dikkat',
       text: 'Bölmede sıra önemlidir. $12 \\div 3 = 4$ ama $3 \\div 12$ aynı değildir.\n\nBölünen paylaşılan miktardır, her zaman önce yazılır. Çarpmada çarpanların yeri değişir; bölmede değişmez.',
     },
@@ -674,11 +779,13 @@ const bolme: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'frac', shape: 'pie', items: [{ n: 1, d: 4, label: '4 kişiye: her biri 1 dilim' }] },
       tag: 'kullanim',
       text: 'Pizzayı arkadaşlara paylaştırırken, sınıfı gruplara ayırırken, harçlığı haftanın günlerine bölerken bölme yaparsın.\n\nBir yolun kaç adımda biteceğini de bölmeyle bulursun.',
     },
     {
       k: 'explain',
+      viz: { t: 'array', rows: 3, cols: 4, markRows: 1 },
       tag: 'ozet',
       text: '- Bölme eşit paylaştırmadır ya da gruplamadır.\n- Bölünen $\\div$ bölen = bölüm.\n- Bölme çarpmanın tersidir: $3 \\times 4 = 12$ ise $12 \\div 4 = 3$.\n\nKarıştırma: bölünen ile bölen yer değiştirmez.',
     },
@@ -755,6 +862,7 @@ const kalan: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dots', groups: [4, 4, 4, 2], perRow: 4, labels: ['4', '4', '4', 'kalan 2'] },
       text: 'Eşit gruplar yapınca artan nesnelere **kalan** denir.\n\n$14 \\div 4$ işleminde bölüm $3$, kalan $2$.\n\nYazılışı: $14 \\div 4 = 3$ (kalan $2$).',
       rule: 'Eşit gruplar yapınca artan nesne sayısı kalandır. $14 \\div 4 = 3$, kalan $2$',
     },
@@ -765,6 +873,7 @@ const kalan: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'dots', groups: [17], perRow: 9, labels: ['17 pul'] },
       text: '$17 \\div 5$ işleminin bölümü ve kalanı nedir?',
       options: ['bölüm $3$, kalan $2$', 'bölüm $2$, kalan $3$', 'bölüm $3$, kalan $1$', 'bölüm $4$, kalan $2$'],
       answer: 0,
@@ -775,8 +884,8 @@ const kalan: Lesson = {
       text: 'Kalan her zaman bölenden **küçüktür**. Kalan bölenden büyük olursa bir grup daha yapabilirsin.\n\nSürgüyle elma sayısını değiştir; kalan hep 4\'ten küçük kalır.',
       viz: {
         t: 'dyn',
-        param: { label: 'Elma sayısı', min: 12, max: 19, value: 14 },
-        view: (v) => ({ t: 'dots', groups: [...Array(Math.floor(v / 4)).fill(4), ...(v % 4 ? [v % 4] : [])], perRow: 4 }),
+        param: { label: 'Elma sayısı', min: 12, max: 19, value: 14 }, play: true,
+        view: (v) => ({ t: 'dots', groups: [...Array(Math.floor(v / 4)).fill(4), ...(v % 4 ? [v % 4] : [])], perRow: 4, labels: [...Array(Math.floor(v / 4)).fill('4'), ...(v % 4 ? [String(v % 4)] : [])] }),
         caption: (v) => `$${v} \\div 4$: bölüm $${Math.floor(v / 4)}$, kalan $${v % 4}$`,
       },
       rule: 'Kalan her zaman bölenden küçüktür.',
@@ -784,16 +893,18 @@ const kalan: Lesson = {
     {
       k: 'explain',
       text: 'Sonucu çarpmayla kontrol edersin. Bölen ile bölümü çarp, kalanı ekle. Bölünen çıkmalıdır.\n\n$14 = 4 \\times 3 + 2$. Doğru çıktı.',
-      viz: { t: 'formula', tex: '14 = 4 \\times 3 + 2', note: 'Bölünen = bölen × bölüm + kalan' },
+      viz: { t: 'dots', groups: [12, 2], perRow: 4, labels: ['4 × 3 = 12', 'kalan 2'] },
       rule: 'Bölünen = bölen $\\times$ bölüm + kalan. Örnek: $14 = 4 \\times 3 + 2$',
     },
     {
       k: 'example',
+      viz: { t: 'numline', min: 0, max: 48, step: 6, labelEvery: 1, marks: [{ x: 47, tone: 'warn' }], jumps: [{ from: 0, to: 42, label: '6 × 7', tone: 'ok' }, { from: 42, to: 47, label: '47', tone: 'vio' }] },
       text: '$47 \\div 6$ işleminin bölümünü ve kalanını bul.',
       lines: ['6\'lıları say: 6, 12, 18, 24, 30, 36, 42, 48', '47\'yi geçmeyen en büyük sayı 42. Yedinci sayı: $6 \\times 7 = 42$', 'Bölüm $7$. Kalan: $47 - 42 = 5$', 'Kontrol: $6 \\times 7 + 5 = 47$. Kalan $5$, $6$\'dan küçük.'],
     },
     {
       k: 'input',
+      viz: { t: 'numline', min: 0, max: 42, step: 7, labelEvery: 1, marks: [{ x: 38, label: '38', tone: 'warn' }] },
       text: '$38 \\div 7$ işleminin **kalanı** kaçtır?',
       answer: 3,
       hints: ['7\'lerle say: 7, 14, 21, 28, 35, 42. 38\'i geçmeyen en büyük hangisi?', '35. Şimdi $38 - 35$ kaçtır?'],
@@ -801,11 +912,13 @@ const kalan: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dots', groups: [6, 6, 6, 5], perRow: 3, labels: ['1. minibüs', '2. minibüs', '3. minibüs', 'kalan 5'] },
       tag: 'dikkat',
       text: 'Problemde kalanı yorumla.\n\n23 kişi, minibüs 6 kişilik. $23 \\div 6 = 3$, kalan $5$. 3 minibüs 18 kişi taşır; 5 kişi yolda kalır. Bu yüzden **4 minibüs** gerekir.\n\nKalan varsa bir grup daha lazım olur.',
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 0, max: 32, step: 4, labelEvery: 1, marks: [{ x: 30, label: '30', tone: 'warn' }] },
       text: '30 öğrenci 4 kişilik masalara oturacak. En az kaç masa gerekir?',
       options: ['$7$', '$2$', '$8$', '$9$'],
       answer: 2,
@@ -813,6 +926,14 @@ const kalan: Lesson = {
     },
     {
       k: 'explain',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Geçen saat', min: 0, max: 8, value: 5 },
+        play: true,
+        // 10 o'clock and v hours later: after 12 the count starts again
+        view: (v) => ({ t: 'clock', h: 10 + v > 12 ? v - 2 : 10 + v, m: 0 }),
+        caption: (v) => (10 + v > 12 ? `$10 + ${v} = ${10 + v}$ ve $${10 + v} - 12 = ${v - 2}$: saat ${v - 2}` : `$10 + ${v} = ${10 + v}$: saat ${10 + v}`),
+      },
       tag: 'tarih',
       when: '1801',
       who: 'Carl Friedrich Gauss',
@@ -825,6 +946,7 @@ const kalan: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dots', groups: [4, 4, 4, 2], perRow: 4, labels: ['4', '4', '4', 'kalan 2'] },
       tag: 'ozet',
       text: '- Eşit gruplardan artan nesneler kalandır.\n- Kalan bölenden küçüktür.\n- Bölünen = bölen $\\times$ bölüm + kalan.\n\nKarıştırma: problemde kalan varsa "kaç kutu gerekir?" cevabı bölümden bir fazladır.',
     },
@@ -928,7 +1050,7 @@ const uzunBolme: Lesson = {
     {
       k: 'explain',
       text: 'Önce **onlukları** paylaş: 8 onluk $\\div$ 4 = 2 onluk. Her kutuya 2 onluk, yani 20 kalem düşer.\n\nSonra **birlikleri** paylaş: $4 \\div 4 = 1$. Her kutuya toplam 21 kalem düşer.',
-      viz: { t: 'blocks', n: 84 },
+      viz: { t: 'blocks', n: 21 },
       rule: 'Bölmeye soldan başla: önce onlukları, sonra birlikleri paylaş.',
     },
     {
@@ -949,6 +1071,7 @@ const uzunBolme: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'blocks', n: 93 },
       text: '$93 \\div 3$ kaçtır?',
       options: ['$13$', '$31$', '$33$', '$301$'],
       answer: 1,
@@ -962,11 +1085,13 @@ const uzunBolme: Lesson = {
     },
     {
       k: 'example',
+      viz: { t: 'blocks', n: 75 },
       text: '$75 \\div 5$ işlemini yap.',
       lines: ['Böl: $7 \\div 5 = 1$. Bölüme $1$ yaz.', 'Çarp: $1 \\times 5 = 5$. Çıkar: $7 - 5 = 2$.', 'İndir: $5$ iner. Yeni sayı $25$.', 'Böl: $25 \\div 5 = 5$. Bölüme $5$ yaz.', 'Çarp: $5 \\times 5 = 25$. Çıkar: $25 - 25 = 0$. Kalan yok.', 'Bölüm: $15$'],
     },
     {
       k: 'input',
+      viz: { t: 'blocks', n: 91 },
       text: '$91 \\div 7$ kaçtır?',
       answer: 13,
       hints: ['Önce $9 \\div 7$ kaçtır? Çarp ve çıkar.', '$9 \\div 7 = 1$, kalan $2$. $1$ iner: $21$. Şimdi $21 \\div 7$ kaçtır?'],
@@ -974,17 +1099,20 @@ const uzunBolme: Lesson = {
     },
     {
       k: 'example',
+      viz: { t: 'blocks', n: 612 },
       text: '$612 \\div 3$ işlemini yap. Bölümde $0$ çıkacak.',
       lines: ['Böl: $6 \\div 3 = 2$. Çarp: $6$. Çıkar: $0$.', '$1$ iner. $1$, $3$\'ten küçük: bölüme $0$ yaz.', 'Çarp: $0 \\times 3 = 0$. Çıkar: $1 - 0 = 1$. Bir artar.', '$2$ iner. Yeni sayı $12$. $12 \\div 3 = 4$.', 'Çarp: $12$. Çıkar: $0$. Kalan yok.', 'Bölüm: $204$. Ortadaki $0$\'ı yazmayı unutma.'],
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['Bölüm × bölen', 'Bölünen'], rows: [['$204 \\times 3$', '$612$ (doğru)'], ['$24 \\times 3$', '$72$ (eşit değil)']] },
       tag: 'dikkat',
       text: '**Sağlama** yap: bölümü bölenle çarp. Bölünen çıkmalı.\n\n$204 \\times 3 = 612$. Doğru.\n\nBölümdeki $0$\'ı unutup $24$ yazsan, $24 \\times 3 = 72$ çıkar. Bölünene eşit değil; hata yakalanır.',
       rule: 'Sağlama: bölüm $\\times$ bölen = bölünen. Kalan varsa kalanı da ekle.',
     },
     {
       k: 'input',
+      viz: { t: 'blocks', n: 735 },
       text: '$735 \\div 5$ kaçtır?',
       answer: 147,
       hints: ['$7 \\div 5 = 1$, kalan $2$. $3$ iner: $23$.', '$23 \\div 5 = 4$, kalan $3$. $5$ iner: $35$. Şimdi $35 \\div 5$ kaçtır?'],
@@ -1000,10 +1128,12 @@ const uzunBolme: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'chart', kind: 'bar', title: '168 sayfa, 7 gün', unit: 'sayfa', data: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map((label) => ({ label, value: 24 })) },
       text: '168 sayfalık kitabı 7 günde bitirmek için günde $168 \\div 7 = 24$ sayfa okursun. 5 kişi 175 TL\'yi paylaşırsa herkes $35$ TL öder.\n\nBilgisayarlar da bu adımları saniyede milyonlarca kez tekrarlar.',
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Kutu sayısı', min: 1, max: 4, value: 4 }, play: true, view: (v) => ({ t: 'blocks', n: 84 / v }), caption: (v) => `84 kalem ${v} kutuya paylaşılınca her kutuya $${84 / v}$ kalem düşer.` },
       tag: 'ozet',
       text: '- Böl, çarp, çıkar, indir. Bitene kadar tekrarla.\n- Bölenden küçük basamakta bölüme $0$ yaz.\n- Sağlama: bölüm $\\times$ bölen = bölünen.\n\nKarıştırma: $204$ ile $24$ farklı sayılardır.',
     },
@@ -1063,6 +1193,7 @@ const dortIslem: Lesson = {
   steps: [
     {
       k: 'explain',
+      viz: { t: 'array', rows: 4, cols: 6 },
       tag: 'neden',
       text: 'Bir problem sana sayıları verir ama işlemi söylemez.\n\n"Ece 4 paket aldı. Her pakette 6 kalem var. Kaç kalem aldı?" Toplama mı, çarpma mı? Doğru işlemi seçmek, işlemi yapmaktan önemlidir.',
     },
@@ -1083,6 +1214,7 @@ const dortIslem: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'dots', groups: [8, 8, 8, 8, 8], perRow: 2, labels: ['paket', 'paket', 'paket', 'paket', 'paket'] },
       text: 'Her pakette 8 bisküvi var. 5 paket var. Toplam kaç bisküvi var? Hangi işlem yapılır?',
       options: ['Toplama', 'Çarpma', 'Çıkarma', 'Bölme'],
       answer: 1,
@@ -1090,16 +1222,19 @@ const dortIslem: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dots', groups: [6, 6, 6], perRow: 3, labels: ['paket', 'paket', 'paket'] },
       text: 'Bazı problemler **iki adımlıdır**. Önce sorunun içinde saklı bir ara soru çözülür.\n\n"Ece 3 pakete 6\'şar kalem koydu. 4 kalem kırıldı. Kaç sağlam kalem kaldı?" Saklı soru: toplam kaç kalem koydu?',
       rule: 'İki adımlı problemde önce saklı soruyu çöz. Ara sonuç cevap değildir; asıl soruyu yanıtla.',
     },
     {
       k: 'example',
+      viz: { t: 'dots', groups: [18], perRow: 6, strike: 4, labels: ['18 kalem, 4 kırık'] },
       text: 'Ece 3 pakete 6\'şar kalem koydu. 4 kalem kırıldı. Kaç sağlam kalem kaldı?',
       lines: ['Saklı soru: toplam kaç kalem? Eşit gruplar: $3 \\times 6 = 18$', 'Asıl soru: kırıklar çıkınca kaç kalem kalır?', 'Ayırma var, çıkarma yap: $18 - 4 = 14$', 'Cevap: $14$ sağlam kalem. $18$ ara sonuçtur, cevap değildir.'],
     },
     {
       k: 'input',
+      viz: { t: 'array', rows: 5, cols: 9 },
       text: '45 bilye 5 torbaya eşit paylaştırıldı. Sonra her torbaya 3 bilye daha eklendi. Her torbada kaç bilye var?',
       answer: 12,
       hints: ['Saklı soru: ekleme yapmadan önce her torbada kaç bilye vardı?', '$45 \\div 5 = 9$. Şimdi her torbaya 3 bilye eklendi.'],
@@ -1107,21 +1242,25 @@ const dortIslem: Lesson = {
     },
     {
       k: 'example',
+      viz: { t: 'table', head: ['Ürün', 'Adet', 'Fiyat'], rows: [['kitap', '3', '12 TL'], ['defter', '4', '7 TL'], ['verilen', '', '100 TL']] },
       text: 'Kitap 12 TL, defter 7 TL. 3 kitap ve 4 defter aldın. 100 TL verdin. Para üstü kaç TL?',
       lines: ['Kitaplar: $3 \\times 12 = 36$ TL', 'Defterler: $4 \\times 7 = 28$ TL', 'Toplam ödeme: $36 + 28 = 64$ TL', 'Para üstü: $100 - 64 = 36$ TL', 'Cevap: $36$ TL. Her ara sonucu sırayla yaz.'],
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 0, max: 70, step: 10, labelEvery: 1, jumps: [{ from: 0, to: 30, label: 'kitap ≈ 30', tone: 'ok' }, { from: 30, to: 58, label: 'defter 28', tone: 'info' }] },
       text: 'Cevabı bulunca **tahminle kontrol et**. Sayıları yuvarlayıp kafadan hesapla.\n\nKitaplar yaklaşık $3 \\times 10 = 30$, defterler $4 \\times 7 = 28$. Toplam yaklaşık $60$. Bulduğun $64$ buna yakın.',
       rule: 'Sonucu yuvarlayarak tahmin et. Bulduğun cevap tahmine yakın olmalıdır.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: { t: 'dots', groups: [6, 6, 6], perRow: 3, strike: 4, labels: ['paket', 'paket', 'paket'] },
       text: 'Sorunun **son cümlesini** iki kez oku. Ne isteniyor? Kalan mı, toplam mı, fark mı?\n\n$3 \\times 6 = 18$ bulup durursan sağlam kalem sayısını bulamazsın. Cevap, sorulan şeydir.',
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 0, max: 100, step: 10, labelEvery: 2, jumps: [{ from: 0, to: 20, label: '1 bilet ≈ 20' }] },
       text: 'Bir bilet 19 TL. 4 bilet yaklaşık kaç TL eder?',
       options: ['$40$', '$60$', '$80$', '$100$'],
       answer: 2,
@@ -1141,6 +1280,7 @@ const dortIslem: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Paket sayısı', min: 1, max: 8, value: 4 }, play: true, view: (v) => ({ t: 'array', rows: v, cols: 6 }), caption: (v) => `${v} paket, her pakette 6 kalem: $${v} \\times 6 = ${v * 6}$ kalem` },
       tag: 'ozet',
       text: '- Soruda ne olduğuna bak: birleştirme, ayırma, eşit grup, eşit paylaştırma.\n- Önce saklı soruyu çöz, ara sonuçları yaz.\n- Cevabı tahminle kontrol et.\n\nKarıştırma: ara sonuç ile cevap farklı şeylerdir.',
     },

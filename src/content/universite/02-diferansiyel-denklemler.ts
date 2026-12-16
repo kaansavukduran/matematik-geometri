@@ -1,5 +1,5 @@
 // Üniversite · Diferansiyel denklemler
-import type { Lesson, Plot } from '../types';
+import type { Geo, Lesson, Plot } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { fr, tex } from '../../core/num';
 
@@ -48,6 +48,30 @@ function slopes(f: (x: number, y: number) => number, x: [number, number], y: [nu
 
 const DER = ["y'", "y''", "y'''", 'y^{(4)}'];
 
+/** a number rounded to k decimals (for captions) */
+const rd = (x: number, k = 2) => Math.round(x * 10 ** k) / 10 ** k;
+
+/** the solution of X' = F(X), X(0) = X0 on [0, T] with the Runge–Kutta method; between two nodes it is a straight line */
+function flow(F: (X: number[]) => number[], X0: number[], T: number, n = 800): (t: number) => number[] {
+  const h = T / n;
+  const add = (A: number[], B: number[], c: number) => A.map((a, i) => a + c * B[i]);
+  const out: number[][] = [X0];
+  let X = X0;
+  for (let i = 0; i < n; i++) {
+    const k1 = F(X);
+    const k2 = F(add(X, k1, h / 2));
+    const k3 = F(add(X, k2, h / 2));
+    const k4 = F(add(X, k3, h));
+    X = X.map((x, j) => x + (h / 6) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+    out.push(X);
+  }
+  return (t) => {
+    const u = Math.min(Math.max(t / h, 0), n);
+    const i = Math.min(Math.floor(u), n - 1);
+    return out[i].map((a, j) => a + (u - i) * (out[i + 1][j] - a));
+  };
+}
+
 // ---------------------------------------------------------------- Diferansiyel denklem nedir?
 const odeNedir: Lesson = {
   id: 'uni-ode-nedir',
@@ -57,11 +81,40 @@ const odeNedir: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir bakteri kültüründe her an, o anki bakteri sayısıyla orantılı hızla yeni bakteri doğar.\n\nBildiğimiz şey sayının kendisi değil, **değişim hızı**. Hızdan sayıya nasıl gideriz? Bilinmeyen artık bir sayı değil, bir fonksiyondur.',
+      viz: {
+        t: 'dyn',
+        play: true,
+        param: { label: 't', min: 0, max: 5, step: 0.1, value: 2 },
+        view: (t) => {
+          const N = Math.exp(0.5 * t);
+          const a = Math.max(0, t - 0.7);
+          return {
+            t: 'plot',
+            x: [0, 6],
+            y: [0, 18],
+            fns: [{ f: (u) => Math.exp(0.5 * u), tone: 'acc' }],
+            segs: [{ a: [a, N + 0.5 * N * (a - t)], b: [t + 0.7, N + 0.35 * N], tone: 'info', label: 'hız' }],
+            pts: [{ x: t, y: N, tone: 'acc' }],
+            xLabel: 't',
+            yLabel: 'N',
+          };
+        },
+        caption: (t) => `$t = ${tex(t)}$: sayı $\\approx ${tex(rd(Math.exp(0.5 * t)))}$, hız $\\approx ${tex(rd(0.5 * Math.exp(0.5 * t)))}$ (sayının yarısı).`,
+      },
     },
     {
       k: 'explain',
       text: 'Bilinmeyen bir fonksiyonu ve türevlerini içeren denkleme **diferansiyel denklem** denir. Fonksiyon tek değişkenliyse **adi diferansiyel denklem** (ADD) denir.\n\nDenklemdeki en yüksek türevin derecesine **mertebe** denir. Denklemi sağlayan her fonksiyon bir **çözüm**dür.',
       rule: 'Mertebe: denklemdeki en yüksek türevin derecesi. Çözüm: denklemde yerine konunca özdeşlik veren fonksiyon.',
+      viz: {
+        t: 'table',
+        head: ['Denklem', 'En yüksek türev', 'Mertebe'],
+        rows: [
+          ["$y' = 2y$", "$y'$", '$1$'],
+          ["$y'' = -y$", "$y''$", '$2$'],
+          ["$y''' = x$", "$y'''$", '$3$'],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -84,6 +137,15 @@ const odeNedir: Lesson = {
     {
       k: 'example',
       text: '$y = e^{2x}$, $y\'\' - 3y\' + 2y = 0$ denkleminin çözümü müdür?',
+      viz: {
+        t: 'plot',
+        x: [-2, 1],
+        y: [-1, 6],
+        fns: [
+          { f: () => 0, label: 'e^(2x): sol taraf = 0', tone: 'acc' },
+          { f: (x) => 2 * Math.exp(3 * x), label: 'e^(3x): sol taraf ≠ 0', tone: 'err' },
+        ],
+      },
       lines: [
         'Türevleri al: $y\' = 2e^{2x}$, $y\'\' = 4e^{2x}$',
         'Yerine koy: $4e^{2x} - 3 \\cdot 2e^{2x} + 2e^{2x}$',
@@ -104,6 +166,20 @@ const odeNedir: Lesson = {
     {
       k: 'example',
       text: 'Bir kültürde $1000$ bakteri var. $3$ saat sonra $8000$ oluyor. Büyüme $N\' = kN$ ise $5$. saatte kaç bakteri olur?',
+      viz: {
+        t: 'plot',
+        x: [0, 6],
+        y: [0, 36],
+        fns: [{ f: (t) => 2 ** t, tone: 'acc' }],
+        pts: [
+          { x: 0, y: 1, label: '1000', tone: 'ok' },
+          { x: 3, y: 8, label: '8000', tone: 'ok' },
+          { x: 5, y: 32, label: '?', tone: 'warn' },
+        ],
+        vlines: [5],
+        xLabel: 't (saat)',
+        yLabel: 'N (bin)',
+      },
       lines: [
         'Çözüm: $N = 1000e^{kt}$',
         '$t = 3$: $1000e^{3k} = 8000$, yani $e^{3k} = 8$',
@@ -114,6 +190,16 @@ const odeNedir: Lesson = {
     {
       k: 'input',
       text: 'Bir nüfus $N\' = kN$ modeline uyuyor ve her $2$ saatte iki katına çıkıyor. Başta $500$ birey varsa $6$ saat sonra kaç birey olur?',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 6,
+        marks: [
+          { x: 0, label: '500', tone: 'ok' },
+          { x: 6, label: '?', tone: 'warn' },
+        ],
+        jumps: [{ from: 0, to: 2, label: '×2' }],
+      },
       answer: 4000,
       hints: ['$6$ saatte kaç kez iki katına çıkar?', '$6 = 3 \\cdot 2$: üç kez.'],
       solution: '$N = 500 \\cdot 2^{t/2}$. $N(6) = 500 \\cdot 2^3 = 4000$.',
@@ -122,10 +208,29 @@ const odeNedir: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Teklik koşulsuz değildir. $y\' = 3y^{2/3}$, $y(0) = 0$ problemini hem $y = 0$ hem $y = x^3$ sağlar: $(x^3)\' = 3x^2 = 3(x^3)^{2/3}$.\n\nNeden? $\\frac{\\partial f}{\\partial y} = 2y^{-1/3}$, $y = 0$\'da tanımsız. Teoremin koşulu bozulunca teklik de bozulabilir.',
+      viz: {
+        t: 'plot',
+        x: [-1.5, 1.5],
+        y: [-2, 2],
+        field: { f: (_x, y) => [1, 3 * Math.cbrt(y * y)], n: 9 },
+        fns: [
+          { f: (x) => x ** 3, label: 'y = x³', tone: 'acc' },
+          { f: () => 0, label: 'y = 0', tone: 'info' },
+        ],
+        pts: [{ x: 0, y: 0, label: 'y(0) = 0', tone: 'ok' }],
+      },
     },
     {
       k: 'quiz',
       text: 'Hangi fonksiyon $y\' = -2y$, $y(0) = 5$ problemini çözer?',
+      viz: {
+        t: 'plot',
+        x: [0, 2],
+        y: [-1.5, 6.5],
+        field: { f: (_t, y) => [1, -2 * y] },
+        pts: [{ x: 0, y: 5, label: 'y(0) = 5', tone: 'ok' }],
+        xLabel: 't',
+      },
       options: ['$y = e^{-2t} + 5$', '$y = 5e^{2t}$', '$y = -2e^{5t}$', '$y = 5e^{-2t}$', '$y = -10e^{-2t}$'],
       answer: 3,
       why: '$y = 5e^{-2t}$: $y\' = -10e^{-2t} = -2y$ ve $y(0) = 5$. $e^{-2t} + 5$ koşulu tutturmaz ($y(0) = 6$) ve denklemi sağlamaz. $5e^{2t}$ işaret hatasıdır.',
@@ -136,11 +241,35 @@ const odeNedir: Lesson = {
       when: '1798',
       who: 'Thomas Malthus',
       text: 'Malthus, nüfusun kendi büyüklüğüyle orantılı, yani üstel arttığını; besin üretiminin ise daha yavaş arttığını ileri sürdü.\n\nModel kaba ama etkiliydi. Diferansiyel denklemler ise bir asır önce Newton ve Leibniz ile hareketin dili olmuştu.',
+      viz: {
+        t: 'plot',
+        x: [0, 4],
+        y: [0, 17],
+        fns: [
+          { f: (t) => 2 ** t, label: 'nüfus (üstel)', tone: 'acc' },
+          { f: (t) => 1 + t, label: 'besin (doğrusal)', tone: 'info' },
+        ],
+        xLabel: 't',
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Radyoaktif bozunma $N\' = -\\lambda N$: karbon-14 ile yaş tayini.\n- Böbrekler ilacı kandaki miktarla orantılı hızla atar: doz aralıkları bu denklemle hesaplanır.\n- Sürekli bileşik faiz: $A\' = rA$.',
+      viz: {
+        t: 'plot',
+        x: [0, 3.5],
+        y: [0, 110],
+        fns: [{ f: (t) => 100 * 0.5 ** t, tone: 'acc' }],
+        pts: [
+          { x: 0, y: 100, tone: 'ok' },
+          { x: 1, y: 50, label: '50', tone: 'info' },
+          { x: 2, y: 25, label: '25', tone: 'info' },
+          { x: 3, y: 12.5, label: '12,5', tone: 'info' },
+        ],
+        xLabel: 'yarı ömür',
+        yLabel: 'kalan (%)',
+      },
     },
     {
       k: 'explain',
@@ -242,11 +371,33 @@ const ayrilabilir: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Masadaki çay soğuyor. Odayla arasındaki sıcaklık farkı büyükken hızlı, fark küçülünce yavaş soğur.\n\n$T\' = -k(T - 20)$ gibi denklemlerde $T$\'yi bir tarafa, $t$\'yi öbür tarafa toplayabilir miyiz? Bu derste bunu göreceğiz.',
+      viz: {
+        t: 'plot',
+        x: [0, 40],
+        y: [0, 120],
+        field: { f: (_t, T) => [1, -(Math.LN2 / 10) * (T - 20)], n: 9 },
+        fns: [
+          { f: (t) => 20 + 70 * 0.5 ** (t / 10), label: 'çay', tone: 'acc' },
+          { f: () => 20, label: 'oda: 20°C', tone: 'info', dash: true },
+        ],
+        xLabel: 't (dk)',
+        yLabel: 'T (°C)',
+      },
     },
     {
       k: 'explain',
       text: '$y\' = g(x)h(y)$ biçimindeki denkleme **değişkenlerine ayrılabilir** denir: sağ taraf, yalnız $x$\'e ve yalnız $y$\'ye bağlı iki çarpana ayrılır.\n\nYöntem: $y$\'leri sola, $x$\'leri sağa topla ve iki tarafın integralini al.',
       rule: '$y\' = g(x)h(y)$ ise $\\int \\frac{dy}{h(y)} = \\int g(x) \\, dx + C$ ($h(y) \\ne 0$ olan yerde).',
+      viz: {
+        t: 'table',
+        head: ['Denklem', '$g(x)$', '$h(y)$'],
+        rows: [
+          ["$y' = xy$", '$x$', '$y$'],
+          ["$y' = \\frac{x}{y}$", '$x$', '$\\frac{1}{y}$'],
+          ["$y' = y^2 - 1$", '$1$', '$y^2 - 1$'],
+          ["$y' = x + y$", 'yok', 'yok'],
+        ],
+      },
     },
     {
       k: 'example',
@@ -269,6 +420,14 @@ const ayrilabilir: Lesson = {
     {
       k: 'example',
       text: '$y\' = xy$, $y(0) = 2$ problemini çöz.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2],
+        y: [-1, 9],
+        field: { f: (x, y) => [1, x * y] },
+        fns: [{ f: (x) => 2 * Math.exp((x * x) / 2), tone: 'acc' }],
+        pts: [{ x: 0, y: 2, label: 'y(0) = 2', tone: 'ok' }],
+      },
       lines: [
         'Ayır: $\\frac{dy}{y} = x \\, dx$',
         'İntegral al: $\\ln|y| = \\frac{x^2}{2} + C$',
@@ -279,7 +438,7 @@ const ayrilabilir: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Sınırsız üstel büyüme gerçekçi değildir. **Lojistik model**: $P\' = rP\\left(1 - \\frac{P}{K}\\right)$. $K$ çevrenin taşıma kapasitesidir. Denklem ayrılabilir; çözüm:\n\n$$P(t) = \\frac{K P_0}{P_0 + (K - P_0)e^{-rt}}$$\n\nSürgüyle başlangıç nüfusunu değiştir ($K = 10$, $r = 1$).',
+      text: 'Üstel büyüme sınırsız süremez. **Lojistik model**: $P\' = rP\\left(1 - \\frac{P}{K}\\right)$; $K$ taşıma kapasitesidir. Denklem ayrılabilir; çözümü:\n\n$$P(t) = \\frac{K P_0}{P_0 + (K - P_0)e^{-rt}}$$\n\nSürgü: $P_0$\'ı değiştir ($K = 10$, $r = 1$).',
       rule: 'Lojistik model $P\' = rP(1 - P/K)$: $P$ küçükken üstel büyür, sonra $K$\'ye yaklaşır.',
       viz: {
         t: 'dyn',
@@ -291,6 +450,14 @@ const ayrilabilir: Lesson = {
     {
       k: 'input',
       text: '$y\' = \\frac{x}{y}$, $y(0) = 3$ ($y > 0$) problemini çöz. $y(4)$ kaçtır?',
+      viz: {
+        t: 'plot',
+        x: [0, 5],
+        y: [0, 7],
+        field: { f: (x, y) => [1, x / y], n: 9 },
+        pts: [{ x: 0, y: 3, label: 'y(0) = 3', tone: 'ok' }],
+        vlines: [4],
+      },
       answer: 5,
       hints: ['Ayır: $y \\, dy = x \\, dx$', 'İntegral: $\\frac{y^2}{2} = \\frac{x^2}{2} + C$. $y(0) = 3$ ile $C$\'yi bul.'],
       solution: '$y^2 = x^2 + 9$. $y(4) = \\sqrt{16 + 9} = 5$.',
@@ -298,6 +465,26 @@ const ayrilabilir: Lesson = {
     {
       k: 'example',
       text: 'Bir çay $90^\\circ$C. Oda $20^\\circ$C. $10$ dakika sonra çay $55^\\circ$C. $T\' = -k(T - 20)$ ise $20$. dakikada sıcaklık kaçtır?',
+      viz: {
+        t: 'dyn',
+        play: true,
+        param: { label: 't', min: 0, max: 40, step: 1, value: 10, unit: ' dk' },
+        view: (t) => {
+          const T = 20 + 70 * 0.5 ** (t / 10);
+          return {
+            t: 'plot',
+            x: [0, 44],
+            y: [0, 100],
+            fns: [{ f: (u) => 20 + 70 * 0.5 ** (u / 10), tone: 'acc' }],
+            hlines: [20],
+            segs: [{ a: [t, 20], b: [t, T], tone: 'info', label: 'fark' }],
+            pts: [{ x: t, y: T, tone: 'acc' }],
+            xLabel: 't (dk)',
+            yLabel: 'T (°C)',
+          };
+        },
+        caption: (t) => `$t = ${t}$ dk: $T \\approx ${tex(rd(20 + 70 * 0.5 ** (t / 10), 1))}^\\circ$C, odayla fark $\\approx ${tex(rd(70 * 0.5 ** (t / 10), 1))}^\\circ$C.`,
+      },
       lines: [
         'Ayır: $\\frac{dT}{T - 20} = -k \\, dt$, yani $T - 20 = Ae^{-kt}$',
         '$T(0) = 90$: $A = 70$',
@@ -310,6 +497,17 @@ const ayrilabilir: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$h(y)$\'ye bölerken $h(y) = 0$ olan durumu kaybedebilirsin. $h(y_0) = 0$ ise $y = y_0$ **sabit çözüm**dür: türevi $0$, sağ taraf da $0$.\n\n$y\' = y^2 - 1$ için $y = 1$ ve $y = -1$ sabit çözümlerdir. Ayırma yönteminin formülü bunları vermeyebilir; ayrıca yaz.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-2.5, 2.5],
+        field: { f: (_x, y) => [1, y * y - 1] },
+        fns: [
+          { f: () => 1, label: 'y = 1', tone: 'acc' },
+          { f: () => -1, label: 'y = −1', tone: 'acc' },
+          { f: (x) => -Math.tanh(x), label: 'başka bir çözüm', tone: 'info', dash: true },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -324,11 +522,21 @@ const ayrilabilir: Lesson = {
       when: '1690\'lar',
       who: 'Gottfried Leibniz ve Johann Bernoulli',
       text: 'Kalkülüsün ilk yıllarında Leibniz ve Bernoulli kardeşler mektuplarla birbirlerine denklem soruyordu. Değişkenleri ayırma yöntemi bu yazışmalarda ortaya çıktı.\n\nLeibniz\'in $\\frac{dy}{dx}$ gösterimi yöntemi doğal gösterdi: kesir gibi ayrılıyor.',
+      viz: { t: 'formula', tex: '\\begin{aligned} \\frac{dy}{dx} &= g(x) \\, h(y) \\\\ \\frac{dy}{h(y)} &= g(x) \\, dx \\end{aligned}', note: '$dy$ ve $dx$ kesir gibi ayrılır.' },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Adli tıpta ölüm saati, vücut sıcaklığının soğuma denklemiyle tahmin edilir.\n- Balıkçılıkta stok lojistik modelle izlenir; en çok av $P = K/2$ civarında sürdürülebilir.\n- Kimyada birinci mertebe tepkimelerde derişim $c\' = -kc$ ile azalır.',
+      viz: {
+        t: 'plot',
+        x: [0, 11],
+        y: [0, 3.2],
+        fns: [{ f: (P) => P * (1 - P / 10), to: 10, label: 'büyüme hızı: P(1 − P/K)', tone: 'acc' }],
+        pts: [{ x: 5, y: 2.5, label: 'en hızlı: P = K/2', tone: 'ok' }],
+        vlines: [5],
+        xLabel: 'P',
+      },
     },
     {
       k: 'explain',
@@ -429,6 +637,23 @@ const ayrilabilir: Lesson = {
 };
 
 // ---------------------------------------------------------------- Birinci mertebe lineer denklemler
+/** a mixing tank: what flows in (above), what is inside, what flows out (below, right) */
+function tank(inText: string, outText: string): Geo {
+  return {
+    t: 'geo',
+    pts: { A: [0, 0], B: [4, 0], C: [4, 3], D: [0, 3], E: [0, 2.3], F: [4, 2.3], G: [1, 4.4], H: [1, 2.6], K: [4, 0.5], L: [6, 0.5], M: [-3, 0], N: [7.6, 0] },
+    polys: [{ p: 'ABFE', fill: 'info', tone: 'info' }],
+    segs: ['DA', 'AB', 'BC', { s: 'GH', arrow: true, tone: 'ok' }, { s: 'KL', arrow: true, tone: 'vio' }],
+    texts: [
+      { at: [1, 4.9], s: inText, tone: 'ok' },
+      { at: [2, 1.55], s: '100 L su' },
+      { at: [2, 0.7], s: 'Q(t) kg tuz', tone: 'acc' },
+      { at: [6.2, -0.5], s: outText, tone: 'vio' },
+    ],
+    hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'L', 'M', 'N'],
+  };
+}
+
 const lineerBirinci: Lesson = {
   id: 'uni-lineer-birinci',
   goal: 'Birinci mertebe lineer bir denklemi integrasyon çarpanıyla çözebilir, çözümü geçici ve kalıcı kısımlarına ayırıp yorumlayabilirsin.',
@@ -437,10 +662,21 @@ const lineerBirinci: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$100$ litrelik bir tanka litresinde $0{,}2$ kg tuz olan su giriyor. Karışım aynı hızla dışarı akıyor. Tanktaki tuz miktarı $Q(t)$ nasıl değişir?\n\n$Q\'$, giren tuz hızı eksi çıkan tuz hızıdır. Çıkan, $Q$ ile orantılı. Bu denklem ayrılabilir olmayabilir; yeni bir yöntem gerekir.',
+      viz: tank('giren su: litrede 0,2 kg tuz', 'çıkan karışım'),
     },
     {
       k: 'explain',
       text: '$y\' + p(x)y = q(x)$ biçimindeki denkleme **birinci mertebe lineer** denir. "Lineer": $y$ ve $y\'$ yalnız birinci kuvvetten bulunur, birbirleriyle çarpılmaz.\n\nÖrnek: $y\' + 2y = 4$ lineer. $y\' + y^2 = x$ lineer değil.',
+      viz: {
+        t: 'table',
+        head: ['Denklem', 'Lineer mi?'],
+        rows: [
+          ["$y' + 2y = 4$", 'evet'],
+          ["$y' + xy = x^2$", 'evet'],
+          ["$y' + y^2 = x$", 'hayır: $y^2$ var'],
+          ["$yy' = x$", "hayır: $y \\cdot y'$ var"],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -450,6 +686,17 @@ const lineerBirinci: Lesson = {
     {
       k: 'example',
       text: '$y\' + 2y = 4$ denklemini çöz.',
+      viz: {
+        t: 'plot',
+        x: [0, 3],
+        y: [-1, 6],
+        field: { f: (_x, y) => [1, 4 - 2 * y], n: 9 },
+        fns: [
+          { f: (x) => 2 + 2 * Math.exp(-2 * x), label: 'C = 2', tone: 'acc' },
+          { f: () => 2, label: 'C = 0', tone: 'ok' },
+          { f: (x) => 2 - 2 * Math.exp(-2 * x), label: 'C = −2', tone: 'info' },
+        ],
+      },
       lines: [
         '$p = 2$: $\\mu = e^{\\int 2 \\, dx} = e^{2x}$',
         'Çarp: $e^{2x}y\' + 2e^{2x}y = 4e^{2x}$. Sol taraf $(e^{2x}y)\'$',
@@ -473,12 +720,20 @@ const lineerBirinci: Lesson = {
         t: 'dyn',
         param: { label: 'y(0)', min: -2, max: 6, step: 0.5, value: 5 },
         view: (y0) => ({ t: 'plot', x: [0, 3], y: [-2, 6], fns: [{ f: (x) => 2 + (y0 - 2) * Math.exp(-2 * x), label: 'y(x)', tone: 'acc' }], hlines: [2], pts: [{ x: 0, y: y0, tone: 'acc' }] }),
-        caption: (y0) => `$y(0) = ${tex(y0)}$: $C = ${tex(y0 - 2)}$, $y = 2 ${y0 - 2 < 0 ? '-' : '+'} ${tex(Math.abs(y0 - 2))}e^{-2x}$`,
+        caption: (y0) => (y0 === 2 ? '$y(0) = 2$: $C = 0$, $y = 2$ (sabit çözüm, geçici kısım yok).' : `$y(0) = ${tex(y0)}$: $C = ${tex(y0 - 2)}$, $y = 2 ${y0 - 2 < 0 ? '-' : '+'} ${tex(Math.abs(y0 - 2))}e^{-2x}$`),
       },
     },
     {
       k: 'example',
       text: '$xy\' + y = 2x$, $y(1) = 3$ ($x > 0$) problemini çöz.',
+      viz: {
+        t: 'plot',
+        x: [0, 5],
+        y: [0, 7],
+        fns: [{ f: (x) => x + 2 / x, from: 0.05, tone: 'acc' }],
+        segs: [{ a: [0, 0], b: [5, 5], tone: 'dim', dash: true, label: 'y = x' }],
+        pts: [{ x: 1, y: 3, label: 'y(1) = 3', tone: 'ok' }],
+      },
       lines: [
         'Standart biçim: $x$\'e böl. $y\' + \\frac{1}{x}y = 2$',
         '$\\mu = e^{\\ln x} = x$. Aslında sol taraf zaten $(xy)\'$ idi.',
@@ -490,6 +745,14 @@ const lineerBirinci: Lesson = {
     {
       k: 'input',
       text: '$xy\' + 2y = 4x^2$, $y(1) = 2$ ($x > 0$) problemini çöz. $y(2)$ kaçtır?',
+      viz: {
+        t: 'plot',
+        x: [0, 3.2],
+        y: [0, 8],
+        field: { f: (x, y) => [1, 4 * x - (2 * y) / x], n: 9 },
+        pts: [{ x: 1, y: 2, label: 'y(1) = 2', tone: 'ok' }],
+        vlines: [2],
+      },
       answer: '17/4',
       hints: ['Standart biçim: $y\' + \\frac{2}{x}y = 4x$. $\\mu = x^2$.', '$(x^2y)\' = 4x^3$, yani $x^2y = x^4 + C$.'],
       solution: '$y = x^2 + \\frac{C}{x^2}$. $y(1) = 1 + C = 2$, $C = 1$. $y(2) = 4 + \\frac{1}{4} = \\frac{17}{4}$.',
@@ -498,10 +761,19 @@ const lineerBirinci: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Formül, $y\'$ katsayısı $1$ iken geçerlidir. $xy\' + 2y = 4x^2$ için $p = 2$ değil, $p = \\frac{2}{x}$\'tir: önce $x$\'e böl.\n\nİkinci sık hata: yalnız sol tarafı $\\mu$ ile çarpmak. Sağ taraf da $\\mu$ ile çarpılır: $(\\mu y)\' = \\mu q$.',
+      viz: {
+        t: 'table',
+        head: ["$xy' + 2y = 4x^2$", '$p$', '$\\mu$'],
+        rows: [
+          ['Bölmeden (yanlış)', '$2$', '$e^{2x}$'],
+          ["$x$'e bölünce (doğru)", '$\\frac{2}{x}$', '$x^2$'],
+        ],
+      },
     },
     {
       k: 'quiz',
       text: 'Tank: $100$ L su, litresinde $0{,}2$ kg tuz olan su $5$ L/dk girer, karışım $5$ L/dk çıkar. $Q\' = 1 - \\frac{Q}{20}$. Uzun vadede tankta kaç kg tuz olur?',
+      viz: tank('giren: 5 L/dk, litrede 0,2 kg tuz', 'çıkan: 5 L/dk'),
       options: ['$20$ kg', '$0$ kg', '$100$ kg', '$1$ kg', '$5$ kg'],
       answer: 0,
       why: '$Q = 20 + Ce^{-t/20}$: geçici kısım söner, $Q \\to 20$. Sezgi: sonunda tanktaki su giren suyla aynı derişimde olur: $0{,}2 \\cdot 100 = 20$ kg.',
@@ -517,6 +789,20 @@ const lineerBirinci: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- RC devresi: kondansatör $RQ\' + \\frac{Q}{C} = E$ denklemiyle dolar; telefon flaşı böyle şarj olur.\n- Damardan sabit hızla verilen ilacın kandaki düzeyi kalıcı bir değere yerleşir.\n- Karışım tankları: arıtma tesislerinde kirlilik derişimi.',
+      viz: {
+        t: 'plot',
+        x: [0, 5.2],
+        y: [0, 1.25],
+        fns: [{ f: (u) => 1 - Math.exp(-u), tone: 'acc' }],
+        hlines: [1],
+        pts: [
+          { x: 1, y: 1 - Math.exp(-1), label: '%63', tone: 'info' },
+          { x: 2, y: 1 - Math.exp(-2), label: '%86', tone: 'info' },
+          { x: 3, y: 1 - Math.exp(-3), label: '%95', tone: 'info' },
+        ],
+        xLabel: 't / RC',
+        yLabel: 'yük / tam yük',
+      },
     },
     {
       k: 'explain',
@@ -637,6 +923,28 @@ function damped(c: number): (t: number) => number {
   return (t) => C1 * Math.exp(r1 * t) + C2 * Math.exp(r2 * t);
 }
 
+/** a mass that hangs on a spring; x: how far the mass is below its rest position (−1 … 1) */
+function spring(x: number): Geo {
+  const yc = -5 - 1.5 * x;
+  const top = yc + 0.6;
+  const pts: Geo['pts'] = { A: [-1.6, 0], B: [1.6, 0], S: [0, 0], T: [0, top], P: [-0.6, yc - 0.6], Q: [0.6, yc - 0.6], R: [0.6, yc + 0.6], U: [-0.6, yc + 0.6], D: [-1.8, -5], E: [1.8, -5], K: [-3.4, 0.4], L: [3.4, -7.6] };
+  const segs: NonNullable<Geo['segs']> = ['AB', { s: 'DE', dash: true, tone: 'dim' }];
+  let prev = 'S';
+  for (let i = 1; i <= 8; i++) {
+    pts[`Z${i}`] = [i % 2 ? 0.45 : -0.45, (top * i) / 9];
+    segs.push({ s: `${prev}Z${i}`, tone: 'info' });
+    prev = `Z${i}`;
+  }
+  segs.push({ s: `${prev}T`, tone: 'info' });
+  // the restoring force: towards the rest position, as long as the displacement
+  if (Math.abs(x) >= 0.08) {
+    pts.F1 = [1.3, yc];
+    pts.F2 = [1.3, yc + 1.4 * x];
+    segs.push({ s: 'F1F2', arrow: true, tone: 'vio', label: 'F' });
+  }
+  return { t: 'geo', pts, polys: [{ p: 'PQRU', fill: 'acc', tone: 'acc' }], segs, texts: [{ at: [2.7, -5], s: 'denge', tone: 'dim' }], hide: Object.keys(pts) };
+}
+
 const DAMP = ['Aşırı sönümlü', 'Kritik sönümlü', 'Eksik sönümlü (sönen salınım)', 'Sönümsüz (sürekli salınım)', 'Kararsız (genlik büyür)'];
 
 const ikinciMertebe: Lesson = {
@@ -647,11 +955,35 @@ const ikinciMertebe: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir yaya kütle asılı. Aşağı çekip bırakırsın: kütle inip çıkar. Yay, uzamayla orantılı bir kuvvetle geri çeker: $F = -kx$ (Hooke yasası).\n\nNewton\'un ikinci yasası $F = mx\'\'$ ile birleşince bir **ikinci mertebe** denklem çıkar: $mx\'\' = -kx$.',
+      viz: {
+        t: 'dyn',
+        play: true,
+        param: { label: 't', min: 0, max: 12.5, step: 0.25, value: 0 },
+        view: (t) => spring(Math.cos(t)),
+        caption: (t) => {
+          const c = Math.cos(t);
+          const x = rd(c);
+          return `$x = ${tex(x)}$: ${c >= 0.08 ? 'kütle dengenin altında, kuvvet yukarı.' : c <= -0.08 ? 'kütle dengenin üstünde, kuvvet aşağı.' : 'kütle dengede, kuvvet sıfır.'}`;
+        },
+      },
     },
     {
       k: 'explain',
       text: '$\\omega^2 = \\frac{k}{m}$ yaz: $x\'\' + \\omega^2 x = 0$. Hangi fonksiyonun ikinci türevi kendisinin eksi katıdır? $(\\cos \\omega t)\'\' = -\\omega^2 \\cos \\omega t$. Sinüs de öyle.\n\nDenklem **lineer**dir: iki çözümün toplamı da çözümdür. Genel çözüm:\n\n$$x = A\\cos \\omega t + B\\sin \\omega t$$',
       rule: '$x\'\' + \\omega^2 x = 0$ ise $x = A\\cos \\omega t + B\\sin \\omega t$. Periyot $T = \\frac{2\\pi}{\\omega}$.',
+      viz: {
+        t: 'plot',
+        x: [0, 4 * Math.PI],
+        y: [-2, 3],
+        piTicks: true,
+        fns: [
+          { f: (t) => Math.cos(t), label: 'cos t', tone: 'info' },
+          { f: (t) => Math.sin(t), label: 'sin t', tone: 'vio' },
+          { f: (t) => Math.cos(t) + Math.sin(t), label: 'cos t + sin t', tone: 'acc' },
+        ],
+        xLabel: 't',
+        yLabel: 'x',
+      },
     },
     {
       k: 'explain',
@@ -674,10 +1006,32 @@ const ikinciMertebe: Lesson = {
       k: 'explain',
       text: 'Gerçek yaylarda sürtünme vardır: hızla orantılı bir $-cx\'$ kuvveti. Denklem $mx\'\' + cx\' + kx = 0$ olur.\n\n$x = e^{rt}$ dene. $e^{rt}$ hiç sıfır olmadığı için ona böl: $mr^2 + cr + k = 0$. Buna **karakteristik denklem** denir. Türev alma işi bir ikinci derece denkleme döndü.',
       rule: '$mx\'\' + cx\' + kx = 0$ için $x = e^{rt}$ denemesi karakteristik denklemi verir: $mr^2 + cr + k = 0$.',
+      viz: {
+        t: 'table',
+        head: ['Terim', '$x = e^{rt}$ konunca'],
+        rows: [
+          ["$mx''$", '$mr^2e^{rt}$'],
+          ["$cx'$", '$cre^{rt}$'],
+          ['$kx$', '$ke^{rt}$'],
+          ['Toplam', '$(mr^2 + cr + k)e^{rt}$'],
+        ],
+      },
     },
     {
       k: 'example',
       text: '$x\'\' + 3x\' + 2x = 0$, $x(0) = 1$, $x\'(0) = 0$ problemini çöz.',
+      viz: {
+        t: 'plot',
+        x: [0, 5],
+        y: [-1.5, 3.5],
+        fns: [
+          { f: (t) => 2 * Math.exp(-t), label: '2e^(−t)', tone: 'info', dash: true },
+          { f: (t) => -Math.exp(-2 * t), label: '−e^(−2t)', tone: 'vio', dash: true },
+          { f: (t) => 2 * Math.exp(-t) - Math.exp(-2 * t), label: 'x(t): toplam', tone: 'acc' },
+        ],
+        xLabel: 't',
+        yLabel: 'x',
+      },
       lines: [
         'Karakteristik denklem: $r^2 + 3r + 2 = 0$, yani $(r + 1)(r + 2) = 0$',
         'Kökler $-1$ ve $-2$: $x = C_1e^{-t} + C_2e^{-2t}$',
@@ -695,12 +1049,31 @@ const ikinciMertebe: Lesson = {
         t: 'dyn',
         param: { label: 'c', min: 0, max: 6, step: 0.5, value: 1 },
         view: (c) => ({ t: 'plot', x: [0, 8], y: [-1.2, 1.2], fns: [{ f: damped(c), label: 'x(t)', tone: c < 4 ? 'acc' : c === 4 ? 'ok' : 'info' }], hlines: [0], xLabel: 't', yLabel: 'x' }),
-        caption: (c) => `$c = ${tex(c)}$: $c^2 - 16 = ${tex(c * c - 16)}$. ${c === 0 ? 'Sönüm yok: sonsuza dek salınır.' : c < 4 ? 'Eksik sönüm: salınarak durur.' : c === 4 ? 'Kritik sönüm: salınmadan en hızlı döner.' : 'Aşırı sönüm: salınmadan, yavaşça döner.'}`,
+        caption: (c) => `$c^2 - 16 = ${tex(c * c - 16)}$: ${c === 0 ? 'sönüm yok, hep salınır.' : c < 4 ? 'eksik sönüm, salınarak durur.' : c === 4 ? 'kritik sönüm, en hızlı dönüş.' : 'aşırı sönüm, yavaş dönüş.'}`,
       },
     },
     {
       k: 'input',
       text: '$x\'\' + 6x\' + 25x = 0$ denkleminin çözümü $e^{\\alpha t}(A\\cos \\beta t + B\\sin \\beta t)$ biçimindedir ($\\beta > 0$). $\\beta$ kaçtır?',
+      viz: {
+        t: 'geo',
+        pts: { A: [-4.6, 0], B: [2, 0], C: [0, -3], D: [0, 3], R: [-2.4, 2], S: [-2.4, -2], G: [-2.4, 0], H: [0, 2] },
+        segs: [{ s: 'AB', arrow: true }, { s: 'CD', arrow: true }, { s: 'RG', dash: true, tone: 'dim' }, { s: 'RH', dash: true, tone: 'dim' }],
+        circles: [
+          { c: 'R', r: 0.13, fill: 'acc', tone: 'acc' },
+          { c: 'S', r: 0.13, fill: 'acc', tone: 'acc' },
+        ],
+        texts: [
+          { at: [-3.6, 2.5], s: 'α + iβ', tone: 'acc' },
+          { at: [-3.6, -2.5], s: 'α − iβ', tone: 'acc' },
+          { at: [0.9, 2], s: 'β = ?', tone: 'warn' },
+          { at: [-2.4, -0.5], s: 'α' },
+          { at: [2, -0.5], s: 'Re' },
+          { at: [0.6, 3], s: 'Im' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'R', 'S', 'G', 'H'],
+        note: 'Kökler karmaşık düzlemde. Şekil ölçekli değildir.',
+      },
       answer: 4,
       hints: ['Karakteristik denklem: $r^2 + 6r + 25 = 0$', 'Diskriminant: $36 - 100 = -64$. $r = \\frac{-6 \\pm 8i}{2}$'],
       solution: '$r = -3 \\pm 4i$. Yani $\\alpha = -3$, $\\beta = 4$: $x = e^{-3t}(A\\cos 4t + B\\sin 4t)$.',
@@ -709,6 +1082,17 @@ const ikinciMertebe: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'İşarete dikkat: $x\'\' + 4x = 0$ salınım verir ($r = \\pm 2i$). $x\'\' - 4x = 0$ ise üstel çözüm verir ($r = \\pm 2$): $C_1e^{2t} + C_2e^{-2t}$.\n\nÇift kökte $C_1e^{rt} + C_2e^{rt}$ yazma: bu tek bir fonksiyondur. İkinci çözüm $te^{rt}$\'dir.',
+      viz: {
+        t: 'plot',
+        x: [0, 3.5],
+        y: [-2, 10],
+        fns: [
+          { f: (t) => Math.cos(2 * t), label: 'x″ + 4x = 0', tone: 'acc' },
+          { f: (t) => Math.cosh(2 * t), label: 'x″ − 4x = 0', tone: 'info' },
+        ],
+        xLabel: 't',
+        yLabel: 'x',
+      },
     },
     {
       k: 'quiz',
@@ -723,11 +1107,33 @@ const ikinciMertebe: Lesson = {
       when: '1740\'lar',
       who: 'Leonhard Euler',
       text: 'Hooke, yay yasasını 1678\'de yayımladı. Sabit katsayılı lineer denklemleri genel olarak çözen yöntem Euler\'den gelir: $e^{rt}$ dene, cebirsel denklemi çöz.\n\nKarmaşık kökleri sinüs ve kosinüse çeviren de yine Euler\'in formülüdür.',
+      viz: {
+        t: 'dyn',
+        play: true,
+        param: { label: 'θ', min: 0, max: 360, step: 5, value: 60, unit: '°' },
+        view: (d) => ({ t: 'ucircle', deg: d, show: ['sin', 'cos'] }),
+        caption: (d) => {
+          const c = rd(Math.cos((d * Math.PI) / 180));
+          const sn = rd(Math.sin((d * Math.PI) / 180));
+          return `$e^{i\\theta} = \\cos\\theta + i\\sin\\theta = ${tex(c)} ${sn < 0 ? '-' : '+'} ${tex(Math.abs(sn))}i$`;
+        },
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Otomobil amortisörleri kritik sönüme yakın ayarlanır: tümsekten sonra araba sallanmadan oturur.\n- RLC devresi aynı denklemi sağlar: radyo, istasyonun frekansına bu devreyle ayarlanır.\n- Gökdelenlerdeki dev sönüm kütleleri depremde ve rüzgârda salınımı azaltır.',
+      viz: {
+        t: 'plot',
+        x: [0, 8],
+        y: [-1, 1.6],
+        fns: [
+          { f: damped(1), label: 'az sönüm: sallanır', tone: 'info' },
+          { f: damped(4), label: 'kritik sönüm: oturur', tone: 'acc' },
+        ],
+        xLabel: 't',
+        yLabel: 'x',
+      },
     },
     {
       k: 'explain',
@@ -835,6 +1241,20 @@ function spiral(a: number) {
   return segs;
 }
 
+/** av–avcı örneği: x' = x(1 − y), y' = y(x − 1); denge (1, 1) */
+const lvField = (x: number, y: number): [number, number] => [x * (1 - y), y * (x - 1)];
+const lvPath = (x0: number, T: number) => {
+  const f = flow(([x, y]) => lvField(x, y), [x0, 1], T);
+  return (t: number): [number, number] => {
+    const [x, y] = f(t);
+    return [x, y];
+  };
+};
+const LV = lvPath(2, 14);
+const LV_ORBITS = [1.4, 2, 2.6].map((x0) => lvPath(x0, 8));
+/** salgın modeli: s' = −0,4si, i' = 0,4si − 0,1i, r' = 0,1i */
+const SIR = flow(([sv, iv]) => [-0.4 * sv * iv, 0.4 * sv * iv - 0.1 * iv, 0.1 * iv], [0.99, 0.01, 0], 80);
+
 const fazDuzlemi: Lesson = {
   id: 'uni-faz-duzlemi',
   goal: 'İki boyutlu bir sistemin denge noktalarını bulabilir, lineer sistemi özdeğerlerle çözebilir ve dengenin türünü faz düzleminde yorumlayabilirsin.',
@@ -843,11 +1263,44 @@ const fazDuzlemi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir adada tavşanlar ve tilkiler var. Tavşan çoğalınca tilkilerin yiyeceği artar, tilkiler çoğalır. Tilkiler çoğalınca tavşanlar azalır.\n\nİki nicelik birbirinin değişimini belirliyor. Tek bir denklem yetmez: bir **sistem** gerekir.',
+      viz: {
+        t: 'plot',
+        x: [0, 14],
+        y: [0, 3],
+        fns: [
+          { f: (t) => LV(t)[0], label: 'tavşan', tone: 'acc' },
+          { f: (t) => LV(t)[1], label: 'tilki', tone: 'info' },
+        ],
+        xLabel: 't',
+        yLabel: 'sayı',
+      },
     },
     {
       k: 'explain',
       text: 'Bir **sistem**: $x\' = f(x, y)$, $y\' = g(x, y)$. Her an $(x(t), y(t))$ düzlemde bir noktadır. Zaman geçtikçe nokta bir yol çizer: **yörünge**. Bu düzleme **faz düzlemi** denir.\n\n$f = g = 0$ olan noktada hareket yoktur: **denge noktası**.',
       rule: 'Denge noktası: $f(x, y) = 0$ ve $g(x, y) = 0$. Orada başlayan çözüm sabit kalır.',
+      viz: {
+        t: 'dyn',
+        play: true,
+        param: { label: 't', min: 0, max: 7, step: 0.1, value: 1.5 },
+        view: (t) => {
+          const [x, y] = LV(t);
+          return {
+            t: 'plot',
+            x: [0, 2.6],
+            y: [0, 2.6],
+            field: { f: lvField, n: 9 },
+            curves: [{ p: LV, t: [0, t], tone: 'acc' }],
+            pts: [
+              { x: 1, y: 1, label: 'denge', tone: 'ok' },
+              { x, y, tone: 'acc' },
+            ],
+            xLabel: 'tavşan x',
+            yLabel: 'tilki y',
+          };
+        },
+        caption: (t) => `$t = ${tex(t)}$: nokta $(x, y) \\approx (${tex(rd(LV(t)[0]))};\\ ${tex(rd(LV(t)[1]))})$`,
+      },
     },
     {
       k: 'quiz',
@@ -858,12 +1311,44 @@ const fazDuzlemi: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Lineer sistem**: $\\mathbf{X}\' = A\\mathbf{X}$, $A$ bir $2 \\times 2$ matris. $\\mathbf{X} = \\mathbf{v}e^{\\lambda t}$ dene: $\\lambda \\mathbf{v} = A\\mathbf{v}$.\n\n$A\\mathbf{v} = \\lambda \\mathbf{v}$ sağlayan sıfırdan farklı $\\mathbf{v}$\'ye **özvektör**, $\\lambda$\'ya **özdeğer** denir. Özdeğerler $\\det(A - \\lambda I) = 0$ denkleminin kökleridir.',
+      text: '**Lineer sistem**: $\\mathbf{X}\' = A\\mathbf{X}$, $A$ bir $2 \\times 2$ matris. $\\mathbf{X} = \\mathbf{v}e^{\\lambda t}$ dene: $\\lambda \\mathbf{v} = A\\mathbf{v}$.\n\n$A\\mathbf{v} = \\lambda \\mathbf{v}$ sağlayan sıfırdan farklı $\\mathbf{v}$\'ye **özvektör**, $\\lambda$\'ya **özdeğer** denir. Özdeğerler $\\det(A - \\lambda I) = 0$ denkleminin kökleridir.\n\nTahta: $A$\'nın satırları $(1, 2)$ ve $(2, 1)$.',
       rule: '$\\mathbf{X}\' = A\\mathbf{X}$ için $\\mathbf{v}e^{\\lambda t}$ çözümdür $\\iff$ $A\\mathbf{v} = \\lambda\\mathbf{v}$. Özdeğerler: $\\lambda^2 - (\\operatorname{iz} A)\\lambda + \\det A = 0$.',
+      viz: {
+        t: 'dyn',
+        play: true,
+        param: { label: 'θ', min: 0, max: 180, step: 5, value: 20, unit: '°' },
+        view: (d) => {
+          const c = Math.cos((d * Math.PI) / 180);
+          const sn = Math.sin((d * Math.PI) / 180);
+          return {
+            t: 'plot',
+            x: [-3.3, 3.3],
+            y: [-2.4, 2.4],
+            equal: true,
+            curves: [{ p: (a) => [Math.cos(a), Math.sin(a)], t: [0, 2 * Math.PI], tone: 'dim', dash: true }],
+            segs: [
+              { a: [0, 0], b: [c + 2 * sn, 2 * c + sn], tone: 'info', arrow: true, label: 'Au' },
+              { a: [0, 0], b: [c, sn], tone: 'acc', arrow: true, label: 'u' },
+            ],
+          };
+        },
+        caption: (d) => (d === 45 ? '$\\theta = 45^\\circ$: $A\\mathbf{u} = 3\\mathbf{u}$. Özvektör, $\\lambda = 3$.' : d === 135 ? '$\\theta = 135^\\circ$: $A\\mathbf{u} = -\\mathbf{u}$. Özvektör, $\\lambda = -1$.' : `$\\theta = ${d}^\\circ$: $A\\mathbf{u}$ ile $\\mathbf{u}$ aynı doğruda değil.`),
+      },
     },
     {
       k: 'example',
       text: '$x\' = x + 2y$, $y\' = 2x + y$ sistemini çöz.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-3, 4.2],
+        equal: true,
+        field: { f: (x, y) => [x + 2 * y, 2 * x + y] },
+        fns: [
+          { f: (x) => x, label: 'λ = 3: uzaklaşır', tone: 'acc' },
+          { f: (x) => -x, label: 'λ = −1: yaklaşır', tone: 'info' },
+        ],
+      },
       lines: [
         `Matris: $A = ${M(1, 2, 2, 1)}$`,
         '$\\det(A - \\lambda I) = (1 - \\lambda)^2 - 4 = 0$: $\\lambda = 3$ ya da $\\lambda = -1$',
@@ -880,7 +1365,7 @@ const fazDuzlemi: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'a', min: -0.5, max: 0.5, step: 0.1, value: -0.2 },
-        view: (a) => ({ t: 'plot', x: [-3.2, 3.2], y: [-3.2, 3.2], segs: spiral(a), pts: [{ x: 2, y: 0, tone: 'info', label: 'başla' }, { x: 0, y: 0, tone: 'fg' }] }),
+        view: (a) => ({ t: 'plot', x: [-3.2, 3.2], y: [-3.2, 3.2], equal: true, segs: spiral(a), pts: [{ x: 2, y: 0, tone: 'info', label: 'başla' }, { x: 0, y: 0, tone: 'fg' }] }),
         caption: (a) => {
           const v = Math.round(a * 10) / 10;
           return `$\\lambda = ${tex(v)} \\pm i$: ${v < 0 ? 'içe sarmal, denge kararlı.' : v > 0 ? 'dışa sarmal, denge kararsız.' : 'merkez: yörünge kapalı bir çember.'}`;
@@ -898,6 +1383,22 @@ const fazDuzlemi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'İzin negatif olması kararlılığa yetmez. $\\det A < 0$ ise özdeğerler zıt işaretlidir ve denge her zaman eyerdir.\n\nLineer olmayan sistemde denge noktasının türünü, o noktadaki türev matrisinin (Jacobi matrisi) özdeğerleri belirler. Yalnız merkez durumunda bu yaklaşım karar veremez.',
+      viz: {
+        t: 'plot',
+        x: [-4, 4],
+        y: [-3, 5],
+        areas: [{ f: () => 0, g: () => -3, from: -4, to: 4, tone: 'warn' }],
+        fns: [{ f: (x) => (x * x) / 4, tone: 'dim' }],
+        pts: [
+          { x: 0, y: -1.6, label: 'eyer', tone: 'warn' },
+          { x: -2.8, y: 1, label: 'kararlı düğüm', tone: 'ok' },
+          { x: 2.8, y: 1, label: 'kararsız düğüm', tone: 'err' },
+          { x: -2.2, y: 3.6, label: 'içe sarmal', tone: 'ok' },
+          { x: 1.2, y: 3.6, label: 'dışa sarmal', tone: 'err' },
+        ],
+        xLabel: 'iz A',
+        yLabel: 'det A',
+      },
     },
     {
       k: 'quiz',
@@ -912,11 +1413,32 @@ const fazDuzlemi: Lesson = {
       when: '1925–1926',
       who: 'Alfred Lotka ve Vito Volterra',
       text: 'Birinci Dünya Savaşı\'nda Adriyatik\'te balıkçılık azaldı ve ağlarda köpekbalığı gibi yırtıcıların oranı arttı. Volterra bu veriyi açıklamak için av–avcı modelini kurdu. Lotka aynı denklemlere bağımsız olarak ulaştı.\n\nModelde nüfuslar dengenin çevresinde kapalı yörüngelerde döner.',
+      viz: {
+        t: 'plot',
+        x: [0, 3],
+        y: [0, 3],
+        curves: LV_ORBITS.map((p, i) => ({ p, t: [0, 8] as [number, number], tone: 'acc' as const, arrow: i === 1 })),
+        pts: [{ x: 1, y: 1, label: 'denge', tone: 'ok' }],
+        xLabel: 'av',
+        yLabel: 'avcı',
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Salgın modelleri (SIR): sağlam, hasta ve iyileşmiş kişi sayıları birbirine bağlı bir sistemdir.\n- Kontrol mühendisliğinde bir uçağın ya da dronun dengesi, özdeğerlerin gerçel kısımlarıyla denetlenir.\n- Kimyada bazı tepkimeler renk değiştirerek salınır; faz düzleminde kapalı yörünge görünür.',
+      viz: {
+        t: 'plot',
+        x: [0, 80],
+        y: [0, 1.4],
+        fns: [
+          { f: (t) => SIR(t)[0], label: 'sağlam', tone: 'info' },
+          { f: (t) => SIR(t)[1], label: 'hasta', tone: 'acc' },
+          { f: (t) => SIR(t)[2], label: 'iyileşmiş', tone: 'ok' },
+        ],
+        xLabel: 'gün',
+        yLabel: 'oran',
+      },
     },
     {
       k: 'explain',
@@ -1020,6 +1542,27 @@ const laplace: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Logaritma, çarpmayı toplamaya çevirir: zor işlem kolay işleme döner, sonra geri çevrilir.\n\nBir mühendis devreye ani bir gerilim verir ve akımı bulmak ister. Türevli bir denklemi cebirsel bir denkleme çeviren bir dönüşüm olsaydı? Laplace dönüşümü bunu yapar.',
+      viz: {
+        t: 'geo',
+        pts: { A: [3.4, 4], B: [6.4, 4], C: [10, 3.2], D: [10, 0.8], E: [8.6, 0], F: [1.4, 0], G: [0, 3.2], H: [0, 0.8], M: [-2.6, 4.9], N: [12.6, -0.9] },
+        segs: [
+          { s: 'AB', arrow: true, tone: 'acc' },
+          { s: 'CD', arrow: true, tone: 'ok' },
+          { s: 'EF', arrow: true, tone: 'acc' },
+          { s: 'GH', arrow: true, tone: 'dim', dash: true },
+        ],
+        texts: [
+          { at: [0, 4], s: 'türevli denklem' },
+          { at: [10, 4], s: 'cebirsel denklem' },
+          { at: [10, 0], s: 'Y(s)' },
+          { at: [0, 0], s: 'y(t)' },
+          { at: [4.9, 4.7], s: 'L', tone: 'acc' },
+          { at: [11.6, 2], s: 'cebir', tone: 'ok' },
+          { at: [5, -0.7], s: 'L⁻¹', tone: 'acc' },
+          { at: [-1.6, 2], s: 'zor yol', tone: 'dim' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'N'],
+      },
     },
     {
       k: 'explain',
@@ -1035,6 +1578,13 @@ const laplace: Lesson = {
     {
       k: 'example',
       text: '$\\mathcal{L}\\{1\\}$ ve $\\mathcal{L}\\{e^{at}\\}$ dönüşümlerini hesapla.',
+      viz: {
+        t: 'dyn',
+        play: true,
+        param: { label: 'T', min: 0, max: 8, step: 0.2, value: 1 },
+        view: (T) => ({ t: 'plot', x: [0, 8], y: [0, 1.2], fns: [{ f: (t) => Math.exp(-t), label: 'e^(−st), s = 1', tone: 'acc' }], area: { f: (t) => Math.exp(-t), from: 0, to: T }, vlines: [T], xLabel: 't' }),
+        caption: (T) => `$\\int_0^{${tex(T)}} e^{-t} \\, dt \\approx ${tex(rd(1 - Math.exp(-T), 3))}$. $T$ büyüdükçe alan $\\frac{1}{s} = 1$\'e yaklaşır.`,
+      },
       lines: [
         '$\\mathcal{L}\\{1\\} = \\int_0^\\infty e^{-st} \\, dt = \\left[-\\frac{e^{-st}}{s}\\right]_0^\\infty = \\frac{1}{s}$ ($s > 0$)',
         '$\\mathcal{L}\\{e^{at}\\} = \\int_0^\\infty e^{-(s - a)t} \\, dt$',
@@ -1053,6 +1603,14 @@ const laplace: Lesson = {
       k: 'explain',
       text: 'Asıl güç şurada: türev, $s$ ile çarpmaya döner.\n\n$$\\mathcal{L}\\{f\'\\} = sF(s) - f(0)$$\n\n$$\\mathcal{L}\\{f\'\'\\} = s^2F(s) - sf(0) - f\'(0)$$\n\nBaşlangıç koşulları formülün içine kendiliğinden girer.',
       rule: '$\\mathcal{L}\\{f\'\\} = sF - f(0)$ ve $\\mathcal{L}\\{f\'\'\\} = s^2F - sf(0) - f\'(0)$.',
+      viz: {
+        t: 'table',
+        head: ['$f$', '$F$', '$sF - f(0)$'],
+        rows: [
+          ['$1$', '$\\frac{1}{s}$', '$1 - 1 = 0$'],
+          ['$e^{2t}$', '$\\frac{1}{s - 2}$', '$\\frac{s}{s - 2} - 1 = \\frac{2}{s - 2}$'],
+        ],
+      },
     },
     {
       k: 'example',
@@ -1084,6 +1642,15 @@ const laplace: Lesson = {
     {
       k: 'example',
       text: '$y\' + 2y = 4$, $y(0) = 1$ problemini Laplace ile çöz.',
+      viz: {
+        t: 'plot',
+        x: [0, 3],
+        y: [0, 3],
+        fns: [{ f: (t) => 2 - Math.exp(-2 * t), label: 'y = 2 − e^(−2t)', tone: 'acc' }],
+        hlines: [2],
+        pts: [{ x: 0, y: 1, label: 'y(0) = 1', tone: 'ok' }],
+        xLabel: 't',
+      },
       lines: [
         'Dönüştür: $sY - 1 + 2Y = \\frac{4}{s}$',
         'Cebir: $Y(s + 2) = 1 + \\frac{4}{s}$, yani $Y = \\frac{1}{s + 2} + \\frac{4}{s(s + 2)}$',
@@ -1096,6 +1663,15 @@ const laplace: Lesson = {
     {
       k: 'input',
       text: '$y\'\' + 4y = 0$, $y(0) = 0$, $y\'(0) = 6$. Laplace ile çöz: çözüm $y = A\\sin 2t$ biçimindedir. $A$ kaçtır?',
+      viz: {
+        t: 'plot',
+        x: [-0.2, 1.6],
+        y: [-1, 4.5],
+        fns: [{ f: (t) => Math.sin(2 * t), label: 'sin 2t: başta eğim 2', tone: 'dim', dash: true }],
+        segs: [{ a: [0, 0], b: [0.6, 3.6], tone: 'ok', arrow: true, label: "eğim y'(0) = 6" }],
+        pts: [{ x: 0, y: 0, label: 'y(0) = 0', tone: 'ok' }],
+        xLabel: 't',
+      },
       answer: 3,
       hints: ['Dönüştür: $s^2Y - s \\cdot 0 - 6 + 4Y = 0$', '$Y = \\frac{6}{s^2 + 4}$. Tabloda $\\sin 2t \\to \\frac{2}{s^2 + 4}$.'],
       solution: '$Y = \\frac{6}{s^2 + 4} = 3 \\cdot \\frac{2}{s^2 + 4}$. Geri dönüşüm: $y = 3\\sin 2t$, $A = 3$.',
@@ -1118,6 +1694,18 @@ const laplace: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Kontrol mühendisliği: otomobilin hız sabitleyicisi ve dronların dengesi, $s$ düzleminde "transfer fonksiyonu" ile tasarlanır.\n- Elektrik devrelerinde anahtar kapanınca oluşan akım Laplace ile hesaplanır.\n- Sinyal işlemede filtreler $s$-düzlemindeki kutuplarıyla tanımlanır.',
+      viz: {
+        t: 'plot',
+        x: [-1, 5],
+        y: [0, 1.6],
+        fns: [
+          { f: () => 0, to: 0, label: 'gerilim: anahtar t = 0 anında kapanır', tone: 'info' },
+          { f: () => 1, from: 0, tone: 'info' },
+          { f: (t) => (t < 0 ? 0 : 1 - Math.exp(-t)), label: 'akım', tone: 'acc' },
+        ],
+        segs: [{ a: [0, 0], b: [0, 1], tone: 'info', dash: true }],
+        xLabel: 't',
+      },
     },
     {
       k: 'explain',
