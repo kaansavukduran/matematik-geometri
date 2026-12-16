@@ -193,7 +193,7 @@ export function chart(v: Chart): string {
     const R = 72;
     let a = -Math.PI / 2;
     data.forEach((d, i) => {
-      const tone = (['acc', 'info', 'ok', 'vio', 'warn', 'err', 'dim'] as Tone[])[i % 7];
+      const tone = d.tone ?? (['acc', 'info', 'ok', 'vio', 'warn', 'err', 'dim'] as Tone[])[i % 7];
       const da = (d.value / total) * 2 * Math.PI;
       const p0 = [cx + R * Math.cos(a), cy + R * Math.sin(a)];
       const p1 = [cx + R * Math.cos(a + da), cy + R * Math.sin(a + da)];

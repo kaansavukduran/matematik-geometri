@@ -138,3 +138,12 @@ describe('plot: nokta kırpma ve açıklama köşesi', () => {
     clean(br);
   });
 });
+
+describe('daire grafiği: dilim rengi', () => {
+  it('tone verilen dilim o rengi alır', () => {
+    const a = vizHtml({ t: 'chart', kind: 'pie', data: [{ label: 'Kırmızı', value: 2, tone: 'err' }, { label: 'Mavi', value: 1, tone: 'info' }] });
+    const b = vizHtml({ t: 'chart', kind: 'pie', data: [{ label: 'Kırmızı', value: 2 }, { label: 'Mavi', value: 1 }] });
+    expect(a).not.toBe(b);
+    clean(a);
+  });
+});
