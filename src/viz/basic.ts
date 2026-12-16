@@ -1,6 +1,6 @@
 // Drawings for the first stages: number line, fraction strips, base-ten blocks, counters, squared paper, ruler, clock, balance.
 import type { ArrayViz, Balance, Blocks, Clock, Dots, FracViz, GridViz, NumLine, Ruler, Tone } from '../content/types';
-import { arrowHead, circle, col, line, num, path, r2, rect, svg, text } from './svg';
+import { arrowHead, circle, col, inside, line, num, path, r2, rect, svg, text } from './svg';
 
 const GROUP_TONES: Tone[] = ['acc', 'info', 'ok', 'vio'];
 
@@ -27,16 +27,16 @@ export function numline(v: NumLine): string {
       const xv = v.min + i * step;
       const big = i % every === 0;
       s += line(X(xv), y - (big ? 6 : 3.5), X(xv), y + (big ? 6 : 3.5), { tone: big ? 'fg' : 'dim', w: big ? 1.4 : 1 });
-      if (big && !tt.has(r2(xv))) s += text(X(xv), y + 22, num(xv), { size: 12, tone: 'fg' });
+      if (big && !tt.has(r2(xv))) s += text(inside(X(xv), num(xv), W), y + 22, num(xv), { size: 12, tone: 'fg' });
     }
   else {
     const st = (span / 10) | 0 || 1;
     for (let xv = v.min; xv <= v.max; xv += st) {
       s += line(X(xv), y - 6, X(xv), y + 6, { w: 1.4 });
-      if (!tt.has(r2(xv))) s += text(X(xv), y + 22, num(xv), { size: 12 });
+      if (!tt.has(r2(xv))) s += text(inside(X(xv), num(xv), W), y + 22, num(xv), { size: 12 });
     }
   }
-  for (const [xv, t] of tt) s += text(X(xv), y + 22, t, { size: 12, tone: 'fg', bold: true });
+  for (const [xv, t] of tt) s += text(inside(X(xv), t, W), y + 22, t, { size: 12, tone: 'fg', bold: true });
   for (const g of v.ranges ?? []) {
     const a = g.from === undefined ? 8 : X(g.from);
     const b = g.to === undefined ? W - 8 : X(g.to);
@@ -58,7 +58,7 @@ export function numline(v: NumLine): string {
   }
   for (const mk of v.marks ?? []) {
     s += circle(X(mk.x), y, 5, { tone: mk.tone ?? 'acc', fill: col(mk.tone ?? 'acc') });
-    if (mk.label) s += text(X(mk.x), y - 11, mk.label, { size: 12.5, tone: mk.tone ?? 'acc', bold: true, halo: true });
+    if (mk.label) s += text(inside(X(mk.x), mk.label, W, 12.5), y - 11, mk.label, { size: 12.5, tone: mk.tone ?? 'acc', bold: true, halo: true });
   }
   return svg(W, H, s, `Sayı doğrusu: ${num(v.min)} ile ${num(v.max)} arası`);
 }

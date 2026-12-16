@@ -1,6 +1,7 @@
 // The newer plot features: parametric curves, a region between two graphs, an arrow field, π ticks, equal axes.
 import { describe, expect, it } from 'vitest';
 import { vizHtml } from '../src/viz';
+import { num } from '../src/viz/svg';
 
 const clean = (html: string) => expect(html).not.toMatch(/NaN|Infinity|undefined/);
 
@@ -162,5 +163,19 @@ describe('koordinat: geniş y sayıları', () => {
     const wide = vizHtml({ t: 'plot', x: [0, 10], y: [0, 4000] });
     const firstX = (h: string) => Number(/<line x1="([\d.]+)"/.exec(h)![1]);
     expect(firstX(wide)).toBeGreaterThan(firstX(narrow));
+  });
+});
+
+describe('sayı biçimi ve sayı doğrusu uçları', () => {
+  it('10 000 ve üstü binlik boşlukla yazılır', () => {
+    expect(num(2400000)).toBe('2\u202f400\u202f000');
+    expect(num(1000)).toBe('1000');
+    expect(num(-12345.5)).toBe('−12\u202f345,5');
+  });
+  it('sayı doğrusunun ucundaki uzun sayı çizimin içinde kalır', () => {
+    const h = vizHtml({ t: 'numline', min: 2400000, max: 2500000, step: 100000 });
+    const xs = [...h.matchAll(/<text x="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(Math.min(...xs)).toBeGreaterThan(20);
+    expect(Math.max(...xs)).toBeLessThan(320);
   });
 });

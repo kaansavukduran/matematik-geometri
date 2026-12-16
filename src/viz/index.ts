@@ -5,6 +5,7 @@ import { array, balance, blocks, clock, dots, frac, grid, numline, ruler } from 
 import { geo } from './geo';
 import { solid, tree, venn } from './misc';
 import { chart, plot, ucircle } from './plot';
+import { num } from './svg';
 
 /** the SVG (or HTML) text of a visual without a slider */
 export function vizHtml(v: Exclude<Visual, Dyn>): string {
@@ -81,7 +82,7 @@ export function renderViz(v: Visual): HTMLElement {
   const fit = fitWidth(pic);
   const draw = () => {
     const x = Number(range.value);
-    const shown = `${String(x).replace('.', ',').replace('-', '−')}${v.param.unit ?? ''}`;
+    const shown = `${num(x)}${v.param.unit ?? ''}`;
     out.textContent = shown;
     range.setAttribute('aria-valuetext', shown);
     const inner = v.view(x);

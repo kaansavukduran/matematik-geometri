@@ -64,7 +64,16 @@ export function arrowHead(x: number, y: number, ang: number, tone?: Tone, size =
 /** numbers on axes: a decimal comma and a real minus sign */
 export function num(x: number): string {
   const r = Math.round(x * 1000) / 1000;
-  return (r < 0 ? '−' : '') + String(Math.abs(r)).replace('.', ',');
+  const [i, d] = String(Math.abs(r)).split('.');
+  // 10 000 and up: a narrow space between groups of three digits (Turkish writing)
+  const g = i.length > 4 ? i.replace(/\B(?=(\d{3})+$)/g, '\u202f') : i;
+  return (r < 0 ? '−' : '') + g + (d ? ',' + d : '');
+}
+
+/** the x of a centred label that stays inside 0..W (a long number at the end of a line is not cut) */
+export function inside(x: number, label: string, W: number, size = 12): number {
+  const half = label.length * size * 0.29;
+  return Math.min(W - 2 - half, Math.max(2 + half, x));
 }
 
 /** a "nice" distance between axis numbers so that about `want` numbers fit in `span` */
