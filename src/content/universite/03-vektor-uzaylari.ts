@@ -1,5 +1,5 @@
 // Üniversite · Vektör uzayları
-import type { Lesson } from '../types';
+import type { Lesson, Plot, Tone } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { fr, tex } from '../../core/num';
 
@@ -61,6 +61,62 @@ function rank(rows: number[][]): number {
 
 const dot = (u: number[], v: number[]) => u.reduce((s, x, i) => s + x * v[i], 0);
 
+// ---------------------------------------------------------------- drawing helpers
+type P2 = [number, number];
+type PSeg = NonNullable<Plot['segs']>[number];
+type PCurve = NonNullable<Plot['curves']>[number];
+const TAU = 2 * Math.PI;
+const r2d = (x: number) => Math.round(x * 100) / 100;
+
+/** an arrow (vector) in a plot */
+const arr = (b: P2, tone: Tone, label?: string, a: P2 = [0, 0], dash = false): PSeg => ({ a, b, tone, arrow: true, ...(label ? { label } : {}), ...(dash ? { dash } : {}) });
+
+/** a plain segment in a plot */
+const sg = (a: P2, b: P2, tone: Tone, dash = true, label?: string): PSeg => ({ a, b, tone, dash, ...(label ? { label } : {}) });
+
+/** the image of the unit circle under the matrix [[a, b], [c, d]] (the unit circle itself for the identity) */
+const ell = (m: [number, number, number, number], tone: Tone, dash = false, label?: string): PCurve => ({
+  p: (t: number): P2 => [m[0] * Math.cos(t) + m[1] * Math.sin(t), m[2] * Math.cos(t) + m[3] * Math.sin(t)],
+  t: [0, TAU],
+  tone,
+  dash,
+  ...(label ? { label } : {}),
+});
+
+/** the matrix [[a, b], [c, d]] applied to a point */
+const ap = (m: [number, number, number, number], x: P2): P2 => [m[0] * x[0] + m[1] * x[1], m[2] * x[0] + m[3] * x[1]];
+
+/** the part of the segment ab inside the window w = [x0, x1, y0, y1] (plot segments are not clipped) */
+function clip(a: P2, b: P2, w: [number, number, number, number]): [P2, P2] | null {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const sides: [number, number][] = [[-dx, a[0] - w[0]], [dx, w[1] - a[0]], [-dy, a[1] - w[2]], [dy, w[3] - a[1]]];
+  for (const [p, q] of sides) {
+    if (Math.abs(p) < 1e-12) {
+      if (q < 0) return null;
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r);
+    else t1 = Math.min(t1, r);
+    if (t0 > t1) return null;
+  }
+  return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]];
+}
+
+/** the lines x = i and y = i (|i| ≤ n) moved by the matrix m and cut to the window w: a bent grid */
+function gridOf(m: [number, number, number, number], n: number, w: [number, number, number, number], tone: Tone = 'dim'): PSeg[] {
+  const out: PSeg[] = [];
+  for (let i = -n; i <= n; i++)
+    for (const [a, b] of [[ap(m, [i, -n]), ap(m, [i, n])], [ap(m, [-n, i]), ap(m, [n, i])]] as [P2, P2][]) {
+      const c = clip(a, b, w);
+      if (c) out.push({ a: c[0], b: c[1], tone, dash: true });
+    }
+  return out;
+}
+
 // ---------------------------------------------------------------- Vektör uzayı ve alt uzay
 const vektorUzayi: Lesson = {
   id: 'uni-vektor-uzayi',
@@ -70,6 +126,14 @@ const vektorUzayi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Okları toplayabilir ve bir sayıyla uzatabilirsin. Polinomları da toplayabilir ve bir sayıyla çarpabilirsin. Ses sinyallerini de.\n\nBu nesneler çok farklı ama aynı iki işlemle aynı kurallara uyuyor. Kuralları bir kez incelersek sonuçlar hepsinde geçerli olur.',
+      viz: {
+        t: 'plot',
+        x: [-0.5, 5],
+        y: [-0.5, 3.8],
+        equal: true,
+        tick: 1,
+        segs: [arr([3, 1], 'acc', 'u'), arr([1, 2], 'info', 'v'), sg([3, 1], [4, 3], 'dim'), sg([1, 2], [4, 3], 'dim'), arr([4, 3], 'ok', 'u + v')],
+      },
     },
     {
       k: 'explain',
@@ -96,6 +160,16 @@ const vektorUzayi: Lesson = {
         'Aksiyomlar katsayılar üzerinde sayı kurallarıdır: hepsi sağlanır.',
         'Sonuç: $P_2$ bir vektör uzayıdır. $a + bx + cx^2$ ile $(a, b, c)$ aynı biçimde davranır.',
       ],
+      viz: {
+        t: 'table',
+        head: ['Polinom', 'Katsayı vektörü'],
+        rows: [
+          ['$p = 1 + 2x - x^2$', '$(1, 2, -1)$'],
+          ['$q = 3 - x + 4x^2$', '$(3, -1, 4)$'],
+          ['$p + q = 4 + x + 3x^2$', '$(4, 1, 3)$'],
+          ['$5p = 5 + 10x - 5x^2$', '$(5, 10, -5)$'],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -133,12 +207,28 @@ const vektorUzayi: Lesson = {
       k: 'example',
       text: 'Neden yalnız üç koşul yeter? Sekiz aksiyomun hepsini denetlemek gerekmez mi?',
       lines: [
-        'Değişme, birleşme, dağılma gibi aksiyomlar özdeşliktir. $V$\'de her vektör için doğruysa $W$\'deki vektörler için de doğrudur.',
+        'Değişme, birleşme, dağılma özdeşliktir: $V$\'nin her vektörü için doğruysa $W$\'dekiler için de doğrudur.',
         'Geriye "sonuç $W$\'de kalıyor mu?" soruları kalır.',
         'Sıfır vektörü: ilk koşul.',
-        'Ters vektör: $-\\mathbf{v} = (-1)\\mathbf{v}$. Skalerle çarpmaya kapalılıktan $W$\'dedir.',
-        'Öyleyse üç koşul, $W$\'nin bir vektör uzayı olması için yeterlidir.',
+        'Ters vektör: $-\\mathbf{v} = (-1)\\mathbf{v}$, ölçeklemeye kapalılıktan $W$\'de.',
+        'Öyleyse üç koşul yeterlidir.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'c', min: -2, max: 2, step: 0.25, value: -1 },
+        play: true,
+        view: (c) => ({
+          t: 'plot',
+          x: [-4.5, 4.5],
+          y: [-2.6, 2.6],
+          equal: true,
+          tick: 1,
+          fns: [{ f: (x) => x / 2, tone: 'dim', dash: true }],
+          segs: [arr([2, 1], 'info', 'v'), ...(c === 0 ? [] : [arr([2 * c, c], 'acc', 'cv')])],
+          pts: c === 0 ? [{ x: 0, y: 0, label: '0', tone: 'acc' }] : [],
+        }),
+        caption: (c) => `$c\\mathbf{v} = (${tex(2 * c)}, ${tex(c)})$${c === -1 ? ' $= -\\mathbf{v}$' : c === 0 ? ' $= \\mathbf{0}$' : ''}, yine doğruda.`,
+      },
     },
     {
       k: 'input',
@@ -151,6 +241,31 @@ const vektorUzayi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Sıfır vektörünün olması yetmez. $\\{(x, y) : xy = 0\\}$ (iki eksen) $\\mathbf{0}$\'ı içerir ama $(1, 0) + (0, 1) = (1, 1)$ dışarıda kalır.\n\nBirinci bölge $\\{x \\ge 0, \\; y \\ge 0\\}$ toplamaya kapalıdır ama $(-1) \\cdot (1, 1)$ dışarı çıkar. Üç koşulun **hepsi** gerekir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Küme', min: 1, max: 2, step: 1, value: 1 },
+        view: (k) =>
+          k === 1
+            ? {
+                t: 'plot',
+                x: [-2.5, 2.5],
+                y: [-2.2, 2.2],
+                equal: true,
+                tick: 1,
+                segs: [sg([-2.5, 0], [2.5, 0], 'acc', false), sg([0, -2.2], [0, 2.2], 'acc', false), arr([1, 0], 'ok'), arr([0, 1], 'ok')],
+                pts: [{ x: 1, y: 1, label: '(1, 1)', tone: 'err' }],
+              }
+            : {
+                t: 'plot',
+                x: [-2.5, 2.5],
+                y: [-2.2, 2.2],
+                equal: true,
+                tick: 1,
+                areas: [{ f: () => 2.2, from: 0, to: 2.5, tone: 'acc' }],
+                segs: [arr([1, 1], 'ok', '(1, 1)'), arr([-1, -1], 'err', '−(1, 1)')],
+              },
+        caption: (k) => (k === 1 ? 'Eksenler: $(1, 0) + (0, 1) = (1, 1)$ dışarıda.' : 'Birinci bölge: $-(1, 1)$ dışarıda.'),
+      },
     },
     {
       k: 'quiz',
@@ -170,11 +285,34 @@ const vektorUzayi: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Gürültü önleyici kulaklık, dış sesi $\\mathbf{v}$ ile ölçer ve $-\\mathbf{v}$ sinyalini ekler: $\\mathbf{v} + (-\\mathbf{v}) = \\mathbf{0}$.\n- Kuantum mekaniğinde bir sistemin durumları bir vektör uzayının elemanlarıdır; "süperpozisyon" vektör toplamıdır.\n- Bilgisayar grafiğinde renkler ve konumlar vektör olarak işlenir.',
+      viz: {
+        t: 'plot',
+        x: [0, TAU],
+        y: [-1.4, 2.4],
+        piTicks: true,
+        fns: [
+          { f: (x) => Math.sin(x), label: 'v: dış ses', tone: 'acc' },
+          { f: (x) => -Math.sin(x), label: '−v: kulaklığın sesi', tone: 'info' },
+          { f: () => 0, label: 'v + (−v) = 0', tone: 'ok' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Vektör uzayı: toplama ve skalerle çarpma, sekiz aksiyom.\n- $\\mathbb{R}^n$, polinomlar, matrisler, fonksiyonlar: hepsi vektör uzayı.\n- Alt uzay testi: $\\mathbf{0}$, toplamaya kapalılık, ölçeklemeye kapalılık.\n\nKarıştırma: "orijinden geçen doğru" alt uzaydır; orijinden geçmeyen doğru değildir.',
+      viz: {
+        t: 'plot',
+        x: [-4, 4],
+        y: [-2.5, 3.5],
+        equal: true,
+        tick: 1,
+        fns: [
+          { f: (x) => x / 2, label: 'y = x/2: alt uzay', tone: 'ok' },
+          { f: (x) => x / 2 + 1, label: 'y = x/2 + 1: değil', tone: 'err', dash: true },
+        ],
+        pts: [{ x: 0, y: 0, label: '0', tone: 'ok' }],
+      },
     },
   ],
   gens: [
@@ -318,11 +456,38 @@ const tabanBoyut: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Ekrandaki her renk kırmızı, yeşil ve mavi ışığın karışımıdır. Üç temel renk yeter; biri eksik olursa bazı renkler elde edilemez. Dördüncü bir renk eklemek de gereksizdir.\n\nBir vektör uzayı için de aynı soru: en az kaç "temel yön" her vektörü üretir?',
+      viz: {
+        t: 'plot',
+        x: [-0.5, 4.5],
+        y: [-0.5, 3],
+        equal: true,
+        tick: 1,
+        segs: [arr([3, 0], 'acc', '3e₁'), arr([3, 2], 'info', '2e₂', [3, 0]), arr([3, 2], 'ok', 'w')],
+      },
     },
     {
       k: 'explain',
       text: '$c_1\\mathbf{v}_1 + \\dots + c_k\\mathbf{v}_k$ biçimindeki vektöre **doğrusal birleşim** denir. Bütün doğrusal birleşimlerin kümesine **germe** (span) denir: $\\operatorname{span}\\{\\mathbf{v}_1, \\dots, \\mathbf{v}_k\\}$.\n\nGerme her zaman bir alt uzaydır.',
       rule: '$\\operatorname{span}\\{\\mathbf{v}_1, \\dots, \\mathbf{v}_k\\} = \\{c_1\\mathbf{v}_1 + \\dots + c_k\\mathbf{v}_k : c_i \\in \\mathbb{R}\\}$',
+      viz: {
+        t: 'dyn',
+        param: { label: 'c₁', min: -2, max: 2, step: 0.25, value: 1 },
+        play: true,
+        view: (c) => {
+          const w: [number, number, number, number] = [-4.5, 4.5, -3, 3];
+          const line = clip([2 * c + 3, c - 3], [2 * c - 3, c + 3], w);
+          return {
+            t: 'plot',
+            x: [-4.5, 4.5],
+            y: [-3, 3],
+            equal: true,
+            tick: 1,
+            segs: [...(line ? [sg(line[0], line[1], 'ok')] : []), arr([2, 1], 'acc', 'v₁'), arr([-1, 1], 'info', 'v₂')],
+            pts: [{ x: 2 * c, y: c, label: 'c₁v₁', tone: 'acc' }],
+          };
+        },
+        caption: (c) => `$c_1 = ${tex(c)}$: $c_2$ değişince $${tex(c)}\\mathbf{v}_1 + c_2\\mathbf{v}_2$ yeşil doğruyu çizer. Doğrular düzlemi doldurur.`,
+      },
     },
     {
       k: 'explain',
@@ -335,7 +500,7 @@ const tabanBoyut: Lesson = {
           const t = (d * Math.PI) / 180;
           return {
             t: 'geo',
-            pts: { O: [0, 0], A: [2, 1], B: [2 * Math.cos(t), 2 * Math.sin(t)] },
+            pts: { O: [0, 0], A: [2.5 * Math.cos(Math.PI / 6), 1.25], B: [2 * Math.cos(t), 2 * Math.sin(t)] },
             segs: [
               { s: 'OA', arrow: true, tone: 'acc', label: 'v₁' },
               { s: 'OB', arrow: true, tone: 'info', label: 'v₂' },
@@ -346,8 +511,9 @@ const tabanBoyut: Lesson = {
         },
         caption: (d) => {
           const t = (d * Math.PI) / 180;
-          const det = Math.round((2 * 2 * Math.sin(t) - 1 * 2 * Math.cos(t)) * 100) / 100;
-          return `$\\det(\\mathbf{v}_1, \\mathbf{v}_2) = ${tex(det)}$: ${Math.abs(det) < 0.2 ? 'neredeyse aynı doğrultu, bağımlılığa yakın.' : 'bağımsız; ikisi birlikte düzlemi gerer.'}`;
+          // v₁ = 2.5(cos 30°, sin 30°), v₂ = 2(cos t, sin t): det = 5 sin(t − 30°)
+          const det = Math.round(5 * Math.sin(t - Math.PI / 6) * 100) / 100 || 0;
+          return `$\\det(\\mathbf{v}_1, \\mathbf{v}_2) = ${tex(det)}$: ${det === 0 ? 'aynı doğrultu, bağımlı.' : 'bağımsız; ikisi birlikte düzlemi gerer.'}`;
         },
       },
     },
@@ -368,19 +534,49 @@ const tabanBoyut: Lesson = {
         'Bağıntıyı bul: $\\mathbf{v}_1 + \\mathbf{v}_2 = (1, 1, 2) = \\mathbf{v}_3$',
         'Yani $\\mathbf{v}_1 + \\mathbf{v}_2 - \\mathbf{v}_3 = \\mathbf{0}$: katsayılar sıfır değil.',
       ],
+      viz: {
+        t: 'table',
+        head: ['', '$x$', '$y$', '$z$'],
+        rows: [
+          ['$\\mathbf{v}_1$', '$1$', '$0$', '$1$'],
+          ['$\\mathbf{v}_2$', '$0$', '$1$', '$1$'],
+          ['$\\mathbf{v}_1 + \\mathbf{v}_2$', '$1$', '$1$', '$2$'],
+          ['$\\mathbf{v}_3$', '$1$', '$1$', '$2$'],
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Hem bağımsız hem de $V$\'yi geren kümeye **taban** denir. Tabandaki vektör sayısına $V$\'nin **boyutu** denir: $\\dim V$.\n\n- $\\mathbb{R}^n$: $\\mathbf{e}_1, \\dots, \\mathbf{e}_n$, boyut $n$.\n- $P_n$: $1, x, \\dots, x^n$, boyut $n + 1$.\n- $2 \\times 2$ matrisler: boyut $4$.',
       rule: 'Taban: bağımsız ve geren küme. Boyut: tabandaki vektör sayısı. $\\dim \\mathbb{R}^n = n$, $\\dim P_n = n + 1$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Taban', min: 1, max: 2, step: 1, value: 1 },
+        view: (k) => ({
+          t: 'plot',
+          x: [-0.5, 6.5],
+          y: [-0.5, 6],
+          equal: true,
+          tick: 1,
+          segs:
+            k === 1
+              ? [arr([4, 0], 'acc', '4e₁'), arr([4, 5], 'info', '5e₂', [4, 0])]
+              : [...gridOf([2, 1, 1, 2], 4, [-0.5, 6.5, -0.5, 6]), arr([2, 1], 'acc', 'b₁'), arr([4, 5], 'info', '2b₂', [2, 1])],
+          pts: [{ x: 4, y: 5, label: 'P', tone: 'ok' }],
+        }),
+        caption: (k) =>
+          k === 1
+            ? 'Standart taban: $P = 4\\mathbf{e}_1 + 5\\mathbf{e}_2$, koordinatlar $(4, 5)$.'
+            : '$\\mathbf{b}_1 = (2, 1)$, $\\mathbf{b}_2 = (1, 2)$: $P = 1\\mathbf{b}_1 + 2\\mathbf{b}_2$, koordinatlar $(1, 2)$.',
+      },
     },
     {
       k: 'example',
-      text: 'Boyut iyi tanımlı mı? Bir uzayın iki tabanı farklı sayıda vektör içerebilir mi? İspat fikri (değiş-tokuş lemması):',
+      text: 'Boyut iyi tanımlı mı: iki taban farklı sayıda vektör içerebilir mi? İspat fikri (değiş-tokuş lemması):',
       lines: [
         'İddia: $\\mathbf{w}_1, \\dots, \\mathbf{w}_m$ uzayı geriyorsa, bağımsız her küme en çok $m$ vektör içerir.',
         '$\\mathbf{u}_1$ bağımsız kümeden olsun. $\\mathbf{u}_1$, $\\mathbf{w}$\'lerin birleşimidir; katsayısı sıfır olmayan bir $\\mathbf{w}_j$ vardır.',
-        'O $\\mathbf{w}_j$\'yi $\\mathbf{u}_1$ ile değiştir. Yeni küme de uzayı gerer ve yine $m$ elemanlıdır.',
+        'O $\\mathbf{w}_j$\'yi $\\mathbf{u}_1$ ile değiştir: yeni $m$ elemanlı küme de uzayı gerer.',
         'Aynı işi $\\mathbf{u}_2, \\mathbf{u}_3, \\dots$ için tekrarla. Bağımsızlık her adımda bir $\\mathbf{w}$ bulunmasını sağlar.',
         '$\\mathbf{u}$ sayısı $m$\'yi aşsaydı $\\mathbf{w}$\'ler biterdi ve bir $\\mathbf{u}$ ötekilerin birleşimi olurdu: çelişki.',
         'İki tabana iki yönde uygula: eleman sayıları eşittir.',
@@ -397,6 +593,14 @@ const tabanBoyut: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$\\mathbb{R}^n$\'de $n$\'den çok vektör her zaman bağımlıdır. $n$\'den az vektör $\\mathbb{R}^n$\'yi geremez.\n\nVektörler birbirinin katı değil diye bağımsız sayılmaz: $(1, 0, 1)$, $(0, 1, 1)$, $(1, 1, 2)$ ikişer ikişer katı değil ama üçü bağımlı.',
+      viz: {
+        t: 'plot',
+        x: [-0.6, 2.4],
+        y: [-0.4, 1.6],
+        equal: true,
+        tick: 1,
+        segs: [arr([1, 0], 'acc', '(1, 0)'), arr([0, 1], 'info', '(0, 1)'), sg([1, 0], [1, 1], 'dim'), sg([0, 1], [1, 1], 'dim'), arr([1, 1], 'err', '(1, 1)')],
+      },
     },
     {
       k: 'quiz',
@@ -416,11 +620,35 @@ const tabanBoyut: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- RGB renk uzayı üç boyutludur: her renk üç sayıyla tutulur.\n- JPEG, görüntü bloklarını kosinüs dalgalarından oluşan bir tabanda yazar; küçük katsayıları atar.\n- Robot kolunun serbestlik derecesi, hareketlerinin oluşturduğu uzayın boyutudur.',
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [-1.3, 2.2],
+        tick: 0.5,
+        fns: [
+          { f: () => 1, label: 'cos 0', tone: 'acc' },
+          { f: (x) => Math.cos(Math.PI * x), label: 'cos πx', tone: 'info' },
+          { f: (x) => Math.cos(2 * Math.PI * x), label: 'cos 2πx', tone: 'ok' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Bağımsız: $\\sum c_i\\mathbf{v}_i = \\mathbf{0}$ yalnız sıfır katsayılarla.\n- Taban: bağımsız + geren. Boyut: tabandaki vektör sayısı, her tabanda aynı.\n- $\\mathbb{R}^n$\'de $n$ vektör: $\\det \\ne 0 \\iff$ taban.\n\nKarıştırma: "ikişer ikişer katı değil" ile "bağımsız" aynı şey değildir.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [2, 1], B: [1, 2], C: [3, 3] },
+        polys: [{ p: 'OACB', fill: 'acc' }],
+        segs: [
+          { s: 'OA', arrow: true, tone: 'acc', label: 'v₁' },
+          { s: 'OB', arrow: true, tone: 'info', label: 'v₂' },
+        ],
+        texts: [{ at: [1.5, 1.5], s: '|det| = 3' }],
+        hide: ['O', 'A', 'B', 'C'],
+        axes: true,
+        note: 'det ≠ 0: paralelkenar yassılaşmaz, v₁ ve v₂ bir taban.',
+      },
     },
   ],
   gens: [
@@ -518,11 +746,46 @@ const lineerDonusum: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir fotoğrafı döndürürsün, büyütürsün ya da aynalarsın. Her nokta yeni bir yere gider. Ama doğrular doğru kalır, orijin yerinde kalır, eşit aralıklı noktalar eşit aralıklı kalır.\n\nBu düzeni koruyan dönüşümler lineer cebirin asıl konusudur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Dönme', min: 0, max: 90, step: 5, value: 30, unit: '°' },
+        play: true,
+        view: (d) => {
+          const t = (d * Math.PI) / 180;
+          const R: [number, number, number, number] = [Math.cos(t), -Math.sin(t), Math.sin(t), Math.cos(t)];
+          const sq = ([[0, 0], [1, 0], [1, 1], [0, 1]] as P2[]).map((q) => ap(R, q));
+          return {
+            t: 'plot',
+            x: [-2.6, 2.6],
+            y: [-2.2, 2.2],
+            equal: true,
+            tick: 1,
+            segs: [...gridOf(R, 3, [-2.6, 2.6, -2.2, 2.2]), sg(sq[1], sq[2], 'acc', false), sg(sq[2], sq[3], 'acc', false), arr(sq[1], 'acc', 'T(e₁)'), arr(sq[3], 'info', 'T(e₂)')],
+          };
+        },
+        caption: (d) => `$${d}^\\circ$ dönme: ızgaranın doğruları doğru, aralıkları eşit kalır; orijin yerinde.`,
+      },
     },
     {
       k: 'explain',
-      text: '$T: V \\to W$ dönüşümü, her $\\mathbf{u}, \\mathbf{v}$ ve her $c$ sayısı için\n\n$$T(\\mathbf{u} + \\mathbf{v}) = T(\\mathbf{u}) + T(\\mathbf{v}), \\quad T(c\\mathbf{v}) = cT(\\mathbf{v})$$\n\nsağlıyorsa **lineer**dir. Sonuç: $T(\\mathbf{0}) = \\mathbf{0}$, çünkü $T(0 \\cdot \\mathbf{v}) = 0 \\cdot T(\\mathbf{v})$.',
+      text: '$T: V \\to W$ dönüşümü, her $\\mathbf{u}, \\mathbf{v}$ ve her $c$ sayısı için\n\n$$T(\\mathbf{u} + \\mathbf{v}) = T(\\mathbf{u}) + T(\\mathbf{v}), \\quad T(c\\mathbf{v}) = cT(\\mathbf{v})$$\n\nsağlıyorsa **lineer**dir. Sonuç: $T(\\mathbf{0}) = \\mathbf{0}$, çünkü $T(0 \\cdot \\mathbf{v}) = 0 \\cdot T(\\mathbf{v})$.\n\nTahtada $T(x, y) = (2x, x + y)$; kesik oklar $\\mathbf{u} = (2, 0)$, $\\mathbf{v} = (1, 2)$.',
       rule: 'Lineer dönüşüm: toplamı korur ve skalerle çarpmayı korur. Her lineer dönüşüm $T(\\mathbf{0}) = \\mathbf{0}$ sağlar.',
+      viz: {
+        t: 'plot',
+        x: [-0.5, 6.5],
+        y: [-0.5, 5.5],
+        equal: true,
+        tick: 1,
+        segs: [
+          arr([2, 0], 'dim', undefined, [0, 0], true),
+          arr([1, 2], 'dim', undefined, [0, 0], true),
+          arr([4, 2], 'acc', 'T(u)'),
+          arr([2, 3], 'info', 'T(v)'),
+          sg([4, 2], [6, 5], 'dim'),
+          sg([2, 3], [6, 5], 'dim'),
+          arr([6, 5], 'ok', 'T(u + v)'),
+        ],
+      },
     },
     {
       k: 'explain',
@@ -551,13 +814,40 @@ const lineerDonusum: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Çekirdek**: $\\ker T = \\{\\mathbf{v} : T(\\mathbf{v}) = \\mathbf{0}\\}$, sıfıra giden vektörler. **Görüntü**: $\\operatorname{im} T = \\{T(\\mathbf{v})\\}$, ulaşılan vektörler. İkisi de alt uzaydır.\n\n$T$ birebir $\\iff$ $\\ker T = \\{\\mathbf{0}\\}$. Neden: $T(\\mathbf{u}) = T(\\mathbf{v}) \\iff T(\\mathbf{u} - \\mathbf{v}) = \\mathbf{0}$.',
+      text: '**Çekirdek**: $\\ker T = \\{\\mathbf{v} : T(\\mathbf{v}) = \\mathbf{0}\\}$, sıfıra giden vektörler. **Görüntü**: $\\operatorname{im} T = \\{T(\\mathbf{v})\\}$, ulaşılan vektörler. İkisi de alt uzaydır.\n\n$T$ birebir $\\iff$ $\\ker T = \\{\\mathbf{0}\\}$. Neden: $T(\\mathbf{u}) = T(\\mathbf{v}) \\iff T(\\mathbf{u} - \\mathbf{v}) = \\mathbf{0}$.\n\nTahtada $T$, $(1, 2)$ doğrusuna dik izdüşüm.',
       rule: '$\\ker T = \\{\\mathbf{v} : T(\\mathbf{v}) = \\mathbf{0}\\}$ ve $\\operatorname{im} T = \\{T(\\mathbf{v})\\}$. $T$ birebir $\\iff \\ker T = \\{\\mathbf{0}\\}$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 's', min: -1.5, max: 1.5, step: 0.25, value: 1 },
+        play: true,
+        view: (t) => ({
+          t: 'plot',
+          x: [-3, 4.5],
+          y: [-1.6, 4],
+          equal: true,
+          tick: 1,
+          fns: [
+            { f: (x) => 2 * x, label: 'im T', tone: 'acc' },
+            { f: (x) => -x / 2, label: 'ker T', tone: 'info' },
+          ],
+          segs: [...(t === 0 ? [] : [sg([1 + 2 * t, 2 - t], [1, 2], 'dim'), arr([1 + 2 * t, 2 - t], 'vio', 'v')]), arr([1, 2], 'ok', 'T(v)')],
+        }),
+        caption: (t) => `$\\mathbf{v} = (${tex(1 + 2 * t)}, ${tex(2 - t)})$ ama $T(\\mathbf{v}) = (1, 2)$ hep aynı: $\\mathbf{v} - T(\\mathbf{v})$ çekirdekte.`,
+      },
     },
     {
       k: 'explain',
       text: '**Boyut teoremi** (rank–nullity): $V$ sonlu boyutluysa\n\n$$\\dim V = \\dim \\ker T + \\dim \\operatorname{im} T$$\n\nSezgi: $V$\'nin boyutları ya "ezilip" sıfıra gider ya da görüntüde yaşamaya devam eder. Hiçbir boyut kaybolmaz.',
       rule: 'Boyut teoremi: $\\dim V = \\dim \\ker T + \\dim \\operatorname{im} T$. $\\dim \\operatorname{im} T$\'ye rank denir.',
+      viz: {
+        t: 'table',
+        head: ['Düzlemde', '$\\dim \\ker$', '$\\dim \\operatorname{im}$', '$\\dim V$'],
+        rows: [
+          ['Dönme', '$0$', '$2$', '$2$'],
+          ['Doğruya izdüşüm', '$1$', '$1$', '$2$'],
+          ['Sıfır dönüşümü', '$2$', '$0$', '$2$'],
+        ],
+      },
     },
     {
       k: 'example',
@@ -569,6 +859,15 @@ const lineerDonusum: Lesson = {
         '$\\dim \\operatorname{im} T = 1$',
         'Denetle: $2 + 1 = 3 = \\dim \\mathbb{R}^3$',
       ],
+      viz: {
+        t: 'plot',
+        x: [-0.5, 3.6],
+        y: [-0.5, 6.6],
+        equal: true,
+        tick: 1,
+        fns: [{ f: (x) => 2 * x, label: 'im T: y = 2x', tone: 'dim', dash: true }],
+        segs: [arr([3, 6], 'ok', '(3, 6)'), arr([2, 4], 'info', '(2, 4)'), arr([1, 2], 'acc', '(1, 2)')],
+      },
     },
     {
       k: 'example',
@@ -601,7 +900,19 @@ const lineerDonusum: Lesson = {
       tag: 'tarih',
       when: '1858',
       who: 'Arthur Cayley',
-      text: 'James Sylvester 1850\'de "matris" sözcüğünü kullandı. Cayley 1858\'de matrislerle cebir yapmayı tanımladı: matris çarpımı, iki lineer dönüşümü art arda uygulamaktır.\n\nÇarpımın "satır çarpı sütun" kuralının nedeni budur: bileşke dönüşümün formülü.',
+      text: 'James Sylvester 1850\'de "matris" sözcüğünü kullandı. Cayley 1858\'de matrislerle cebir yapmayı tanımladı: matris çarpımı, iki lineer dönüşümü art arda uygulamaktır.\n\nÇarpımın "satır çarpı sütun" kuralının nedeni budur: bileşke dönüşümün formülü.\n\nTahtada birim kare önce $S$ ile kesilir, sonra $R$ ile $90^\\circ$ döner: sonuç $RS$ matrisidir.',
+      viz: {
+        t: 'plot',
+        x: [-1.6, 2.4],
+        y: [-0.4, 2.4],
+        equal: true,
+        tick: 1,
+        segs: [
+          sg([0, 0], [1, 0], 'dim'), sg([1, 0], [1, 1], 'dim'), sg([1, 1], [0, 1], 'dim'), sg([0, 1], [0, 0], 'dim'),
+          sg([0, 0], [1, 0], 'info', false, 'S'), sg([1, 0], [2, 1], 'info', false), sg([2, 1], [1, 1], 'info', false), sg([1, 1], [0, 0], 'info', false),
+          sg([0, 0], [0, 1], 'acc', false), sg([0, 1], [-1, 2], 'acc', false, 'RS'), sg([-1, 2], [-1, 1], 'acc', false), sg([-1, 1], [0, 0], 'acc', false),
+        ],
+      },
     },
     {
       k: 'explain',
@@ -612,6 +923,15 @@ const lineerDonusum: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Lineer: $T(\\mathbf{u} + \\mathbf{v}) = T\\mathbf{u} + T\\mathbf{v}$, $T(c\\mathbf{v}) = cT\\mathbf{v}$; matrisin sütunları $T(\\mathbf{e}_i)$.\n- $\\ker T$: sıfıra gidenler, $\\operatorname{im} T$: ulaşılanlar.\n- $\\dim V = \\dim \\ker T + \\dim \\operatorname{im} T$.\n\nKarıştırma: öteleme $\\mathbf{v} + \\mathbf{b}$ ($\\mathbf{b} \\ne \\mathbf{0}$) lineer değildir; $T(\\mathbf{0}) \\ne \\mathbf{0}$.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [1, 0], B: [1, 1], C: [0, 1], P: [2, 1], Q: [3, 1], R: [3, 2], S: [2, 2] },
+        polys: [{ p: 'OABC', dash: true, tone: 'dim' }, { p: 'PQRS', fill: 'err', tone: 'err' }],
+        segs: [{ s: 'OP', arrow: true, tone: 'err', label: 'b' }],
+        texts: [{ at: [2.5, 0.55], s: 'T(0) = b', tone: 'err' }],
+        hide: ['A', 'B', 'C', 'P', 'Q', 'R', 'S'],
+        axes: true,
+      },
     },
   ],
   gens: [
@@ -729,11 +1049,37 @@ const gramSchmidt: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Haritada kuzey ile doğu birbirine diktir. Bir noktanın doğu koordinatını bulmak için yalnız doğu yönüne bakarsın; kuzey işe karışmaz.\n\nEğik eksenlerde bu kolaylık kaybolur. Her tabanı dik bir tabana çevirebilir miyiz?',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [1, 0], P: [3, 2], Q: [3, 0], D: [2.5, 2.5] },
+        lines: [{ l: 'OD', tone: 'dim', dash: true }],
+        segs: [
+          { s: 'OA', arrow: true, tone: 'acc', label: 'b₁' },
+          { s: 'AP', arrow: true, tone: 'info', label: '2b₂' },
+          { s: 'PQ', dash: true, tone: 'dim' },
+        ],
+        rights: ['OQP'],
+        hide: ['O', 'A', 'Q', 'D'],
+        axes: true,
+        note: 'Eğik taban: P = 1·b₁ + 2·b₂. Dik inme 3 verir, 1 değil.',
+      },
     },
     {
       k: 'explain',
       text: '$\\mathbb{R}^n$\'de **iç çarpım**: $\\langle \\mathbf{u}, \\mathbf{v} \\rangle = u_1v_1 + \\dots + u_nv_n$. $\\langle \\cdot, \\cdot \\rangle$ "iç çarpım" diye okunur. Simetriktir, her girdide lineerdir ve $\\langle \\mathbf{v}, \\mathbf{v} \\rangle > 0$ ($\\mathbf{v} \\ne \\mathbf{0}$).\n\nUzunluk: $\\|\\mathbf{v}\\| = \\sqrt{\\langle \\mathbf{v}, \\mathbf{v} \\rangle}$. Fonksiyonlarda: $\\langle f, g \\rangle = \\int_a^b f g \\, dx$.',
       rule: 'İç çarpım: simetrik, lineer, pozitif. $\\|\\mathbf{v}\\| = \\sqrt{\\langle \\mathbf{v}, \\mathbf{v} \\rangle}$; $\\langle \\mathbf{u}, \\mathbf{v} \\rangle = 0$ ise $\\mathbf{u}$ ile $\\mathbf{v}$ **dik**tir.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], U: [3, 1], V: [-1, 3] },
+        segs: [
+          { s: 'OU', arrow: true, tone: 'acc', label: 'u = (3, 1)' },
+          { s: 'OV', arrow: true, tone: 'info', label: 'v = (−1, 3)' },
+        ],
+        rights: ['UOV'],
+        hide: ['O', 'U', 'V'],
+        axes: true,
+        note: '⟨u, v⟩ = 3·(−1) + 1·3 = 0: dik.',
+      },
     },
     {
       k: 'explain',
@@ -771,6 +1117,17 @@ const gramSchmidt: Lesson = {
       k: 'quiz',
       text: '$\\mathbf{v} = (3, 1)$ vektörünün $\\mathbf{u} = (1, 1)$ üzerine izdüşümü hangisidir?',
       options: ['$(4, 4)$', '$(3, 0)$', '$(2, 2)$', '$(1, 1)$', '$(\\sqrt{2}, \\sqrt{2})$'],
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], U: [1, 1], V: [3, 1], D: [3, 3] },
+        lines: [{ l: 'OD', tone: 'dim', dash: true }],
+        segs: [
+          { s: 'OV', arrow: true, tone: 'acc', label: 'v' },
+          { s: 'OU', arrow: true, tone: 'info', label: 'u' },
+        ],
+        hide: ['O', 'U', 'V', 'D'],
+        axes: true,
+      },
       answer: 2,
       why: '$\\langle \\mathbf{v}, \\mathbf{u} \\rangle = 4$, $\\langle \\mathbf{u}, \\mathbf{u} \\rangle = 2$: $c = 2$, izdüşüm $(2, 2)$. $(4, 4)$, $\\langle \\mathbf{u}, \\mathbf{u} \\rangle$\'ya bölmeyi unutmaktır.',
     },
@@ -778,6 +1135,25 @@ const gramSchmidt: Lesson = {
       k: 'explain',
       text: '**Gram–Schmidt yöntemi**: bağımsız $\\mathbf{v}_1, \\mathbf{v}_2, \\dots$ vektörlerinden dik $\\mathbf{u}_1, \\mathbf{u}_2, \\dots$ üret. Her adımda öncekiler üzerine düşen izdüşümleri çıkar:\n\n$\\mathbf{u}_1 = \\mathbf{v}_1$\n\n$\\mathbf{u}_2 = \\mathbf{v}_2 - \\operatorname{proj}_{\\mathbf{u}_1} \\mathbf{v}_2$\n\n$\\mathbf{u}_3 = \\mathbf{v}_3 - \\operatorname{proj}_{\\mathbf{u}_1} \\mathbf{v}_3 - \\operatorname{proj}_{\\mathbf{u}_2} \\mathbf{v}_3$',
       rule: 'Gram–Schmidt: $\\mathbf{u}_k = \\mathbf{v}_k - \\sum_{j < k} \\frac{\\langle \\mathbf{v}_k, \\mathbf{u}_j \\rangle}{\\langle \\mathbf{u}_j, \\mathbf{u}_j \\rangle}\\mathbf{u}_j$. Sonra her $\\mathbf{u}_k$\'yı boyuna böl.',
+      viz: {
+        t: 'dyn',
+        param: { label: 't', min: 0, max: 1, step: 0.1, value: 0 },
+        play: true,
+        view: (t) => ({
+          t: 'plot',
+          x: [-1.6, 2.6],
+          y: [-0.4, 3.4],
+          equal: true,
+          tick: 1,
+          segs: [
+            arr([1, 3], 'dim', 'v₂', [0, 0], true),
+            ...(t === 0 ? [] : [sg([1 - 2 * t, 3 - t], [1, 3], 'warn', true)]),
+            arr([2, 1], 'acc', 'u₁ = v₁'),
+            arr([1 - 2 * t, 3 - t], 'info', t === 1 ? 'u₂' : undefined),
+          ],
+        }),
+        caption: (t) => `$\\mathbf{v}_2 - ${tex(r2d(t))} \\cdot (2, 1) = (${tex(r2d(1 - 2 * t))}, ${tex(r2d(3 - t))})$; $\\mathbf{u}_1$ ile iç çarpım $${tex(r2d(5 - 5 * t))}$`,
+      },
     },
     {
       k: 'example',
@@ -796,22 +1172,54 @@ const gramSchmidt: Lesson = {
       lines: [
         '$c = \\frac{\\langle \\mathbf{v}_2, \\mathbf{u}_1 \\rangle}{\\langle \\mathbf{u}_1, \\mathbf{u}_1 \\rangle}$ olsun. $\\langle \\mathbf{u}_2, \\mathbf{u}_1 \\rangle = \\langle \\mathbf{v}_2, \\mathbf{u}_1 \\rangle - c\\langle \\mathbf{u}_1, \\mathbf{u}_1 \\rangle$',
         '$c$\'nin tanımıyla bu fark $0$\'dır: $\\mathbf{u}_2 \\perp \\mathbf{u}_1$. $\\perp$ "diktir" diye okunur.',
-        '$\\mathbf{u}_2 \\ne \\mathbf{0}$: yoksa $\\mathbf{v}_2 = c\\mathbf{v}_1$ olurdu, bağımsızlık bozulurdu.',
+        '$\\mathbf{u}_2 \\ne \\mathbf{0}$, yoksa $\\mathbf{v}_2 = c\\mathbf{v}_1$ olurdu.',
         '$\\mathbf{u}_2$, $\\mathbf{v}_1$ ve $\\mathbf{v}_2$\'nin birleşimi; $\\mathbf{v}_2$ de $\\mathbf{u}_1$ ve $\\mathbf{u}_2$\'nin. Germeler aynı.',
         'Sonraki adımlarda aynı hesap her önceki $\\mathbf{u}_j$ için tekrarlanır.',
       ],
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [3, 1], V: [1, 3], P: [1.8, 0.6], W: [-0.8, 2.4] },
+        segs: [
+          { s: 'OA', arrow: true, tone: 'acc', label: 'u₁' },
+          { s: 'OV', arrow: true, tone: 'vio', label: 'v₂' },
+          { s: 'OP', tone: 'ok', label: 'cu₁' },
+          { s: 'PV', dash: true, tone: 'info' },
+          { s: 'OW', arrow: true, tone: 'info', label: 'u₂' },
+        ],
+        rights: ['OPV', 'AOW'],
+        hide: ['O', 'A', 'V', 'P', 'W'],
+      },
     },
     {
       k: 'input',
       text: '$\\mathbf{v}_1 = (1, 2)$, $\\mathbf{v}_2 = (3, 1)$. Gram–Schmidt ile $\\mathbf{u}_2 = \\mathbf{v}_2 - \\operatorname{proj}_{\\mathbf{v}_1} \\mathbf{v}_2$ bulunuyor. $\\mathbf{u}_2$\'nin ikinci bileşeni kaçtır?',
       answer: -1,
       hints: ['$\\langle \\mathbf{v}_2, \\mathbf{v}_1 \\rangle = 3 + 2 = 5$ ve $\\langle \\mathbf{v}_1, \\mathbf{v}_1 \\rangle = 5$.', 'İzdüşüm $1 \\cdot (1, 2)$.'],
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [1, 2], B: [3, 1] },
+        segs: [
+          { s: 'OA', arrow: true, tone: 'acc', label: 'v₁' },
+          { s: 'OB', arrow: true, tone: 'vio', label: 'v₂' },
+        ],
+        hide: ['O', 'A', 'B'],
+        axes: true,
+      },
       solution: '$\\mathbf{u}_2 = (3, 1) - (1, 2) = (2, -1)$. İkinci bileşen $-1$. Denetim: $(1, 2) \\cdot (2, -1) = 0$.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'İzdüşümde $\\langle \\mathbf{u}, \\mathbf{u} \\rangle$\'ya bölmeyi unutma; yalnız $\\mathbf{u}$ birimse payda $1$ olur.\n\n**Dik** (ortogonal) taban ile **ortonormal** taban farklıdır: ortonormalde vektörler ayrıca birim uzunluktadır. Gram–Schmidt\'te birimleştirmeyi en sona bırakmak kesirleri azaltır.',
+      viz: {
+        t: 'plot',
+        x: [-1.6, 2.4],
+        y: [-1.2, 2.3],
+        equal: true,
+        tick: 1,
+        curves: [ell([1, 0, 0, 1], 'dim', true)],
+        segs: [arr([2, 1], 'acc', 'u₁'), arr([-1, 2], 'info', 'u₂'), arr([2 / Math.sqrt(5), 1 / Math.sqrt(5)], 'ok'), arr([-1 / Math.sqrt(5), 2 / Math.sqrt(5)], 'ok')],
+      },
     },
     {
       k: 'quiz',
@@ -952,6 +1360,29 @@ const closed = (al: number, r1: number, be: number, r2: number) => {
   return a ? `${a} ${be < 0 ? '-' : '+'} ${b}` : term(be, r2);
 };
 
+const PHI = (1 + Math.sqrt(5)) / 2;
+/** F₀, F₁, …, F₁₁ */
+const FIB = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
+
+/** a unit vector x at angle d° and its image Ax; dashed lines on the eigen directions (y = sx for each slope s) */
+function eigView(m: [number, number, number, number], d: number, slopes: number[] | null, w = 0): Plot {
+  const t = (d * Math.PI) / 180;
+  const x: P2 = [Math.cos(t), Math.sin(t)];
+  return {
+    t: 'plot',
+    x: w ? [-w, w] : [-3.2, 3.2],
+    y: w ? [-w, w] : [-2.6, 3.2],
+    equal: true,
+    tick: 1,
+    fns: (slopes ?? []).map((k) => ({ f: (z: number) => k * z, tone: 'dim' as const, dash: true })),
+    curves: [ell([1, 0, 0, 1], 'dim', true)],
+    segs: [...(slopes ? [] : [sg([w ? -w : -3.2, 0], [w || 3.2, 0], 'dim')]), arr(ap(m, x), 'acc', 'Ax'), arr(x, 'info', 'x')],
+  };
+}
+
+/** angles 0°, 10°, …, 180° and the eigen directions 45° and 116.57° of (4 1; 2 3) */
+const EIG_ANG = [...Array.from({ length: 19 }, (_, i) => i * 10), 45, (Math.atan2(2, -1) * 180) / Math.PI].sort((a, b) => a - b);
+
 const kosegen: Lesson = {
   id: 'uni-kosegenlestirme',
   goal: 'Bir matrisi özvektörleriyle köşegenleştirebilir, $A^n$\'yi hızlıca hesaplayabilir ve Fibonacci sayılarının kapalı formülünü türetebilirsin.',
@@ -960,6 +1391,13 @@ const kosegen: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Fibonacci dizisi: $1, 1, 2, 3, 5, 8, \\dots$ Her terim önceki ikisinin toplamı. $F_{100}$\'ü bulmak için 100 adım mı gerekir?\n\nDiziyi bir matrisle yazınca soru $A^{100}$\'ü hesaplamaya döner. $A$ köşegen olsaydı bu çok kolay olurdu: köşegen matrisin kuvveti, köşegendeki sayıların kuvvetidir.',
+      viz: {
+        t: 'plot',
+        x: [0, 9.6],
+        y: [0, 38],
+        fns: [{ f: (x) => PHI ** x / Math.sqrt(5), label: 'φⁿ/√5', tone: 'dim', dash: true, from: 0.5 }],
+        pts: FIB.slice(1, 10).map((f, i) => ({ x: i + 1, y: f, tone: 'acc' as const })),
+      },
     },
     {
       k: 'explain',
@@ -972,7 +1410,8 @@ const kosegen: Lesson = {
       rule: '$A = PDP^{-1}$ ise $A^n = PD^nP^{-1}$. Büyük $n$\'de $A^n\\mathbf{x}$, en büyük özdeğerin özvektörü yönüne döner.',
       viz: {
         t: 'dyn',
-        param: { label: 'n', min: 0, max: 6, value: 0 },
+        param: { label: 'n', min: 0, max: 7, value: 0 },
+        play: true,
         view: (n) => {
           const a = (3 ** n + 1) / 2;
           const b = (3 ** n - 1) / 2;
@@ -996,6 +1435,14 @@ const kosegen: Lesson = {
       options: ['$6$ ve $-3$', '$8$ ve $1$', '$2$ ve $-1$', '$4$ ve $1$', '$8$ ve $-1$'],
       answer: 4,
       why: '$A^3 = PD^3P^{-1}$ ve $D^3$\'ün köşegeni $2^3 = 8$, $(-1)^3 = -1$. $6$ ve $-3$, kuvvet yerine $3$ ile çarpmaktır. $(-1)^3$\'ün işareti korunur.',
+      viz: {
+        t: 'plot',
+        x: [-0.6, 2.6],
+        y: [-1.5, 1.5],
+        equal: true,
+        tick: 1,
+        segs: [sg([1, 0], [1, 1], 'dim'), sg([1, 1], [0, 1], 'dim'), sg([2, 0], [2, -1], 'acc', false), sg([2, -1], [0, -1], 'acc', false), arr([2, 0], 'acc', 'De₁'), arr([0, -1], 'info', 'De₂')],
+      },
     },
     {
       k: 'example',
@@ -1007,11 +1454,32 @@ const kosegen: Lesson = {
         `$P = ${mat([[1, 1], [1, -2]])}$, $D = ${mat([[5, 0], [0, 2]])}$`,
         'Artık $A^n = P \\, \\operatorname{diag}(5^n, 2^n) \\, P^{-1}$',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: EIG_ANG.length - 1, step: 1, value: 3 },
+        play: true,
+        view: (k) => eigView([4, 1, 2, 3], EIG_ANG[k], [1, -2], 5.4),
+        caption: (k) => {
+          const d = EIG_ANG[k];
+          return d === 45 ? '$\\mathbf{x} \\parallel (1, 1)$: $A\\mathbf{x} = 5\\mathbf{x}$, yön korunur.' : Math.abs(d - 116.57) < 0.01 ? '$\\mathbf{x} \\parallel (1, -2)$: $A\\mathbf{x} = 2\\mathbf{x}$, yön korunur.' : `$\\mathbf{x}$ açısı $${Math.round(d)}^\\circ$: $A\\mathbf{x}$ başka doğrultuda.`;
+        },
+      },
     },
     {
       k: 'explain',
       text: 'Fibonacci için $\\begin{pmatrix} F_{n+1} \\\\ F_n \\end{pmatrix} = A\\begin{pmatrix} F_n \\\\ F_{n-1} \\end{pmatrix}$, $A = \\begin{pmatrix} 1 & 1 \\\\ 1 & 0 \\end{pmatrix}$.\n\nÖzdeğerler $\\lambda^2 - \\lambda - 1 = 0$\'ın kökleridir: $\\varphi = \\frac{1 + \\sqrt{5}}{2}$ (altın oran, "fi") ve $\\psi = \\frac{1 - \\sqrt{5}}{2}$ ("psi").',
       rule: 'Binet formülü: $F_n = \\frac{\\varphi^n - \\psi^n}{\\sqrt{5}}$, $\\varphi = \\frac{1 + \\sqrt{5}}{2}$, $\\psi = \\frac{1 - \\sqrt{5}}{2}$.',
+      viz: {
+        t: 'plot',
+        x: [0, 14],
+        y: [0, 9.5],
+        equal: true,
+        tick: 2,
+        xLabel: 'Fₙ₊₁',
+        yLabel: 'Fₙ',
+        fns: [{ f: (x) => x / PHI, label: '(φ, 1) özvektör yönü', tone: 'dim', dash: true }],
+        pts: [1, 2, 3, 4, 5, 6].map((n) => ({ x: FIB[n + 1], y: FIB[n], tone: 'acc' as const })),
+      },
     },
     {
       k: 'example',
@@ -1036,6 +1504,12 @@ const kosegen: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Her matris köşegenleştirilemez. $\\begin{pmatrix} 1 & 1 \\\\ 0 & 1 \\end{pmatrix}$ için özdeğer yalnız $1$ ve özvektörler yalnız $(1, 0)$ doğrultusunda: bağımsız iki özvektör yok.\n\nGerçel bir matrisin özdeğerleri karmaşık olabilir: $90^\\circ$ dönme hiçbir doğrultuyu yerinde bırakmaz.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'x açısı', min: 0, max: 180, step: 15, value: 60, unit: '°' },
+        view: (d) => eigView([1, 1, 0, 1], d, null, 1.8),
+        caption: (d) => (d === 0 || d === 180 ? '$A\\mathbf{x} = \\mathbf{x}$: tek özvektör doğrultusu $(1, 0)$.' : `$${d}^\\circ$: $A\\mathbf{x}$ başka yönde, özvektör değil.`),
+      },
     },
     {
       k: 'quiz',
@@ -1055,11 +1529,32 @@ const kosegen: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Google\'ın ilk sıralama yöntemi PageRank, web bağlantı matrisinin en büyük özdeğerine ait özvektördür; $A^n\\mathbf{x}$ tekrarıyla bulunur.\n- Köprü ve binaların titreşim biçimleri, sistem matrisinin özvektörleridir.\n- Kuantum mekaniğinde ölçülebilen enerji düzeyleri bir operatörün özdeğerleridir.',
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [-1.3, 2.3],
+        tick: 0.5,
+        fns: [
+          { f: (x) => Math.sin(Math.PI * x), label: '1. titreşim biçimi', tone: 'acc' },
+          { f: (x) => Math.sin(2 * Math.PI * x), label: '2. titreşim biçimi', tone: 'info' },
+          { f: (x) => Math.sin(3 * Math.PI * x), label: '3. titreşim biçimi', tone: 'ok' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- $A = PDP^{-1}$: $P$ özvektörler, $D$ özdeğerler.\n- $A^n = PD^nP^{-1}$; uzun vadede en büyük özdeğer baskındır.\n- Fibonacci: $F_n = \\frac{\\varphi^n - \\psi^n}{\\sqrt{5}}$.\n\nKarıştırma: $A^n$\'nin elemanları, $A$\'nın elemanlarının $n$. kuvveti değildir; köşegen değilse bu yanlıştır.',
+      viz: {
+        t: 'plot',
+        x: [0, 10.5],
+        y: [0.8, 2.2],
+        tick: 1,
+        yLabel: 'Fₙ₊₁/Fₙ',
+        xLabel: 'n',
+        hlines: [PHI],
+        pts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ x: n, y: FIB[n + 1] / FIB[n], tone: 'acc' as const })),
+      },
     },
   ],
   gens: [
@@ -1145,19 +1640,41 @@ const kosegen: Lesson = {
 };
 
 // ---------------------------------------------------------------- Tekil değer ayrışımı
-/** the image of the unit circle under [[2, k], [0, 1]], as short segments */
-function ellipse(k: number) {
-  const n = 72;
-  const segs: { a: [number, number]; b: [number, number]; tone: 'acc' | 'dim'; dash?: boolean }[] = [];
-  const E = (t: number): [number, number] => [2 * Math.cos(t) + k * Math.sin(t), Math.sin(t)];
-  const C = (t: number): [number, number] => [Math.cos(t), Math.sin(t)];
-  for (let i = 0; i < n; i++) {
-    const a = (2 * Math.PI * i) / n;
-    const b = (2 * Math.PI * (i + 1)) / n;
-    segs.push({ a: E(a), b: E(b), tone: 'acc' });
-    if (i % 2 === 0) segs.push({ a: C(a), b: C(b), tone: 'dim' });
+type M2 = [number, number, number, number];
+/** the product of two 2×2 matrices */
+const mm = (a: M2, b: M2): M2 => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3]];
+const rot = (deg: number): M2 => {
+  const t = (deg * Math.PI) / 180;
+  return [Math.cos(t), -Math.sin(t), Math.sin(t), Math.cos(t)];
+};
+
+/** A = (2 k; 0 1): the unit circle, its image and the two half-axes σ₁u₁, σ₂u₂ */
+function svdView(k: number): Plot {
+  const A: M2 = [2, k, 0, 1];
+  // AᵀA = (4 2k; 2k k²+1): its larger eigenvector is at angle θ
+  const th = 0.5 * Math.atan2(4 * k, 4 - (k * k + 1));
+  const v1: P2 = [Math.cos(th), Math.sin(th)];
+  const v2: P2 = [-Math.sin(th), Math.cos(th)];
+  return {
+    t: 'plot',
+    x: [-3.1, 3.1],
+    y: [-1.9, 1.9],
+    equal: true,
+    tick: 1,
+    curves: [ell([1, 0, 0, 1], 'dim', true), ell(A, 'acc')],
+    segs: [arr(ap(A, v1), 'ok', 'σ₁'), arr(ap(A, v2), 'info', 'σ₂')],
+  };
+}
+
+/** V = rotation by 30°, Σ = diag(2, 1/2), U = rotation by 60°: the matrix after s of the three moves (0 ≤ s ≤ 3) */
+function svdStage(s: number): M2 {
+  const Vt = rot(-30);
+  if (s <= 1) return rot(-30 * s);
+  if (s <= 2) {
+    const f = s - 1;
+    return mm([1 + f, 0, 0, 1 - 0.5 * f], Vt);
   }
-  return segs;
+  return mm(rot(60 * (s - 2)), mm([2, 0, 0, 0.5], Vt));
 }
 
 const sigmas = (k: number) => {
@@ -1182,7 +1699,7 @@ const svd: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'k', min: -2, max: 2, step: 0.5, value: 1 },
-        view: (k) => ({ t: 'plot', x: [-3.5, 3.5], y: [-2.5, 2.5], segs: ellipse(k), tick: 1 }),
+        view: (k) => svdView(k),
         caption: (k) => {
           const [s1, s2] = sigmas(k);
           return `$\\sigma_1 \\approx ${tex(Math.round(s1 * 100) / 100)}$, $\\sigma_2 \\approx ${tex(Math.round(s2 * 100) / 100)}$. Çarpımları $|\\det A| = 2$.`;
@@ -1191,8 +1708,33 @@ const svd: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Tekil değer ayrışımı** (SVD): her $m \\times n$ gerçel $A$ matrisi\n\n$$A = U\\Sigma V^T$$\n\nbiçiminde yazılır. $U$ ve $V$ **ortogonal** matrislerdir (sütunları ortonormal: dönme ya da yansıma). $\\Sigma$ köşegendir ve köşegeninde $\\sigma_i$ durur. Geometri: döndür, eksenler boyunca ger, yine döndür.',
+      text: '**Tekil değer ayrışımı** (SVD): her $m \\times n$ gerçel $A$ matrisi $A = U\\Sigma V^T$ biçiminde yazılır. $U$ ve $V$ **ortogonal** matrislerdir (sütunları ortonormal: dönme ya da yansıma). $\\Sigma$ köşegendir ve köşegeninde $\\sigma_i$ durur. Geometri: döndür, eksenler boyunca ger, yine döndür.',
       rule: 'SVD: $A = U\\Sigma V^T$. Tekil değerler $\\sigma_i = \\sqrt{\\lambda_i(A^TA)}$, yani $A^TA$\'nın özdeğerlerinin karekökleri.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 3, step: 0.1, value: 0 },
+        play: true,
+        view: (t) => {
+          const M = svdStage(t);
+          const c = Math.cos(Math.PI / 6);
+          const h = 0.5;
+          return {
+            t: 'plot',
+            x: [-2.3, 2.3],
+            y: [-2.1, 2.1],
+            equal: true,
+            tick: 1,
+            curves: [ell([1, 0, 0, 1], 'dim', true), ell(M, 'acc')],
+            segs: [arr(ap(M, [c, h]), 'ok', t < 0.05 ? 'v₁' : undefined), arr(ap(M, [-h, c]), 'info', t < 0.05 ? 'v₂' : undefined)],
+          };
+        },
+        caption: (t) =>
+          t < 1.05
+            ? '$V^T$: $-30^\\circ$ döndür, $\\mathbf{v}_1, \\mathbf{v}_2$ eksenlere oturur.'
+            : t < 2.05
+              ? '$\\Sigma$: yatayda $2$, dikeyde $0{,}5$ kat ger.'
+              : '$U$: $60^\\circ$ döndür. $\\sigma_1 = 2$, $\\sigma_2 = 0{,}5$.',
+      },
     },
     {
       k: 'quiz',
@@ -1211,11 +1753,25 @@ const svd: Lesson = {
         'Denetle: $\\sigma_1\\sigma_2 = 15 = |\\det A|$',
         'Neden $A^TA$? $\\|A\\mathbf{x}\\|^2 = \\mathbf{x}^TA^TA\\mathbf{x}$: uzama miktarını $A^TA$ ölçer.',
       ],
+      viz: {
+        t: 'plot',
+        x: [-4, 4],
+        y: [-7, 7],
+        equal: true,
+        tick: 2,
+        curves: [ell([1, 0, 0, 1], 'dim', true), ell([3, 0, 4, 5], 'acc')],
+        segs: [arr([3 / Math.SQRT2, 9 / Math.SQRT2], 'ok', 'σ₁ = 3√5'), arr([3 / Math.SQRT2, -1 / Math.SQRT2], 'info', 'σ₂ = √5')],
+      },
     },
     {
       k: 'explain',
       text: 'SVD, $A$\'yı rank-1 katmanların toplamı olarak yazar: $A = \\sigma_1\\mathbf{u}_1\\mathbf{v}_1^T + \\sigma_2\\mathbf{u}_2\\mathbf{v}_2^T + \\dots$\n\nİlk $k$ katmanı tut: $A_k$. **Eckart–Young teoremi**: $A_k$, rankı en çok $k$ olan matrisler içinde $A$\'ya en yakın olandır. Hata $\\sigma_{k+1}$ kadardır.',
       rule: 'En iyi rank-$k$ yaklaşım: $A_k = \\sum_{i=1}^{k} \\sigma_i\\mathbf{u}_i\\mathbf{v}_i^T$; hata $\\|A - A_k\\| = \\sigma_{k+1}$.',
+      viz: {
+        t: 'table',
+        head: ['$A$', '$\\sigma_1\\mathbf{u}_1\\mathbf{v}_1^T$', '$\\sigma_2\\mathbf{u}_2\\mathbf{v}_2^T$'],
+        rows: [[`$${mat([[3, 0], [4, 5]])}$`, `$${mat([['\\frac{3}{2}', '\\frac{3}{2}'], ['\\frac{9}{2}', '\\frac{9}{2}']])}$`, `$${mat([['\\frac{3}{2}', '-\\frac{3}{2}'], ['-\\frac{1}{2}', '\\frac{1}{2}']])}$`]],
+      },
     },
     {
       k: 'example',
@@ -1227,18 +1783,48 @@ const svd: Lesson = {
         'Asıl matris $1\\,000\\,000$ sayı: yaklaşık yüzde 10\'u yeterli.',
         'Fotoğraflarda tekil değerler hızla küçüldüğü için fark gözle zor seçilir.',
       ],
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        title: 'Saklanan sayı (bin)',
+        data: [
+          { label: 'Asıl matris', value: 1000 },
+          { label: '50 katman', value: 100.05 },
+        ],
+      },
     },
     {
       k: 'input',
       text: '$600 \\times 400$ bir matris $k = 20$ katmanlı SVD yaklaşımıyla saklanıyor. Kaç sayı gerekir?',
       answer: 20020,
       hints: ['Bir katman: $1$ tekil değer, $600$ sayılık $\\mathbf{u}$ ve $400$ sayılık $\\mathbf{v}$.', 'Katman başına $1001$ sayı.'],
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [4, 0], C: [4, 6], D: [0, 6], E: [-1, 0], F: [-0.6, 0], G: [-0.6, 6], H: [-1, 6], I: [0, 6.6], J: [4, 6.6], K: [4, 7], L: [0, 7] },
+        polys: [{ p: 'ABCD', dash: true, tone: 'dim' }, { p: 'EFGH', fill: 'acc', tone: 'acc' }, { p: 'IJKL', fill: 'info', tone: 'info' }],
+        texts: [
+          { at: [2, 3], s: '600 × 400', tone: 'dim' },
+          { at: [-0.8, -0.6], s: 'u: 600', tone: 'acc' },
+          { at: [2, 7.5], s: 'v: 400', tone: 'info' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'],
+        note: 'Bir katman: u, v ve bir σ.',
+      },
       solution: '$20 \\cdot (600 + 400 + 1) = 20 \\cdot 1001 = 20\\,020$. Asıl matris $240\\,000$ sayıdır.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Tekil değerler özdeğerlerle aynı değildir. Özdeğer negatif ya da karmaşık olabilir; tekil değer hep $\\ge 0$\'dır. Dikdörtgen matrisin özdeğeri yoktur ama tekil değeri vardır.\n\nYalnız simetrik ve pozitif özdeğerli matrislerde ikisi çakışır.',
+      text: 'Tekil değerler özdeğerlerle aynı değildir. Özdeğer negatif ya da karmaşık olabilir; tekil değer hep $\\ge 0$\'dır. Dikdörtgen matrisin özdeğeri yoktur ama tekil değeri vardır.\n\nYalnız simetrik ve pozitif özdeğerli matrislerde ikisi çakışır.\n\nTahtada $\\begin{pmatrix} 0 & -2 \\\\ 1 & 0 \\end{pmatrix}$: özdeğerler $\\pm i\\sqrt{2}$, tekil değerler $2$ ve $1$.',
+      viz: {
+        t: 'plot',
+        x: [-2.5, 2.5],
+        y: [-1.4, 1.4],
+        equal: true,
+        tick: 1,
+        curves: [ell([1, 0, 0, 1], 'dim', true), ell([0, -2, 1, 0], 'acc')],
+        segs: [arr([2, 0], 'ok', 'σ₁ = 2'), arr([0, 1], 'info', 'σ₂ = 1')],
+      },
     },
     {
       k: 'quiz',
@@ -1263,6 +1849,15 @@ const svd: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $A = U\\Sigma V^T$: döndür, ger, döndür. Her matrisin SVD\'si vardır.\n- $\\sigma_i = \\sqrt{\\lambda_i(A^TA)} \\ge 0$; rank = sıfır olmayan $\\sigma$ sayısı.\n- İlk $k$ katman en iyi rank-$k$ yaklaşımdır; $k(m + n + 1)$ sayı ister.\n\nKarıştırma: **tekil değer** ile **özdeğer** farklıdır.',
+      viz: {
+        t: 'plot',
+        x: [-2.2, 2.2],
+        y: [-1.6, 2],
+        equal: true,
+        tick: 1,
+        curves: [ell([1, 0, 0, 1], 'dim', true), ell([1, 1, 1, 1], 'acc', false, 'rank 1: σ₂ = 0, elips ezilir')],
+        segs: [arr([Math.SQRT2, Math.SQRT2], 'ok', 'σ₁ = 2')],
+      },
     },
   ],
   gens: [
