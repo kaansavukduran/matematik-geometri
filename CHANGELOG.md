@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 0.5.0 · 2026-12-16
+- 410 dersin hepsi yazıldı: İlkokul, Ortaokul, Lise I, Lise II, Geometri, İleri matematik ve Üniversite matematiği.
+- Düzeltme: karşılama ekranındaki Başla düğmesi ikinci ekranı açmıyordu.
+- Çizim: elips ve boyalı daire dilimi.
+- Denetim: şık karşılaştırmasında işlev adları ve iç içe kesirler korunur; ✓ ve ✗ işaretlerine izin.
+- Telefon testi (360×640): Geometri 505 adım, Üniversite 1002 adım; 4 adımda küçük taşma kaldı.
+
 ## 0.4.0 · 2026-12-16
 - Ortaokul kademesi tamamlandı (65 ders): doğrusal denklemler, açılar ve çokgenler, alan, çember ve Pisagor, cisimler, veri ve olasılık.
 - Lise I: sayılar (taban dersi dahil), eşitsizlik ve mutlak değer, üslü ve köklü sayılar.
