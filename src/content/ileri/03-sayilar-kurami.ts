@@ -1,5 +1,5 @@
 // İleri · Sayılar kuramı
-import type { Lesson } from '../types';
+import type { Geo, GridViz, Lesson, Tone } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { gcd, isPrime, tex } from '../../core/num';
 
@@ -84,8 +84,84 @@ const PR = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 
 const euclidTable = (a: number, b: number) => ({
   t: 'table' as const,
   head: ['$a$', '$=$', '$q \\cdot b$', '$+ \\; r$'],
-  rows: euclidRows(a, b).map(([x, q, y, r]) => [`$${x}$`, '$=$', `$${q} \\cdot ${y}$`, `$+ \\; ${r}$`]),
+  // the divisor of the last row (the gcd) is bold
+  rows: euclidRows(a, b).map(([x, q, y, r], i, all) => [`$${x}$`, '$=$', i === all.length - 1 ? `$${q} \\cdot \\mathbf{${y}}$` : `$${q} \\cdot ${y}$`, `$+ \\; ${r}$`]),
 });
+
+/** the squares cut from an a × b rectangle, largest first; the rectangle left after the cut is w × h at (rx, ry) */
+function squares(a: number, b: number) {
+  const out: { x: number; y: number; s: number; w: number; h: number; rx: number; ry: number }[] = [];
+  let [x, y, w, h] = [0, 0, a, b];
+  while (w > 0 && h > 0)
+    if (w >= h) {
+      out.push({ x, y, s: h, w: w - h, h, rx: x + h, ry: y });
+      x += h;
+      w -= h;
+    } else {
+      out.push({ x, y, s: w, w, h: h - w, rx: x, ry: y + w });
+      y += w;
+      h -= w;
+    }
+  return out;
+}
+
+/** an a × b rectangle with its first k squares cut (Öklid as a picture); one colour for each size */
+function squaresGeo(a: number, b: number, k: number, rest?: string): Geo {
+  const sq = squares(a, b).slice(0, k);
+  const sizes = [...new Set(squares(a, b).map((q) => q.s))];
+  const tones: Tone[] = ['acc', 'info', 'ok', 'vio', 'warn'];
+  const pts: Geo['pts'] = { A: [0, 0], B: [a, 0], C: [a, b], D: [0, b] };
+  const polys: Geo['polys'] = [];
+  const texts: NonNullable<Geo['texts']> = [];
+  sq.forEach((q, i) => {
+    pts[`E${i}`] = [q.x, q.y];
+    pts[`F${i}`] = [q.x + q.s, q.y];
+    pts[`G${i}`] = [q.x + q.s, q.y + q.s];
+    pts[`H${i}`] = [q.x, q.y + q.s];
+    polys.push({ p: `E${i}F${i}G${i}H${i}`, fill: tones[sizes.indexOf(q.s) % tones.length] });
+    if (q.s >= Math.max(a, b) * 0.06) texts.push({ at: [q.x + q.s / 2, q.y + q.s / 2], s: String(q.s) });
+  });
+  if (rest && sq.length) {
+    const q = sq[sq.length - 1];
+    texts.push({ at: [q.rx + q.w / 2, q.ry + q.h / 2], s: rest, tone: 'warn' });
+  }
+  return { t: 'geo', pts, polys, segs: [{ s: 'AB', label: String(a) }, { s: 'BC', label: String(b) }, 'CD', 'DA'], texts, hide: Object.keys(pts) };
+}
+
+/** n numbers on a circle like a clock face: 0 at the top, counting clockwise. `hand`: an arrow from the centre; `arrows`: i → j */
+function ring(n: number, o: { hand?: number; arrows?: [number, number][]; label?: (i: number) => string; tone?: (i: number) => Tone | undefined; arrowLabel?: string }): Geo {
+  const at = (i: number, r: number): [number, number] => [r * Math.cos(Math.PI / 2 - (2 * Math.PI * i) / n), r * Math.sin(Math.PI / 2 - (2 * Math.PI * i) / n)];
+  const pts: Geo['pts'] = { O: [0, 0] };
+  const texts: NonNullable<Geo['texts']> = [];
+  for (let i = 0; i < n; i++) {
+    pts[`R${i}`] = at(i, 1);
+    texts.push({ at: at(i, 1.22), s: o.label ? o.label(i) : String(i), tone: o.tone?.(i) ?? 'dim' });
+  }
+  const segs: NonNullable<Geo['segs']> = (o.arrows ?? []).map(([i, j]) => ({ s: `R${i}R${j}`, arrow: true, tone: 'info' as Tone, label: o.arrowLabel }));
+  if (o.hand !== undefined) segs.push({ s: `OR${o.hand}`, arrow: true, tone: 'acc' });
+  return { t: 'geo', pts, circles: [{ c: 'O', r: 1, tone: 'dim' }], segs, texts, hide: Object.keys(pts) };
+}
+
+/** the cycle a, a², a³, … mod m drawn on a ring of m numbers */
+function powRing(a: number, m: number, k: number): Geo {
+  const cyc = cycle(a, m);
+  const arrows: [number, number][] = [];
+  for (let j = 1; j < Math.min(k, cyc.length + 1); j++) arrows.push([modpow(a, j, m), modpow(a, j + 1, m)]);
+  const now = modpow(a, k, m);
+  return ring(m, { hand: now, arrows, tone: (i) => (i === now ? 'acc' : cyc.includes(i) ? 'info' : undefined) });
+}
+
+/** the numbers 1..n on squared paper, `cols` in a row, coloured by `tone` */
+function numGrid(n: number, cols: number, tone: (i: number) => Tone, rows = Math.ceil(n / cols)): GridViz {
+  return {
+    t: 'grid',
+    w: cols,
+    h: rows,
+    rects: Array.from({ length: n }, (_, j) => ({ x: j % cols, y: rows - 1 - Math.floor(j / cols), w: 1, h: 1, tone: tone(j + 1), label: String(j + 1) })),
+  };
+}
+
+const coprimeGrid = (n: number, cols: number) => numGrid(n, cols, (i) => (gcd(i, n) === 1 ? 'ok' : 'dim'));
 
 // ---------------------------------------------------------------- Öklid algoritması
 const oklid: Lesson = {
@@ -96,6 +172,15 @@ const oklid: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$252 \\times 198$ cm\'lik bir zemini kesmeden, eş kare karolarla döşemek istiyorsun. Karo olabildiğince büyük olsun. Kenarı kaç cm olmalı?\n\nCevap $\\operatorname{EBOB}(252, 198)$. Bölenleri tek tek listelemek uzun sürer; büyük sayılarda imkânsızlaşır. Daha hızlı bir yol var.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [252, 0], C: [252, 198], D: [0, 198], E: [0, 0], F: [40, 0], G: [40, 40], H: [0, 40] },
+        polys: ['ABCD', { p: 'EFGH', fill: 'warn', dash: true }],
+        segs: [{ s: 'AB', label: '252 cm' }, { s: 'BC', label: '198 cm' }],
+        texts: [{ at: [20, 20], s: '?', tone: 'warn' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+        note: 'Karonun kenarı ölçekli değildir.',
+      },
     },
     {
       k: 'explain',
@@ -115,7 +200,8 @@ const oklid: Lesson = {
     },
     {
       k: 'explain',
-      text: '$a = q \\cdot b + r$ olsun ($r$: kalan, $a \\bmod b$ diye de yazılır). $d$ hem $a$\'yı hem $b$\'yi bölerse $r = a - qb$\'yi de böler. Tersine $d$, $b$\'yi ve $r$\'yi bölerse $a = qb + r$\'yi de böler.\n\nİki çiftin ortak bölenleri aynıdır; en büyüğü de aynıdır.',
+      text: '$a = q \\cdot b + r$ olsun ($r$: kalan, $a \\bmod b$ diye de yazılır). $d$ hem $a$\'yı hem $b$\'yi bölerse $r = a - qb$\'yi de böler. Tersine $d$, $b$\'yi ve $r$\'yi bölerse $a = qb + r$\'yi de böler.\n\nİki çiftin ortak bölenleri aynıdır; en büyüğü de aynıdır. Tahtada $52 = 2 \\cdot 20 + 12$: çentikler $4$\'ün katları; $4$ üçünü de böler.',
+      viz: { t: 'numline', min: 0, max: 52, step: 4, labelEvery: 2, marks: [{ x: 52, label: '52' }], jumps: [{ from: 0, to: 20, label: 'b = 20' }, { from: 20, to: 40, label: 'b = 20' }, { from: 40, to: 52, label: 'r = 12', tone: 'warn' }] },
       rule: 'Öklid: a = q·b + r ise EBOB(a, b) = EBOB(b, r). Kalan 0 olunca son bölen EBOB\'dur.',
     },
     {
@@ -128,7 +214,17 @@ const oklid: Lesson = {
     {
       k: 'example',
       text: '$\\operatorname{EBOB}(252, 198)$ hesapla.',
-      viz: euclidTable(252, 198),
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kesilen kare', min: 0, max: 7, value: 7 },
+        view: (k) => squaresGeo(252, 198, k),
+        caption: (k) => {
+          if (k === 0) return '$252 \\times 198$ zemin. Oynat: sığan en büyük kareleri kes.';
+          const q = squares(252, 198)[k - 1];
+          return q.w && q.h ? `${k}. kare: kenar $${q.s}$. Kalan $${q.w} \\times ${q.h}$.` : `${k}. kare: kenar $${q.s}$. Kare tam sığdı: $\\operatorname{EBOB} = ${q.s}$.`;
+        },
+        play: true,
+      },
       lines: [
         '$252 = 1 \\cdot 198 + 54$: artık $\\operatorname{EBOB}(198, 54)$ ara.',
         '$198 = 3 \\cdot 54 + 36$: $\\operatorname{EBOB}(54, 36)$',
@@ -142,15 +238,16 @@ const oklid: Lesson = {
       text: 'Algoritma çok hızlıdır: her iki adımda kalan en az yarıya iner. En yavaş durum ardışık Fibonacci sayılarıdır ($1, 1, 2, 3, 5, 8, \\dots$). Sürgüyle $b$\'yi değiştir, $a = 89$ sabit.',
       viz: {
         t: 'dyn',
-        param: { label: '$b$', min: 2, max: 88, value: 55 },
-        view: (b) => euclidTable(89, b),
-        caption: (b) => `$\\operatorname{EBOB}(89, ${b}) = ${gcd(89, b)}$: $${euclidRows(89, b).length}$ bölme.`,
+        param: { label: 'b', min: 2, max: 88, value: 55 },
+        view: (b) => squaresGeo(89, b, 99),
+        caption: (b) => `$\\operatorname{EBOB}(89, ${b}) = ${gcd(89, b)}$: $${euclidRows(89, b).length}$ bölme (aynı boydaki kareler bir bölmedir).`,
       },
       rule: 'Öklid algoritmasında kalanlar hızla küçülür: her iki adımda en az yarıya iner.',
     },
     {
       k: 'input',
       text: 'Öklid algoritmasıyla $\\operatorname{EBOB}(144, 60)$ kaçtır?',
+      viz: squaresGeo(144, 60, 2, '?'),
       answer: 12,
       hints: ['$144 = 2 \\cdot 60 + 24$', '$60 = 2 \\cdot 24 + 12$, sonra $24 = 2 \\cdot 12 + 0$.'],
       solution: '$144 = 2 \\cdot 60 + 24$, $60 = 2 \\cdot 24 + 12$, $24 = 2 \\cdot 12 + 0$. Son bölen $12$.',
@@ -158,7 +255,8 @@ const oklid: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Kalan $0$ olunca cevap $0$ değildir; cevap o satırdaki **bölendir** (sıfırdan önceki son kalan).\n\n$a < b$ ise ilk adım yalnız yer değiştirir: $15 = 0 \\cdot 21 + 15$. Sonra algoritma normal sürer.',
+      text: 'Kalan $0$ olunca cevap $0$ değildir; cevap o satırdaki **bölendir** (sıfırdan önceki son kalan).\n\n$a < b$ ise ilk adım yalnız yer değiştirir: $15 = 0 \\cdot 21 + 15$. Sonra algoritma normal sürer. Tahtada cevap kalın: $3$.',
+      viz: euclidTable(15, 21),
     },
     {
       k: 'quiz',
@@ -172,7 +270,8 @@ const oklid: Lesson = {
       tag: 'tarih',
       when: 'MÖ 300 dolayı',
       who: 'Öklid, İskenderiye',
-      text: 'Öklid bu yöntemi *Elementler*\'in VII. kitabında anlattı: büyükten küçüğü çıkarmaya devam et. Hâlâ kullanılan en eski algoritmalardan biridir.\n\nLamé 1844\'te adım sayısının, küçük sayının basamak sayısının 5 katını geçmediğini ispatladı.',
+      viz: { t: 'table', head: ['Çift', 'Büyükten küçüğü çıkar'], rows: [['$(21, 15)$', '$21 - 15 = 6$'], ['$(15, 6)$', '$15 - 6 = 9$'], ['$(9, 6)$', '$9 - 6 = 3$'], ['$(6, 3)$', '$6 - 3 = 3$'], ['$(3, 3)$', 'eşit: EBOB $= 3$']] },
+      text: 'Öklid bu yöntemi *Elementler*\'in VII. kitabında anlattı: büyükten küçüğü çıkarmaya devam et. Hâlâ kullanılan en eski algoritmalardan biridir. Tahtada $21$ ve $15$ ile.\n\nLamé 1844\'te adım sayısının, küçük sayının basamak sayısının 5 katını geçmediğini ispatladı.',
     },
     {
       k: 'explain',
@@ -246,6 +345,39 @@ const oklid: Lesson = {
 };
 
 // ---------------------------------------------------------------- Bezout
+/** two jugs of 5 L and 3 L with a and b litres of water */
+const jugs = (a: number, b: number, done = false): Geo => ({
+  t: 'geo',
+  pts: { A: [0, 0], B: [2, 0], C: [2, 5], D: [0, 5], E: [3, 0], F: [5, 0], G: [5, 3], H: [3, 3], K: [0, a], L: [2, a], M: [3, b], N: [5, b] },
+  polys: [...(a ? [{ p: 'ABLK', fill: 'info' as Tone }] : []), ...(b ? [{ p: 'EFNM', fill: 'info' as Tone }] : []), 'ABCD', 'EFGH'],
+  texts: [
+    { at: [1, -0.7], s: `${a} L`, tone: done ? 'ok' : 'acc' },
+    { at: [4, -0.7], s: `${b} L`, tone: 'acc' },
+    { at: [1, 5.6], s: '5 L kap', tone: 'dim' },
+    { at: [4, 3.6], s: '3 L kap', tone: 'dim' },
+  ],
+  hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'L', 'M', 'N'],
+});
+const JUG: [number, number, string][] = [
+  [0, 0, 'Başlangıç: iki kap boş'],
+  [5, 0, "5'liği doldur"],
+  [2, 3, "3'lüye aktar"],
+  [2, 0, "3'lüyü boşalt"],
+  [0, 2, 'Aktar'],
+  [5, 2, "5'liği doldur"],
+  [4, 3, "3'lüyü tamamla"],
+];
+
+/** the line ax + by = c with its integer points in the box [-6, 6] × [-5, 5] */
+function latticeLine(a: number, b: number, c: number, tone: Tone = 'acc') {
+  const pts: { x: number; y: number; tone: Tone }[] = [];
+  for (let x = -6; x <= 6; x++) {
+    const y = (c - a * x) / b;
+    if (Number.isInteger(y) && Math.abs(y) <= 5) pts.push({ x, y, tone: 'ok' });
+  }
+  return { fn: { f: (x: number) => (c - a * x) / b, label: `${a}x + ${b}y = ${c}`, tone }, pts };
+}
+
 const bezoutL: Lesson = {
   id: 'ileri-bezout',
   goal: 'ax + by = EBOB(a, b) denkleminin bir çözümünü geri yerine koyarak bulabilir ve ax + by = c denkleminin ne zaman tam sayı çözümü olduğunu söyleyebilirsin.',
@@ -254,15 +386,23 @@ const bezoutL: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Elinde $5$ litrelik ve $3$ litrelik iki boş kap ve bir musluk var. Kapların üzerinde çizgi yok.\n\nTam $4$ litre su ölçebilir misin? Kapları doldurabilir, boşaltabilir ve birinden ötekine aktarabilirsin.',
+      viz: jugs(0, 0),
     },
     {
       k: 'explain',
       text: 'Bir yol (5 L, 3 L): $(5, 0) \\to (2, 3) \\to (2, 0) \\to (0, 2) \\to (5, 2) \\to (4, 3)$.\n\n5 litreliği **iki kez** doldurduk, 3 litreliği **iki kez** boşalttık: $4 = 2 \\cdot 5 - 2 \\cdot 3$. Ölçülen her miktar $5x + 3y$ biçimindedir ($x$, $y$ tam sayı).',
-      viz: { t: 'table', head: ['Adım', '5 L', '3 L'], rows: [['5\'liği doldur', '5', '0'], ['3\'lüye aktar', '2', '3'], ['3\'lüyü boşalt', '2', '0'], ['Aktar', '0', '2'], ['5\'liği doldur', '5', '2'], ['3\'lüyü tamamla', '**4**', '3']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 6, value: 6 },
+        view: (i) => jugs(JUG[i][0], JUG[i][1], i === 6),
+        caption: (i) => `${i}. ${JUG[i][2]}: $(${JUG[i][0]}, ${JUG[i][1]})$${i === 6 ? '. Büyük kapta tam $4$ litre.' : ''}`,
+        play: true,
+      },
     },
     {
       k: 'explain',
-      text: '**Bezout eşitliği**: $a$ ve $b$ sıfırdan farklı tam sayılar, $d = \\operatorname{EBOB}(a, b)$ olsun. O zaman\n\n$$ax + by = d$$\n\neşitliğini sağlayan $x$, $y$ tam sayıları vardır. Ayrıca $ax + by$ biçimindeki her sayı $d$\'nin katıdır.',
+      text: '**Bezout eşitliği**: $a$ ve $b$ sıfırdan farklı tam sayılar, $d = \\operatorname{EBOB}(a, b)$ olsun. O zaman\n\n$$ax + by = d$$\n\neşitliğini sağlayan $x$, $y$ tam sayıları vardır. Ayrıca $ax + by$ biçimindeki her sayı $d$\'nin katıdır. Tahtada $4x + 6y$: hepsi $2$\'nin katı, $2$ de var.',
+      viz: { t: 'table', head: ['$4x + 6y$', '$y = -1$', '$y = 0$', '$y = 1$'], rows: [['$x = -1$', '$-10$', '$-4$', '$2$'], ['$x = 0$', '$-6$', '$0$', '$6$'], ['$x = 1$', '$-2$', '$4$', '$10$'], ['$x = 2$', '$2$', '$8$', '$14$']] },
       rule: 'Bezout: ax + by = EBOB(a, b) eşitliğini sağlayan x, y tam sayıları vardır.',
     },
     {
@@ -275,6 +415,7 @@ const bezoutL: Lesson = {
     {
       k: 'example',
       text: '$252x + 198y = 18$ için bir çözüm bul: Öklid satırlarını **geriye doğru** yerine koy.',
+      viz: euclidTable(252, 198),
       lines: [
         'Öklid satırlarından: $54 = 252 - 198$, $36 = 198 - 3 \\cdot 54$, $18 = 54 - 36$.',
         'Sondan başla: $18 = 54 - 36$',
@@ -285,8 +426,16 @@ const bezoutL: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Çözümü yalnız tam sayılarda aranan denkleme **Diofant denklemi** denir.\n\n$ax + by = c$ çözülebilir, ancak ve ancak $d \\mid c$ ($d$, $c$\'yi böler). Neden? Sol yan hep $d$\'nin katıdır. Tersine $c = kd$ ise Bezout çözümünü $k$ ile çarp.',
-      viz: { t: 'formula', tex: '\\exists\\, x, y \\in \\mathbb{Z} : \\; ax + by = c \\iff \\operatorname{EBOB}(a, b) \\mid c', note: '∃: "vardır" diye okunur.' },
+      text: 'Çözümü yalnız tam sayılarda aranan denkleme **Diofant denklemi** denir.\n\n$ax + by = c$ çözülebilir, ancak ve ancak $d \\mid c$ ($d$, $c$\'yi böler). Neden? Sol yan hep $d$\'nin katıdır. Tersine $c = kd$ ise Bezout çözümünü $k$ ile çarp. Sürgüyle $c$\'yi değiştir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'c', min: 1, max: 12, value: 4 },
+        view: (c) => {
+          const l = latticeLine(4, 6, c);
+          return { t: 'plot', x: [-6, 6], y: [-5, 5], tick: 1, fns: [l.fn], pts: l.pts };
+        },
+        caption: (c) => (c % 2 === 0 ? `$2 \\mid ${c}$: $4x + 6y = ${c}$ doğrusu tam sayı noktalarından geçer.` : `$2 \\nmid ${c}$: $4x + 6y = ${c}$ hiçbir tam sayı noktasından geçmez.`),
+      },
       rule: 'ax + by = c denkleminin tam sayı çözümü vardır ⇔ EBOB(a, b), c\'yi böler.',
     },
     {
@@ -301,15 +450,30 @@ const bezoutL: Lesson = {
       text: 'Bir çözüm varsa sonsuz çözüm vardır. $5x + 3y = 4$ için $x = 2 + 3t$, $y = -2 - 5t$: $t$ her arttığında $5x$ $15$ artar, $3y$ $15$ azalır.\n\nSürgüyle $t$\'yi değiştir: nokta hep aynı doğru üzerindeki tam sayı noktalarında.',
       viz: {
         t: 'dyn',
-        param: { label: '$t$', min: -2, max: 1, value: 0 },
-        view: (t) => ({ t: 'plot', x: [-5, 9], y: [-14, 12], fns: [{ f: (x) => (4 - 5 * x) / 3, label: '5x + 3y = 4' }], pts: [{ x: 2 + 3 * t, y: -2 - 5 * t, label: `(${2 + 3 * t}, ${-2 - 5 * t})`, tone: 'acc' }] }),
+        param: { label: 't', min: -2, max: 1, value: 0 },
+        view: (t) => ({
+          t: 'plot',
+          x: [-5, 9],
+          y: [-14, 12],
+          fns: [{ f: (x) => (4 - 5 * x) / 3, label: '5x + 3y = 4' }],
+          pts: [...[-2, -1, 0, 1].filter((s) => s !== t).map((s) => ({ x: 2 + 3 * s, y: -2 - 5 * s, tone: 'dim' as Tone })), { x: 2 + 3 * t, y: -2 - 5 * t, label: `(${2 + 3 * t}, ${-2 - 5 * t})`, tone: 'acc' }],
+        }),
         caption: (t) => `$x = ${2 + 3 * t}$, $y = ${-2 - 5 * t}$: $5 \\cdot (${2 + 3 * t}) + 3 \\cdot (${-2 - 5 * t}) = 4$`,
       },
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: '$d \\nmid c$ ise denklemin **tam sayı** çözümü yoktur, ama gerçel çözümü vardır: $6x + 9y = 4$ doğrusu çizilebilir, yalnız hiçbir tam sayı noktasından geçmez.\n\nAyrıca Bezout çözümü tek değildir; bulduğun $x$, $y$ başkasınınkinden farklı olabilir ve yine doğrudur.',
+      text: '$d \\nmid c$ ise denklemin **tam sayı** çözümü yoktur, ama gerçel çözümü vardır: $6x + 9y = 4$ doğrusu çizilebilir, yalnız hiçbir tam sayı noktasından geçmez (tahtada sarı).\n\nAyrıca Bezout çözümü tek değildir; bulduğun $x$, $y$ başkasınınkinden farklı olabilir ve yine doğrudur.',
+      viz: {
+        t: 'plot',
+        x: [-2, 3],
+        y: [-2, 2],
+        equal: true,
+        tick: 1,
+        fns: [{ f: (x) => (4 - 6 * x) / 9, label: '6x + 9y = 4', tone: 'warn' }],
+        pts: Array.from({ length: 30 }, (_, i) => ({ x: (i % 6) - 2, y: Math.floor(i / 6) - 2, tone: 'dim' as Tone })),
+      },
     },
     {
       k: 'quiz',
@@ -328,7 +492,8 @@ const bezoutL: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'RSA\'da gizli anahtar $d$, $e \\cdot d + \\varphi \\cdot k = 1$ eşitliğinden geri yerine koyma ile bulunur ($\\varphi$ ilerideki derste).\n\nAynı hesap, modüler aritmetikte "bölme" yapmanın, yani bir sayının tersini bulmanın standart yoludur.',
+      text: 'RSA\'da gizli anahtar $d$, $e \\cdot d + \\varphi \\cdot k = 1$ eşitliğinden geri yerine koyma ile bulunur ($\\varphi$ ilerideki derste).\n\nAynı hesap, modüler aritmetikte "bölme" yapmanın, yani bir sayının tersini bulmanın standart yoludur. Tahtada $4 \\cdot 7 = 28 \\equiv 1 \\pmod 9$: $4$\'ün tersi $7$.',
+      viz: { t: 'table', head: ['$k$', '$1$', '$2$', '$3$', '$4$', '$5$', '$6$', '$7$', '$8$'], rows: [['$4k \\bmod 9$', '4', '8', '3', '7', '2', '6', '**1**', '5']] },
     },
     {
       k: 'explain',
@@ -404,18 +569,17 @@ const bezoutL: Lesson = {
 };
 
 // ---------------------------------------------------------------- Asallar sonsuzdur
-const sieveRows = (step: number) => {
-  const ps = [2, 3, 5, 7].slice(0, step);
-  const crossed = (n: number) => n === 1 || ps.some((p) => n !== p && n % p === 0);
-  return {
-    t: 'table' as const,
-    rows: [0, 1, 2, 3, 4].map((i) =>
-      Array.from({ length: 10 }, (_, j) => {
-        const n = 10 * i + j + 1;
-        return crossed(n) ? '·' : ps.includes(n) ? `**${n}**` : String(n);
-      }),
-    ),
-  };
+/** the sieve of Eratosthenes on 1..50 at step v (0..8): odd v marks the prime and its multiples, even v strikes them */
+const SIEVE = [2, 3, 5, 7];
+const sieveGrid = (v: number) => {
+  const done = SIEVE.slice(0, Math.floor(v / 2));
+  const now = v % 2 ? SIEVE[(v - 1) / 2] : 0;
+  return numGrid(50, 10, (n): Tone => {
+    if (n === 1 || done.some((p) => n !== p && n % p === 0)) return 'dim';
+    if (now && n !== now && n % now === 0) return 'err';
+    if (done.includes(n) || n === now || v === 8) return 'ok';
+    return 'info';
+  });
 };
 
 const asallar: Lesson = {
@@ -426,16 +590,25 @@ const asallar: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$1$ ile $100$ arasında $25$ asal var. $1001$ ile $1100$ arasında yalnız $16$.\n\nAsallar büyüdükçe seyrekleşiyor. Bir yerde tamamen bitiyorlar mı? Yoksa her asalın ötesinde bir asal daha var mı?',
+      viz: { t: 'chart', kind: 'bar', title: 'Her 100 sayılık dilimdeki asal sayısı', data: [{ label: '1–100', value: 25 }, { label: '–200', value: 21 }, { label: '–300', value: 16 }, { label: '–400', value: 16 }, { label: '–500', value: 17 }, { label: '1001–1100', value: 16 }] },
     },
     {
       k: 'explain',
       text: '$1$\'den büyük her tam sayının en az bir asal böleni vardır. Neden? $n$\'nin $1$\'den büyük **en küçük** böleni $p$ olsun. $p$ asal olmasaydı daha küçük bir böleni olurdu; o da $n$\'yi bölerdi. Çelişki.',
+      viz: { t: 'table', head: ['$n$', '1\'den büyük en küçük böleni', ''], rows: [['$87$', '$3$', 'asal'], ['$91$', '$7$', 'asal'], ['$221$', '$13$', 'asal'], ['$1001$', '$7$', 'asal']] },
       rule: '1\'den büyük her tam sayının en az bir asal böleni vardır: 1\'den büyük en küçük böleni asaldır.',
     },
     {
       k: 'explain',
-      text: '**Eratosthenes kalburu**: $2$\'den başla. Silinmemiş ilk sayı asaldır; onun katlarını sil. Sonraki silinmemiş sayıya geç.\n\nSürgüyle $2$, $3$, $5$, $7$\'nin katlarını sırayla sil. $50$\'ye kadar kalanlar asaldır.',
-      viz: { t: 'dyn', param: { label: 'Elenen asal sayısı', min: 1, max: 4, value: 1 }, view: (k) => sieveRows(k), caption: (k) => `$${[2, 3, 5, 7].slice(0, k).join(', ')}$ katları silindi.` },
+      text: '**Eratosthenes kalburu**: $2$\'den başla. Silinmemiş ilk sayı asaldır; onun katlarını sil. Sonraki silinmemiş sayıya geç.\n\nOynat: $2$, $3$, $5$, $7$\'nin katları sırayla silinir. $50$\'ye kadar kalanlar asaldır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 8, value: 0 },
+        view: (v) => sieveGrid(v),
+        caption: (v) =>
+          v === 0 ? '$1$ asal değil. $2$\'den başla.' : v === 8 ? 'Silinmeyen $15$ sayı asaldır (yeşil).' : v % 2 ? `$${SIEVE[(v - 1) / 2]}$ asal; katları (kırmızı) silinecek.` : `$${SIEVE[v / 2 - 1]}$\'nin katları silindi.`,
+        play: true,
+      },
       rule: 'n\'ye kadar asalları bulmak için √n\'den küçük ya da eşit asalların katlarını silmek yeter.',
     },
     {
@@ -447,13 +620,14 @@ const asallar: Lesson = {
     },
     {
       k: 'example',
-      text: '**Teorem** (Öklid). Asal sayılar sonsuz çoktur.',
+      text: '**Teorem** (Öklid). Asal sayılar sonsuz çoktur. Tahtada: $2 \\cdot 3 \\cdot 5 + 1 = 31$.',
+      viz: { t: 'table', head: ['$p$', '$2$', '$3$', '$5$'], rows: [['$31 \\bmod p$', '$1$', '$1$', '$1$']] },
       lines: [
-        'Olmayana ergi: bütün asallar $p_1, p_2, \\dots, p_k$ olsun.',
+        'Olmayana ergi: bütün asallar $p_1, \\dots, p_k$ olsun.',
         '$N = p_1 p_2 \\cdots p_k + 1$ sayısını kur. $N > 1$.',
         '$N$\'nin bir asal böleni $p$ vardır. $p$ listede olmalı.',
         '$p$, $p_1 \\cdots p_k$ çarpımını böler. $N$\'yi de böler.',
-        'Öyleyse farklarını da böler: $N - p_1 \\cdots p_k = 1$. Ama hiçbir asal $1$\'i bölmez.',
+        'Öyleyse farkı da böler: $N - p_1 \\cdots p_k = 1$. Hiçbir asal $1$\'i bölmez.',
         'Çelişki: liste eksiksiz olamaz. Asallar sonsuzdur.',
       ],
     },
@@ -465,6 +639,7 @@ const asallar: Lesson = {
     {
       k: 'input',
       text: '$2 \\cdot 3 \\cdot 5 \\cdot 7 \\cdot 11 + 1$ kaçtır? (Bu sayı asaldır.)',
+      viz: { t: 'table', head: ['Çarpan', '$2$', '$3$', '$5$', '$7$', '$11$', '$+1$'], rows: [['Sonuç', '$2$', '$6$', '$30$', '$210$', '?', '?']] },
       answer: 2311,
       hints: ['$2 \\cdot 3 \\cdot 5 \\cdot 7 = 210$', '$210 \\cdot 11 = 2310$'],
       solution: '$2 \\cdot 3 \\cdot 5 \\cdot 7 \\cdot 11 = 2310$, artı $1$: $2311$. Listedeki her asala bölünce kalan $1$.',
@@ -473,10 +648,23 @@ const asallar: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '"$p_1 \\cdots p_k + 1$ her zaman asaldır" **yanlıştır**; $30031$ karşı örnektir.\n\nÖklid\'in ispatı şunu söyler: bu sayının listede **olmayan** bir asal böleni vardır. Bu, listenin eksik olduğunu göstermeye yeter.',
+      viz: { t: 'table', head: ['$k$', '$p_1 \\cdots p_k + 1$', 'Asal mı?'], rows: [['$1$', '$3$', 'asal'], ['$2$', '$7$', 'asal'], ['$3$', '$31$', 'asal'], ['$4$', '$211$', 'asal'], ['$5$', '$2311$', 'asal'], ['$6$', '$30031$', '**hayır**: $59 \\cdot 509$']] },
     },
     {
       k: 'explain',
-      text: 'Asallar sonsuz, ama aralarında istediğin kadar uzun boşluk var. $n! = 1 \\cdot 2 \\cdots n$ olsun.\n\n$(n+1)! + 2, \\; (n+1)! + 3, \\; \\dots, \\; (n+1)! + (n+1)$: bu $n$ ardışık sayının hiçbiri asal değil. $(n+1)! + j$ sayısını $j$ böler.',
+      text: 'Asallar sonsuz, ama aralarında istediğin kadar uzun boşluk var. $n! = 1 \\cdot 2 \\cdots n$ olsun.\n\n$(n+1)! + 2, \\; (n+1)! + 3, \\; \\dots, \\; (n+1)! + (n+1)$: bu $n$ ardışık sayının hiçbiri asal değil. $(n+1)! + j$ sayısını $j$ böler. Sürgüyle $n$\'yi değiştir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'n', min: 2, max: 6, value: 4 },
+        view: (n) => {
+          const F = [1, 1, 2, 6, 24, 120, 720, 5040][n + 1];
+          return { t: 'numline', min: F, max: F + n + 2, ranges: [{ from: F + 2, to: F + n + 1, tone: 'err' }], marks: Array.from({ length: n }, (_, i) => ({ x: F + i + 2, label: `÷${i + 2}`, tone: 'err' as Tone })) };
+        },
+        caption: (n) => {
+          const F = [1, 1, 2, 6, 24, 120, 720, 5040][n + 1];
+          return `$${n + 1}! = ${F}$: $${F + 2}$${ek(F + 2, 'den')} $${F + n + 1}$${ek(F + n + 1, 'e')} kadar $${n}$ ardışık sayının hiçbiri asal değil.`;
+        },
+      },
       rule: 'Her n için asal içermeyen n ardışık sayı vardır: (n+1)! + 2, …, (n+1)! + (n+1).',
     },
     {
@@ -569,12 +757,22 @@ const moduler: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Saat şu an $9$\'u gösteriyor. $50$ saat sonra kaçı gösterir?\n\n$9 + 50 = 59$. Ama saatte $59$ yok: her $12$ saatte bir başa dönülür. $59 = 4 \\cdot 12 + 11$, yani saat $11$\'i gösterir. Burada önemli olan yalnız **kalan**dır.',
-      viz: { t: 'clock', h: 11, m: 0 },
+      text: 'Saat şu an $9$\'u gösteriyor. $50$ saat sonra kaçı gösterir? Oynat.\n\n$9 + 50 = 59$, ama saatte $59$ yok: her $12$ saatte bir başa dönülür. $59 = 4 \\cdot 12 + 11$, saat $11$\'i gösterir. Önemli olan yalnız **kalan**dır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Geçen saat', min: 0, max: 50, value: 50 },
+        view: (v) => ring(12, { hand: (9 + v) % 12, label: (i) => String(i || 12), tone: (i) => (i === (9 + v) % 12 ? 'acc' : undefined) }),
+        caption: (v) => {
+          const h = (9 + v) % 12 || 12;
+          return `$${v}$ saat sonra: $9 + ${v} = ${9 + v}$; saat $${h}$${ek(h, 'i')} gösterir.`;
+        },
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: '$n$\'ye bölündüğünde aynı kalanı veren iki sayıya **denk** denir:\n\n$$a \\equiv b \\pmod{n}$$\n\n"$a$, $b$\'ye $n$ modülünde denktir" diye okunur. Aynı anlama gelir: $n \\mid a - b$. Örnek: $59 \\equiv 11 \\pmod{12}$, çünkü $59 - 11 = 48 = 4 \\cdot 12$.',
+      viz: { t: 'numline', min: 0, max: 60, step: 1, labelEvery: 12, marks: [11, 23, 35, 47, 59].map((x) => ({ x, label: String(x), tone: 'acc' as Tone })), jumps: [11, 23, 35, 47].map((x) => ({ from: x, to: x + 12, label: '+12' })) },
       rule: 'a ≡ b (mod n) ⇔ n, a − b\'yi böler ⇔ a ile b\'nin n\'ye bölümünden kalanlar aynı.',
     },
     {
@@ -586,7 +784,8 @@ const moduler: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Büyük gücü olan kural: **toplamada ve çarpmada sayıların yerine kalanlarını kullanabilirsin.**\n\n$a \\equiv a\'$ ve $b \\equiv b\'$ ise $a + b \\equiv a\' + b\'$ ve $a \\cdot b \\equiv a\' \\cdot b\' \\pmod{n}$. Kuvvette de: $a^k \\equiv a\'^k$.',
+      text: 'Büyük gücü olan kural: **toplamada ve çarpmada sayıların yerine kalanlarını kullanabilirsin.**\n\n$a \\equiv a\'$ ve $b \\equiv b\'$ ise $a + b \\equiv a\' + b\'$ ve $a \\cdot b \\equiv a\' \\cdot b\' \\pmod{n}$. Kuvvette de: $a^k \\equiv a\'^k$. Tahtada mod $7$ örneği.',
+      viz: { t: 'table', head: ['', 'Sayılarla', 'Kalanlarla'], rows: [['Sayılar', '$38$, $25$', '$3$, $4$'], ['Toplam', '$63 \\equiv 0$', '$7 \\equiv 0$'], ['Çarpım', '$950 \\equiv 5$', '$12 \\equiv 5$']] },
       rule: 'a ≡ a\' ve b ≡ b\' (mod n) ise a + b ≡ a\' + b\' ve a·b ≡ a\'·b\' (mod n).',
     },
     {
@@ -603,7 +802,13 @@ const moduler: Lesson = {
     {
       k: 'example',
       text: '$7^{100}$ sayısının son basamağı kaçtır? (Son basamak = $10$\'a bölümden kalan.)',
-      viz: { t: 'table', head: ['$k$', '$1$', '$2$', '$3$', '$4$', '$5$'], rows: [['$7^k \\bmod 10$', '$7$', '$9$', '$3$', '$1$', '$7$']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'k', min: 1, max: 12, value: 4 },
+        view: (k) => powRing(7, 10, k),
+        caption: (k) => `$7^{${k}} \\equiv ${modpow(7, k, 10)} \\pmod{10}$${k % 4 === 0 ? ': döngü başa döndü.' : ''}`,
+        play: true,
+      },
       lines: [
         '$7^2 = 49 \\equiv 9$, $7^3 \\equiv 9 \\cdot 7 = 63 \\equiv 3$, $7^4 \\equiv 3 \\cdot 7 = 21 \\equiv 1$',
         '$7^4 \\equiv 1$ olduğu için kalanlar 4\'lü döngüyle tekrarlar.',
@@ -620,13 +825,15 @@ const moduler: Lesson = {
     },
     {
       k: 'explain',
-      text: '**9 kuralının nedeni**: $10 \\equiv 1 \\pmod 9$, öyleyse her $10^k \\equiv 1$. Bir sayı, rakamlarının toplamına mod $9$\'da denktir:\n\n$$4527 = 4 \\cdot 10^3 + 5 \\cdot 10^2 + 2 \\cdot 10 + 7 \\equiv 4 + 5 + 2 + 7 \\pmod 9$$',
+      text: '**9 kuralının nedeni**: $10 \\equiv 1 \\pmod 9$, öyleyse her $10^k \\equiv 1$. Bir sayı, rakamlarının toplamına mod $9$\'da denktir:\n\n$$\\begin{aligned} 4527 &= 4 \\cdot 10^3 + 5 \\cdot 10^2 + 2 \\cdot 10 + 7 \\\\ &\\equiv 4 + 5 + 2 + 7 \\pmod 9 \\end{aligned}$$',
+      viz: { t: 'table', head: ['Rakam', 'Basamak', 'mod $9$', 'Katkı'], rows: [['$4$', '$1000$', '$1$', '$4$'], ['$5$', '$100$', '$1$', '$5$'], ['$2$', '$10$', '$1$', '$2$'], ['$7$', '$1$', '$1$', '$7$'], ['', '', 'Toplam', '$18 \\equiv 0$']] },
       rule: 'Bir sayı, mod 9\'da rakamları toplamına denktir; çünkü 10 ≡ 1 (mod 9).',
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Toplama ve çarpma serbest, ama **bölme** değil. $2 \\cdot 3 \\equiv 2 \\cdot 8 \\pmod{10}$ ($6$ ve $16$), ama $3 \\not\\equiv 8$.\n\nİki yanı $c$ ile sadeleştirmek ancak $\\operatorname{EBOB}(c, n) = 1$ ise geçerlidir.',
+      text: 'Toplama ve çarpma serbest, ama **bölme** değil. $2 \\cdot 3 \\equiv 2 \\cdot 8 \\pmod{10}$ ($6$ ve $16$), ama $3 \\not\\equiv 8$.\n\nİki yanı $c$ ile sadeleştirmek ancak $\\operatorname{EBOB}(c, n) = 1$ ise geçerlidir. Tahtada: $\\times 2$ hem $3$\'ü hem $8$\'i $6$\'ya götürür.',
+      viz: ring(10, { arrows: [[3, 6], [8, 6]], arrowLabel: '×2', tone: (i) => (i === 6 ? 'warn' : i === 3 || i === 8 ? 'info' : undefined) }),
       rule: 'Denklikte sadeleştirme ancak EBOB(c, n) = 1 ise yapılabilir.',
     },
     {
@@ -646,12 +853,14 @@ const moduler: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Banka hesap numarası IBAN\'ın denetim basamakları mod $97$ hesabıyla bulunur; yanlış yazılan bir rakam çoğunlukla hemen yakalanır.\n\nT.C. kimlik numarasının son iki hanesi de önceki hanelerden mod $10$ hesabıyla üretilir. Takvimde gün bulmak mod $7$ hesabıdır.',
+      text: 'IBAN\'ın denetim basamakları mod $97$ hesabıyla bulunur; yanlış yazılan bir rakam çoğunlukla yakalanır. T.C. kimlik numarasının son iki hanesi mod $10$ hesabıyla üretilir.\n\nTakvim mod $7$ hesabıdır: Pazartesiden $10 \\equiv 3$ gün sonra Perşembe.',
+      viz: ring(7, { arrows: [[0, 3]], arrowLabel: '+10', label: (i) => ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][i], tone: (i) => (i === 0 ? 'info' : i === 3 ? 'acc' : undefined) }),
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- $a \\equiv b \\pmod n$: $n \\mid a - b$, kalanlar aynı.\n- Toplama, çarpma, kuvvette kalanlarla hesap yap.\n- Kuvvetlerde döngüyü bul: $7^4 \\equiv 1 \\pmod{10}$.\n\nKarıştırma: bölüm ile kalan; ve denklikte bölme serbest değildir.',
+      viz: powRing(7, 10, 5),
     },
   ],
   gens: [
@@ -747,15 +956,17 @@ const fermat: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$2^{10} = 1024$ ve $1024 = 93 \\cdot 11 + 1$. Kalan $1$.\n\n$3^{10} = 59049$ ve $59049 = 5368 \\cdot 11 + 1$. Yine kalan $1$. $11$ asal ve üs $10 = 11 - 1$. Bu bir tesadüf mü?',
+      viz: { t: 'table', head: ['$a$', '$a^{10}$', '$a^{10} \\bmod 11$'], rows: [['$2$', '$1024$', '$1$'], ['$3$', '$59049$', '$1$'], ['$4$', '$1048576$', '$1$'], ['$5$', '$9765625$', '$1$']] },
     },
     {
       k: 'explain',
       text: '$p = 7$ al. Sürgüyle $a$\'yı değiştir: $a^1, a^2, \\dots, a^6$ kalanlarına bak.\n\nHangi $a$\'yı seçersen seç, $a^6$ sütunu hep $1$ çıkıyor.',
-      viz: { t: 'dyn', param: { label: '$a$', min: 1, max: 6, value: 3 }, view: (a) => powTable(a, 7), caption: (a) => `$${a}^6 = ${tex(a ** 6)} \\equiv ${modpow(a, 6, 7)} \\pmod 7$` },
+      viz: { t: 'dyn', param: { label: 'a', min: 1, max: 6, value: 3 }, view: (a) => powTable(a, 7), caption: (a) => `$${a}^6 = ${tex(a ** 6)} \\equiv ${modpow(a, 6, 7)} \\pmod 7$` },
     },
     {
       k: 'explain',
-      text: '**Fermat\'nın küçük teoremi**: $p$ asal ve $p \\nmid a$ ise\n\n$$a^{p-1} \\equiv 1 \\pmod{p}$$\n\nİki yanı $a$ ile çarpınca her $a$ için geçerli biçim çıkar: $a^p \\equiv a \\pmod p$.',
+      text: '**Fermat\'nın küçük teoremi**: $p$ asal ve $p \\nmid a$ ise\n\n$$a^{p-1} \\equiv 1 \\pmod{p}$$\n\nİki yanı $a$ ile çarpınca her $a$ için geçerli biçim çıkar: $a^p \\equiv a \\pmod p$. Tahtada $p = 7$.',
+      viz: { t: 'table', head: ['$a$', '$0$', '$1$', '$2$', '$3$', '$4$', '$5$', '$6$'], rows: [['$a^7 \\bmod 7$', '0', '1', '2', '3', '4', '5', '6']] },
       rule: 'Fermat: p asal ve p ∤ a ise a^(p−1) ≡ 1 (mod p). Her a için a^p ≡ a (mod p).',
     },
     {
@@ -779,7 +990,14 @@ const fermat: Lesson = {
     },
     {
       k: 'example',
-      text: '$3^{100}$ sayısının $7$\'ye bölümünden kalanı bul.',
+      text: '$3^{100}$ sayısının $7$\'ye bölümünden kalanı bul. Oynat: kalanlar her $6$ adımda başa döner.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'k', min: 1, max: 24, value: 6 },
+        view: (k) => powRing(3, 7, k),
+        caption: (k) => `$k = ${k} = 6 \\cdot ${Math.floor(k / 6)} + ${k % 6}$: $3^{${k}} \\equiv 3^{${k % 6}} \\equiv ${modpow(3, k, 7)} \\pmod 7$`,
+        play: true,
+      },
       lines: [
         'Fermat: $3^6 \\equiv 1 \\pmod 7$.',
         'Üssü $6$\'ya böl: $100 = 6 \\cdot 16 + 4$.',
@@ -797,12 +1015,14 @@ const fermat: Lesson = {
     {
       k: 'explain',
       text: '**Asallık testi fikri**: $n$ asal ise $2^{n-1} \\equiv 1 \\pmod n$ olmalı. Hesapla; $1$ çıkmazsa $n$ **kesin** asal değildir.\n\n$n = 15$: $2^{14} \\equiv 4 \\pmod{15}$. Demek ki $15$ asal değil; bunu hiçbir bölen bulmadan anladık.',
+      viz: { t: 'table', head: ['$k$', '$1$', '$2$', '$3$', '$4$', '$5$', '$6$', '$7$'], rows: [['$2^k \\bmod 15$', '2', '4', '8', '1', '2', '4', '8'], ['$k$', '$8$', '$9$', '$10$', '$11$', '$12$', '$13$', '$14$'], ['$2^k \\bmod 15$', '1', '2', '4', '8', '1', '2', '**4**']] },
       rule: 'a^(n−1) ≢ 1 (mod n) ise n kesin asal değildir (Fermat testi).',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Tersi doğru değil: $2^{n-1} \\equiv 1$ çıkması $n$\'nin asal olduğunu kanıtlamaz. $341 = 11 \\cdot 31$ bileşiktir ama $2^{340} \\equiv 1 \\pmod{341}$.\n\nBöyle sayılara **sahte asal** denir. $561$ gibi bazı sayılar, kendisiyle aralarında asal her taban için testi geçer.',
+      viz: { t: 'table', head: ['$n$', '$2^{n-1} \\bmod n$', 'Gerçekte'], rows: [['$13$', '$1$', 'asal'], ['$15$', '$4$', 'bileşik'], ['$341$', '$1$', 'bileşik: $11 \\cdot 31$'], ['$561$', '$1$', 'bileşik: $3 \\cdot 11 \\cdot 17$']] },
     },
     {
       k: 'quiz',
@@ -827,6 +1047,7 @@ const fermat: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $p$ asal, $p \\nmid a$: $a^{p-1} \\equiv 1 \\pmod p$.\n- Büyük üs: üssü $p - 1$\'e böl, kalan üsle hesapla.\n- Test: $a^{n-1} \\not\\equiv 1$ ise $n$ bileşik.\n\nKarıştırma: test geçmek asallığı kanıtlamaz (sahte asallar).',
+      viz: powRing(3, 7, 7),
     },
   ],
   gens: [
@@ -888,11 +1109,6 @@ const fermat: Lesson = {
 };
 
 // ---------------------------------------------------------------- Euler'in phi fonksiyonu
-const coprimeRow = (n: number) => ({
-  t: 'table' as const,
-  rows: [Array.from({ length: n }, (_, i) => (gcd(i + 1, n) === 1 ? `**${i + 1}**` : '·'))],
-});
-
 const eulerPhi: Lesson = {
   id: 'ileri-euler-phi',
   goal: 'φ(n) değerini hesaplayabilir, φ(pq) = (p − 1)(q − 1) eşitliğini ispatlayabilir ve Euler teoremiyle kuvvetlerin kalanını bulabilirsin.',
@@ -901,11 +1117,18 @@ const eulerPhi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Fermat teoremi yalnız asal modülde çalışır. Peki mod $10$\'da, mod $12$\'de bir kuvvet döngüsü var mı? Döngünün uzunluğu neye bağlı?\n\nÖnce şunu say: $1$\'den $12$\'ye kadar kaç sayının $12$ ile ortak böleni yalnız $1$\'dir?',
-      viz: coprimeRow(12),
+      viz: coprimeGrid(12, 6),
     },
     {
       k: 'explain',
-      text: '$\\operatorname{EBOB}(a, n) = 1$ ise $a$ ile $n$ **aralarında asal**dır.\n\n**Euler\'in phi fonksiyonu**: $\\varphi(n)$ ("fi n" diye okunur), $1, 2, \\dots, n$ içinde $n$ ile aralarında asal olanların sayısıdır. $12$ için: $1, 5, 7, 11$; yani $\\varphi(12) = 4$.',
+      text: '$\\operatorname{EBOB}(a, n) = 1$ ise $a$ ile $n$ **aralarında asal**dır.\n\n**Euler\'in phi fonksiyonu**: $\\varphi(n)$ ("fi n" diye okunur), $1, 2, \\dots, n$ içinde $n$ ile aralarında asal olanların sayısıdır. $12$ için: $1, 5, 7, 11$; yani $\\varphi(12) = 4$. Oynat: $n$ büyürken yeşilleri say.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'n', min: 2, max: 30, value: 12 },
+        view: (n) => numGrid(n, 10, (i) => (gcd(i, n) === 1 ? 'ok' : 'dim'), 3),
+        caption: (n) => `$\\varphi(${n}) = ${phi(n)}$${phi(n) === n - 1 ? `: $${n}$ asal.` : ''}`,
+        play: true,
+      },
       rule: 'φ(n): 1\'den n\'ye kadar, n ile aralarında asal olan sayıların sayısı.',
     },
     {
@@ -918,18 +1141,19 @@ const eulerPhi: Lesson = {
     {
       k: 'explain',
       text: '$p$ asal ise $1, \\dots, p - 1$\'in hepsi $p$ ile aralarında asaldır: $\\varphi(p) = p - 1$.\n\n$p^k$ için yalnız $p$\'nin katları dışarıda kalır; onlar $p^{k-1}$ tanedir: $\\varphi(p^k) = p^k - p^{k-1}$. Örnek: $\\varphi(9) = 9 - 3 = 6$.',
+      viz: coprimeGrid(9, 3),
       rule: 'p asal ise φ(p) = p − 1 ve φ(pᵏ) = pᵏ − pᵏ⁻¹.',
     },
     {
       k: 'example',
       text: '**Teorem.** $p \\neq q$ asal ise $\\varphi(pq) = (p - 1)(q - 1)$.',
-      viz: coprimeRow(15),
+      viz: numGrid(15, 5, (i) => (i === 15 ? 'err' : i % 3 === 0 ? 'info' : i % 5 === 0 ? 'vio' : 'ok')),
       lines: [
         '$1, \\dots, pq$ arasında $pq$ sayı var.',
         '$p$\'nin katları: $p, 2p, \\dots, qp$: $q$ tane. $q$\'nun katları: $p$ tane.',
         'İkisinin de katı olan yalnız $pq$: iki kez çıkarılmış, bir kez geri ekle.',
         '$\\varphi(pq) = pq - q - p + 1 = (p - 1)(q - 1)$',
-        'Denetle: $\\varphi(15) = 15 - 5 - 3 + 1 = 8 = 2 \\cdot 4$.',
+        'Denetle: $\\varphi(15) = 15 - 5 - 3 + 1 = 8 = 2 \\cdot 4$ (tahtada yeşiller).',
       ],
     },
     {
@@ -944,7 +1168,7 @@ const eulerPhi: Lesson = {
       text: '**Euler teoremi**: $\\operatorname{EBOB}(a, n) = 1$ ise $a^{\\varphi(n)} \\equiv 1 \\pmod n$. Fermat, $n = p$ olan özel durumdur.\n\nSürgüyle $a$\'yı değiştir ($n = 10$, $\\varphi(10) = 4$). Aralarında asal $a$ için $a^4$ hep $1$ ile biter.',
       viz: {
         t: 'dyn',
-        param: { label: '$a$', min: 1, max: 9, value: 3 },
+        param: { label: 'a', min: 1, max: 9, value: 3 },
         view: (a) => ({ t: 'table', head: ['$k$', '$1$', '$2$', '$3$', '$4$'], rows: [[`$${a}^k \\bmod 10$`, ...[1, 2, 3, 4].map((k) => String(modpow(a, k, 10)))]] }),
         caption: (a) => (gcd(a, 10) === 1 ? `$\\operatorname{EBOB}(${a}, 10) = 1$: $${a}^4 \\equiv 1$.` : `$\\operatorname{EBOB}(${a}, 10) = ${gcd(a, 10)}$: teorem geçerli değil.`),
       },
@@ -953,6 +1177,7 @@ const eulerPhi: Lesson = {
     {
       k: 'example',
       text: '$7^{222}$ sayısının son basamağını bul.',
+      viz: powRing(7, 10, 6),
       lines: [
         '$\\operatorname{EBOB}(7, 10) = 1$ ve $\\varphi(10) = 4$: $7^4 \\equiv 1 \\pmod{10}$.',
         '$222 = 4 \\cdot 55 + 2$',
@@ -964,6 +1189,7 @@ const eulerPhi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Koşul önemli: $\\operatorname{EBOB}(a, n) \\neq 1$ ise teorem çalışmaz. $2^4 = 16 \\equiv 6 \\pmod{10}$, $1$ değil.\n\n$\\varphi(ab) = \\varphi(a)\\varphi(b)$ yalnız $a$ ile $b$ aralarında asal ise doğrudur: $\\varphi(4) = 2$ ama $\\varphi(2) \\cdot \\varphi(2) = 1$.',
+      viz: { t: 'table', head: ['$k$', '$1$', '$2$', '$3$', '$4$'], rows: [['$2^k \\bmod 10$', '2', '4', '8', '**6**']] },
     },
     {
       k: 'quiz',
@@ -983,6 +1209,7 @@ const eulerPhi: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: 'RSA\'nın kalbinde $\\varphi(n) = (p - 1)(q - 1)$ vardır. $n = pq$ herkese açıktır ama $\\varphi(n)$ gizlidir.\n\n$\\varphi(n)$\'yi bilen, $p + q = n - \\varphi(n) + 1$ eşitliğinden $p$ ve $q$\'yu bulur; bu yüzden $\\varphi(n)$ asla paylaşılmaz.',
+      viz: { t: 'table', rows: [['Açık: $n = 15$. Sızan: $\\varphi(n) = 8$'], ['$p + q = 15 - 8 + 1 = 8$'], ['$pq = 15$, $p + q = 8$: $p = 3$, $q = 5$']] },
     },
     {
       k: 'explain',
@@ -1104,13 +1331,20 @@ const rsa: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Anahtar kurma:\n\n- İki asal seç: $p$, $q$. $n = pq$.\n- $\\varphi(n) = (p - 1)(q - 1)$ hesapla.\n- $\\operatorname{EBOB}(e, \\varphi(n)) = 1$ olan bir $e$ seç.\n- $e \\cdot d \\equiv 1 \\pmod{\\varphi(n)}$ olan $d$\'yi bul.\n\n**Açık anahtar**: $(n, e)$. **Gizli anahtar**: $d$.',
+      text: 'Anahtar kurma:\n\n- İki asal seç: $p$, $q$. $n = pq$.\n- $\\varphi(n) = (p - 1)(q - 1)$ hesapla.\n- $\\operatorname{EBOB}(e, \\varphi(n)) = 1$ olan bir $e$ seç.\n- $e \\cdot d \\equiv 1 \\pmod{\\varphi(n)}$ olan $d$\'yi bul.\n\n**Açık anahtar**: $(n, e)$. **Gizli anahtar**: $d$. Tahtada küçük bir örnek.',
+      viz: { t: 'table', head: ['Adım', 'Örnek'], rows: [['İki asal', '$p = 3$, $q = 11$'], ['$n = pq$', '$33$'], ['$\\varphi(n)$', '$2 \\cdot 10 = 20$'], ['$e$', '$3$, çünkü $\\operatorname{EBOB}(3, 20) = 1$'], ['$d$', '$7$, çünkü $3 \\cdot 7 = 21 \\equiv 1$']] },
       rule: 'RSA anahtarı: n = pq, φ = (p−1)(q−1), EBOB(e, φ) = 1, e·d ≡ 1 (mod φ). Açık: (n, e). Gizli: d.',
     },
     {
       k: 'explain',
-      text: 'Mesaj $m$ bir sayıdır ($0 \\leq m < n$).\n\n- Şifrele: $c = m^e \\bmod n$\n- Çöz: $m = c^d \\bmod n$\n\nŞifreleyen yalnız $n$ ve $e$\'yi bilir. Çözmek için $d$ gerekir.',
-      viz: { t: 'formula', tex: 'm \\;\\xrightarrow{\\; m^e \\bmod n \\;}\\; c \\;\\xrightarrow{\\; c^d \\bmod n \\;}\\; m' },
+      text: 'Mesaj $m$ bir sayıdır ($0 \\leq m < n$).\n\n- Şifrele: $c = m^e \\bmod n$\n- Çöz: $m = c^d \\bmod n$\n\nŞifreleyen yalnız $n$ ve $e$\'yi bilir. Çözmek için $d$ gerekir. Oynat: $n = 33$, $e = 3$, $d = 7$ ile her mesaj geri gelir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'm', min: 0, max: 32, value: 5 },
+        view: (m) => ({ t: 'table', head: ['Mesaj $m$', '$c = m^3 \\bmod 33$', '$c^7 \\bmod 33$'], rows: [[`$${m}$`, `$${modpow(m, 3, 33)}$`, `$${modpow(modpow(m, 3, 33), 7, 33)}$`]] }),
+        caption: (m) => `$${m}^3 = ${m ** 3} \\equiv ${modpow(m, 3, 33)}$; $${modpow(m, 3, 33)}^7 \\equiv ${m} \\pmod{33}$: mesaj geri geldi.`,
+        play: true,
+      },
       rule: 'Şifreleme c = mᵉ mod n; çözme m = cᵈ mod n.',
     },
     {
@@ -1123,6 +1357,7 @@ const rsa: Lesson = {
     {
       k: 'example',
       text: '$e = 3$ seç ($\\operatorname{EBOB}(3, 40) = 1$). Gizli anahtar $d$\'yi bul: $3d \\equiv 1 \\pmod{40}$.',
+      viz: euclidTable(40, 3),
       lines: [
         'Öklid: $40 = 13 \\cdot 3 + 1$',
         'Geri yerine koy: $1 = 40 - 13 \\cdot 3$',
@@ -1134,6 +1369,7 @@ const rsa: Lesson = {
     {
       k: 'example',
       text: 'Mesaj $m = 7$. Şifrele ve geri çöz ($n = 55$, $e = 3$, $d = 27$).',
+      viz: { t: 'table', head: ['$k$', '$1$', '$2$', '$4$', '$8$', '$16$'], rows: [['$13^k \\bmod 55$', '13', '4', '16', '36', '31'], ['$27$ içinde', '✓', '✓', '—', '✓', '✓']] },
       lines: [
         'Şifrele: $7^3 = 343 = 6 \\cdot 55 + 13$, yani $c = 13$.',
         'Çöz: $13^{27} \\bmod 55$. Kareleri al: $13^2 \\equiv 4$, $13^4 \\equiv 16$, $13^8 \\equiv 36$, $13^{16} \\equiv 31$.',
@@ -1151,12 +1387,14 @@ const rsa: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Neden çalışır?** $ed \\equiv 1 \\pmod{\\varphi}$, yani $ed = 1 + k\\varphi$. O zaman\n\n$$c^d \\equiv m^{ed} = m \\cdot (m^{\\varphi})^k \\equiv m \\cdot 1^k = m \\pmod n$$\n\nSon adım Euler teoremidir ($\\operatorname{EBOB}(m, n) = 1$ iken; diğer durumda da sonuç doğru çıkar).',
+      text: '**Neden çalışır?** $ed \\equiv 1 \\pmod{\\varphi}$, yani $ed = 1 + k\\varphi$. O zaman\n\n$$\\begin{aligned} c^d &\\equiv m^{ed} = m \\cdot (m^{\\varphi})^k \\\\ &\\equiv m \\cdot 1^k = m \\pmod n \\end{aligned}$$\n\nSon adım Euler teoremidir ($\\operatorname{EBOB}(m, n) = 1$ iken; diğer durumda da sonuç doğru çıkar). Tahtada $ed = 81$, $n = 55$.',
+      viz: { t: 'table', head: ['$m$', '$2$', '$5$', '$7$', '$11$'], rows: [['$m^{81} \\bmod 55$', '2', '5', '7', '11']] },
       rule: 'RSA çalışır: ed = 1 + kφ olduğundan m^(ed) ≡ m (mod n) (Euler teoremi).',
     },
     {
       k: 'explain',
       text: '**Neden güvenli?** $n$ ve $e$ herkese açık. $d$\'yi bulmak için $\\varphi(n)$, onun için de $p$ ve $q$ gerekir.\n\n$55 = 5 \\cdot 11$ kolay. Ama yüzlerce basamaklı bir $n$\'yi çarpanlarına ayırmanın bilinen hızlı bir yolu yok. Çarpmak kolay, geri ayırmak zor: güvenlik bu farka dayanır.',
+      viz: { t: 'table', head: ['$n$', 'Deneme bölmesi: $\\sqrt{n}$'], rows: [['$55$', '$\\approx 7$'], ['$\\approx 10^{10}$', '$\\approx 10^{5}$'], ['$\\approx 10^{100}$', '$\\approx 10^{50}$'], ['$\\approx 10^{600}$', '$\\approx 10^{300}$']] },
     },
     {
       k: 'quiz',
@@ -1175,12 +1413,14 @@ const rsa: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Web sitelerinin kimlik sertifikaları, e-imza ve yazılım güncellemelerinin imzası RSA ile doğrulanır. Gerçek anahtarlarda $n$ 600 basamaktan uzundur.\n\nGerçekte mesaj olduğu gibi şifrelenmez: önce rastgele dolguyla büyütülür. Yoksa $m^e < n$ gibi küçük durumlar şifreyi kolay çözdürür.',
+      text: 'Web sitelerinin kimlik sertifikaları, e-imza ve yazılım güncellemelerinin imzası RSA ile doğrulanır. Gerçek anahtarlarda $n$ 600 basamaktan uzundur.\n\nGerçekte mesaj olduğu gibi şifrelenmez: önce rastgele dolguyla büyütülür. Yoksa $m^e < n$ gibi küçük durumlar şifreyi kolay çözdürür. Tahtada $m^3 < 55$ ise $c$\'nin küp kökü $m$.',
+      viz: { t: 'table', head: ['$m$', '$m^3$', '$c = m^3 \\bmod 55$'], rows: [['$2$', '$8$', '$8$'], ['$3$', '$27$', '$27$'], ['$4$', '$64$', '$9$']] },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- $n = pq$, $\\varphi = (p-1)(q-1)$, $ed \\equiv 1 \\pmod{\\varphi}$.\n- $c = m^e \\bmod n$, $m = c^d \\bmod n$.\n- Güvenlik: $n$\'yi çarpanlarına ayırmanın zorluğu.\n\nKarıştırma: $d$, mod $n$\'de değil mod $\\varphi(n)$\'de $e$\'nin tersidir.',
+      viz: { t: 'table', rows: [['Açık', '$n = 55$, $e = 3$'], ['Gizli', '$p = 5$, $q = 11$, $\\varphi = 40$, $d = 27$'], ['Şifrele', '$7^3 \\bmod 55 = 13$'], ['Çöz', '$13^{27} \\bmod 55 = 7$']] },
     },
   ],
   gens: [
