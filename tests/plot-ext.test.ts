@@ -147,3 +147,11 @@ describe('daire grafiği: dilim rengi', () => {
     clean(a);
   });
 });
+
+describe('grafik: değerleri gizleme', () => {
+  it('hideValues ile çubuk üstü sayı yazılmaz', () => {
+    const d = [{ label: 'a', value: 37 }, { label: 'b', value: 5 }];
+    expect(vizHtml({ t: 'chart', kind: 'bar', data: d })).toMatch(/>37</);
+    expect(vizHtml({ t: 'chart', kind: 'bar', data: d, hideValues: true })).not.toMatch(/>37</);
+  });
+});

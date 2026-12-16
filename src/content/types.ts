@@ -193,6 +193,8 @@ export interface Chart {
   title?: string;
   /** the top of the value axis (default: from the largest value); fix it when a slider grows the bars */
   yMax?: number;
+  /** no number over each bar or point (many bars, or a question that asks for a value) */
+  hideValues?: boolean;
 }
 
 /** a table cell: text, or text with a background colour (a Cayley table's identity, a zero divisor) */
