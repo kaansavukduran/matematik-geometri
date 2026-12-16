@@ -143,7 +143,8 @@ export function plot(v: Plot): string {
     if (c.label) legend.push([c.label, tone, !!c.dash]);
   });
   for (const g of v.segs ?? []) {
-    s += line(X(g.a[0]), Y(g.a[1]), X(g.b[0]), Y(g.b[1]), { tone: g.tone ?? 'info', dash: g.dash, w: 1.8 });
+    // a segment that leaves the window is cut at its edge
+    s += `<g clip-path="url(#${clip})">${line(X(g.a[0]), Y(g.a[1]), X(g.b[0]), Y(g.b[1]), { tone: g.tone ?? 'info', dash: g.dash, w: 1.8 })}</g>`;
     if (g.arrow && (g.a[0] !== g.b[0] || g.a[1] !== g.b[1])) s += arrowHead(X(g.b[0]), Y(g.b[1]), Math.atan2(Y(g.b[1]) - Y(g.a[1]), X(g.b[0]) - X(g.a[0])), g.tone ?? 'info', 7);
     if (g.label) s += text((X(g.a[0]) + X(g.b[0])) / 2 + 8, (Y(g.a[1]) + Y(g.b[1])) / 2 - 6, g.label, { size: 12, tone: g.tone ?? 'info', bold: true, halo: true });
   }

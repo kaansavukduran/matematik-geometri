@@ -29,7 +29,7 @@ if (!id) {
   const primary = () => page.locator('.p-actions .btn.primary, .p-actions .kp-go').first();
   const files = [];
   for (let step = 1; step < 40; step++) {
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(450);
     if (await page.locator('.done-box').count()) break;
     const f = path.join(dir, `${String(step).padStart(2, '0')}.png`);
     await page.screenshot({ path: f });
