@@ -854,6 +854,7 @@ const belirsizlik: Lesson = {
     {
       k: 'example',
       text: '$\\lim_{x \\to 4} \\frac{\\sqrt{x} - 2}{x - 4}$ limitini bul.',
+      viz: { t: 'plot', x: [0, 9], y: [0, 0.6], fns: [{ f: (x) => 1 / (Math.sqrt(x) + 2), tone: 'acc' }], pts: [{ x: 4, y: 0.25, open: true, tone: 'warn', label: '(4, 0,25)' }] },
       lines: [
         '$x = 4$: $\\frac{2 - 2}{4 - 4} = \\frac{0}{0}$, belirsiz.',
         'Pay ve paydayı $\\sqrt{x} + 2$ ile çarp.',
