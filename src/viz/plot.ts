@@ -150,14 +150,22 @@ export function plot(v: Plot): string {
     if (g.arrow && (g.a[0] !== g.b[0] || g.a[1] !== g.b[1])) s += arrowHead(X(g.b[0]), Y(g.b[1]), Math.atan2(Y(g.b[1]) - Y(g.a[1]), X(g.b[0]) - X(g.a[0])), g.tone ?? 'info', 7);
     if (g.label) s += text((X(g.a[0]) + X(g.b[0])) / 2 + 8, (Y(g.a[1]) + Y(g.b[1])) / 2 - 6, g.label, { size: 12, tone: g.tone ?? 'info', bold: true, halo: true });
   }
+  const ex = (x1 - x0) * 0.01;
+  const ey = (y1 - y0) * 0.01;
   for (const p of v.pts ?? []) {
+    // a point outside the window is left out (it would be drawn over the axes' numbers)
+    if (!(p.x >= x0 - ex && p.x <= x1 + ex && p.y >= y0 - ey && p.y <= y1 + ey)) continue;
     s += circle(X(p.x), Y(p.y), 4, { tone: p.tone ?? 'warn', fill: p.open ? 'var(--board)' : col(p.tone ?? 'warn'), w: 2 });
     if (p.label) s += text(X(p.x) + 7, Y(p.y) - 8, p.label, { size: 12, tone: p.tone ?? 'warn', bold: true, anchor: X(p.x) > W - 70 ? 'end' : 'start', halo: true });
   }
   for (const t of v.texts ?? []) s += text(X(t.at[0]), Y(t.at[1]) + 4, t.s, { size: 12, tone: t.tone ?? 'fg', bold: true, halo: true });
+  // the legend: top left by default; `legend` moves it to a free corner
+  const lw = Math.max(0, ...legend.map(([label]) => label.length * 6.6 + 31));
+  const lx = v.legend === 'tr' || v.legend === 'br' ? W - pr - lw - 4 : pl + 8;
+  const ly0 = v.legend === 'bl' || v.legend === 'br' ? H - pb - 12 - (legend.length - 1) * 16 : pt + 6;
   legend.forEach(([label, tone, dash], i) => {
-    const ly = pt + 6 + i * 16;
-    s += line(pl + 8, ly, pl + 26, ly, { tone, w: 2.2, dash }) + text(pl + 31, ly + 4, label, { size: 11.5, tone, anchor: 'start', bold: true, halo: true });
+    const ly = ly0 + i * 16;
+    s += line(lx, ly, lx + 18, ly, { tone, w: 2.2, dash }) + text(lx + 23, ly + 4, label, { size: 11.5, tone, anchor: 'start', bold: true, halo: true });
   });
   return svg(W, H, s, 'Koordinat düzleminde grafik');
 }

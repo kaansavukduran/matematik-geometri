@@ -124,3 +124,17 @@ describe('plot: çıplak çizim ve gizli sayılar', () => {
     expect((a.match(/>1</g) ?? []).length).toBeLessThan((b.match(/>1</g) ?? []).length);
   });
 });
+
+describe('plot: nokta kırpma ve açıklama köşesi', () => {
+  it('pencere dışındaki nokta çizilmez', () => {
+    const a = vizHtml({ t: 'plot', x: [0, 2], y: [0, 2], pts: [{ x: 1, y: 1, label: 'İÇ' }, { x: 5, y: 1, label: 'DIŞ' }] });
+    expect(a).toContain('İÇ');
+    expect(a).not.toContain('DIŞ');
+  });
+  it('açıklama sağ alta taşınabilir', () => {
+    const tl = vizHtml({ t: 'plot', x: [0, 2], y: [0, 2], fns: [{ f: (x) => x, label: 'doğru' }] });
+    const br = vizHtml({ t: 'plot', x: [0, 2], y: [0, 2], fns: [{ f: (x) => x, label: 'doğru' }], legend: 'br' });
+    expect(tl).not.toBe(br);
+    clean(br);
+  });
+});

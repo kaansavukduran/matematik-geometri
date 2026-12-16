@@ -112,6 +112,7 @@ Zorunlu olanlar (kod denetler):
   piTicks?: true,                                        // x ekseni π/2, π, 3π/2 ... ile etiketlenir
   bare?: true,                                           // ızgara, eksen ve sayı yok (grafik olmayan resim: disk, döşeme)
   hideNums?: ['x'],                                      // o eksenin sayıları yazılmaz
+  legend?: 'br',                                         // açıklamanın köşesi: tl (varsayılan), tr, bl, br; pencere dışındaki pts çizilmez
   equal?: true,                                          // iki eksende bir birim eş uzunlukta (çember yuvarlak kalır)
   vlines: [1], hlines: [2], tick?, xLabel?, yLabel? }
 

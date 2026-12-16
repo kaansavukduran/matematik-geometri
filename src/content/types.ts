@@ -170,6 +170,8 @@ export interface Plot {
   bare?: boolean;
   /** the numbers of this axis are not written (category bars, rows drawn one above the other) */
   hideNums?: ('x' | 'y')[];
+  /** the corner of the legend (default 'tl': top left) */
+  legend?: 'tl' | 'tr' | 'bl' | 'br';
 }
 
 export interface PlotArea {
