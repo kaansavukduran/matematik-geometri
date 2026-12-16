@@ -1,5 +1,5 @@
 // İleri · Soyut cebir
-import type { Lesson, Visual } from '../types';
+import type { Lesson, SegSpec, Visual } from '../types';
 
 type V = Exclude<Visual, { t: 'dyn' }>;
 import { mcq, numQ } from '../../core/q';
@@ -60,18 +60,53 @@ const divs = (n: number): number[] => {
   for (let d = 1; d <= n; d++) if (n % d === 0) out.push(d);
   return out;
 };
+/** an operation table drawn as a picture (it shrinks with the board): head = top row, rows[i][0] = row name;
+ *  tone(i, j) colours body cell j of row i */
+const opTable = (head: string[], rows: string[][], tone: (i: number, j: number) => 'acc' | 'ok' | 'err' | 'info' | undefined = () => undefined): V => {
+  const N = head.length;
+  const R = rows.length + 1;
+  const pts: Record<string, [number, number]> = {};
+  const segs: { s: string; tone: 'dim' | 'fg' }[] = [];
+  const polys: { p: string; fill: 'acc' | 'ok' | 'err' | 'info' | 'dim' }[] = [];
+  const texts: { at: [number, number]; s: string; tone?: 'fg' | 'dim' }[] = [];
+  for (let c = 0; c <= N; c++) {
+    pts[`V${c}`] = [c - 0.5, 0.5];
+    pts[`v${c}`] = [c - 0.5, 0.5 - R];
+    segs.push({ s: `V${c}v${c}`, tone: c === 1 ? 'fg' : 'dim' });
+  }
+  for (let r = 0; r <= R; r++) {
+    pts[`H${r}`] = [-0.5, 0.5 - r];
+    pts[`h${r}`] = [N - 0.5, 0.5 - r];
+    segs.push({ s: `H${r}h${r}`, tone: r === 1 ? 'fg' : 'dim' });
+  }
+  const cell = (c: number, r: number, fill: 'acc' | 'ok' | 'err' | 'info' | 'dim') => {
+    const m = polys.length;
+    pts[`K${m}`] = [c - 0.5, 0.5 - r];
+    pts[`L${m}`] = [c + 0.5, 0.5 - r];
+    pts[`M${m}`] = [c + 0.5, -0.5 - r];
+    pts[`N${m}`] = [c - 0.5, -0.5 - r];
+    polys.push({ p: `K${m}L${m}M${m}N${m}`, fill });
+  };
+  head.forEach((h, c) => texts.push({ at: [c, 0], s: h, tone: 'dim' }));
+  rows.forEach((row, i) =>
+    row.forEach((x, c) => {
+      const t = c ? tone(i, c - 1) : undefined;
+      if (t) cell(c, i + 1, t);
+      texts.push({ at: [c, -(i + 1)], s: x, tone: c ? 'fg' : 'dim' });
+    }),
+  );
+  return { t: 'geo', pts, segs, polys, texts, hide: Object.keys(pts) };
+};
+const range = (n: number) => Array.from({ length: n }, (_, k) => k);
 /** the addition table of Z_n */
-const addTable = (n: number): V => ({
-  t: 'table',
-  head: ['$+$', ...Array.from({ length: n }, (_, j) => `$${j}$`)],
-  rows: Array.from({ length: n }, (_, i) => [`$${i}$`, ...Array.from({ length: n }, (_, j) => `$${(i + j) % n}$`)]),
-});
-/** the multiplication table of Z_n */
-const mulTable = (n: number): V => ({
-  t: 'table',
-  head: ['$\\cdot$', ...Array.from({ length: n }, (_, j) => `$${j}$`)],
-  rows: Array.from({ length: n }, (_, i) => [`$${i}$`, ...Array.from({ length: n }, (_, j) => `$${(i * j) % n}$`)]),
-});
+const addTable = (n: number): V => opTable(['+', ...range(n).map(String)], range(n).map((i) => [String(i), ...range(n).map((j) => String((i + j) % n))]));
+/** the multiplication table of Z_n: the 1s green, the zero divisors red */
+const mulTableC = (n: number, ones = true, zeros = true): V =>
+  opTable(
+    ['·', ...range(n).map(String)],
+    range(n).map((i) => [String(i), ...range(n).map((j) => String((i * j) % n))]),
+    (i, j) => ((i * j) % n === 1 && ones ? 'ok' : (i * j) % n === 0 && i && j && zeros ? 'err' : undefined),
+  );
 /** a regular n-gon: vertices P1..Pn, centre O, axes of symmetry dashed */
 const ngon = (n: number): V => {
   const pts: Record<string, [number, number]> = { O: [0, 0] };
@@ -114,6 +149,83 @@ const TRI: V = {
   ],
   hide: ['A', 'B', 'C', 'D', 'E', 'F'],
 };
+type Tn = 'fg' | 'dim' | 'acc' | 'ok' | 'info' | 'warn' | 'err' | 'vio';
+const rd = (x: number) => Math.round(x * 1000) / 1000;
+/** arrows between named points, shortened at both ends so that the heads stay visible */
+const arrowsOf = (pts: Record<string, [number, number]>, list: { a: string; b: string; tone?: Tn }[], cut = 0.28) => {
+  const segs: { s: string; arrow: true; tone: Tn }[] = [];
+  const hide: string[] = [];
+  list.forEach(({ a, b, tone }, i) => {
+    const [x1, y1] = pts[a];
+    const [x2, y2] = pts[b];
+    const l = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const c = Math.min(cut, l / 4);
+    pts[`U${i}`] = [rd(x1 + ((x2 - x1) * c) / l), rd(y1 + ((y2 - y1) * c) / l)];
+    pts[`W${i}`] = [rd(x2 - ((x2 - x1) * c) / l), rd(y2 - ((y2 - y1) * c) / l)];
+    segs.push({ s: `U${i}W${i}`, arrow: true, tone: tone ?? 'acc' });
+    hide.push(`U${i}`, `W${i}`);
+  });
+  return { segs, hide };
+};
+/** n numbers on a circle, clockwise from the top like a clock face */
+const ring = (
+  n: number,
+  o: { tone?: Record<number, Tn>; arrows?: { from: number; to: number; tone?: Tn }[]; polys?: { els: number[]; tone: Tn; fill?: boolean }[]; labels?: string[]; centre?: string; dimRest?: boolean } = {},
+): V => {
+  const pts: Record<string, [number, number]> = { O: [0, 0] };
+  const texts: { at: [number, number]; s: string; tone?: Tn }[] = [];
+  const ptTone: Record<string, Tn> = {};
+  for (let k = 0; k < n; k++) {
+    const t = Math.PI / 2 - (2 * Math.PI * k) / n;
+    pts[`Q${k}`] = [rd(3 * Math.cos(t)), rd(3 * Math.sin(t))];
+    const tn = o.tone?.[k];
+    if (tn) ptTone[`Q${k}`] = tn;
+    texts.push({ at: [rd(3.65 * Math.cos(t)), rd(3.65 * Math.sin(t))], s: o.labels?.[k] ?? String(k), tone: tn ?? (o.dimRest ? 'dim' : 'fg') });
+  }
+  if (o.centre) texts.push({ at: [0, 0], s: o.centre, tone: 'warn' });
+  const ar = arrowsOf(pts, (o.arrows ?? []).map((x) => ({ a: `Q${x.from}`, b: `Q${x.to}`, tone: x.tone })));
+  const polys = (o.polys ?? []).filter((p) => p.els.length >= 3).map((p) => (p.fill ? { p: p.els.map((k) => `Q${k}`).join(''), fill: p.tone } : { p: p.els.map((k) => `Q${k}`).join(''), tone: p.tone }));
+  const twos = (o.polys ?? []).filter((p) => p.els.length === 2).map((p) => ({ s: `Q${p.els[0]}Q${p.els[1]}`, tone: p.tone }));
+  return {
+    t: 'geo',
+    pts,
+    circles: [{ c: 'O', r: 3, tone: 'dim', dash: true }],
+    polys,
+    segs: [...twos, ...ar.segs],
+    texts,
+    ptTone,
+    noName: Object.keys(pts).filter((k) => k.startsWith('Q')),
+    hide: ['O', ...ar.hide],
+  };
+};
+/** an arrow diagram: x in the left column goes to f(x) in the right column */
+const mapView = (xs: number[], ys: number[], f: (x: number) => number, o: { left: string; right: string; tone?: (x: number) => Tn }): V => {
+  const pts: Record<string, [number, number]> = {};
+  const texts: { at: [number, number]; s: string; tone?: Tn }[] = [
+    { at: [0, xs.length + 0.2], s: o.left, tone: 'ok' },
+    { at: [4, xs.length + 0.2], s: o.right, tone: 'acc' },
+  ];
+  xs.forEach((x, i) => {
+    pts[`X${i}`] = [0, xs.length - 1 - i];
+    texts.push({ at: [-0.6, xs.length - 1 - i], s: String(x) });
+  });
+  ys.forEach((y, i) => {
+    pts[`Y${i}`] = [4, ys.length - 1 - i];
+    texts.push({ at: [4.6, ys.length - 1 - i], s: String(y) });
+  });
+  const ar = arrowsOf(
+    pts,
+    xs.map((x, i) => ({ a: `X${i}`, b: `Y${ys.indexOf(f(x))}`, tone: o.tone?.(x) ?? 'acc' })),
+    0.15,
+  );
+  return { t: 'geo', pts, segs: ar.segs, texts, noName: Object.keys(pts).filter((k) => !k.startsWith('U') && !k.startsWith('W')), hide: ar.hide };
+};
+/** the positions 1, 2, 3 of the equilateral triangle (counter-clockwise from the top) */
+const TPOS: [number, number][] = [
+  [0, 2],
+  [-1.732, -1],
+  [1.732, -1],
+];
 
 // ---------------------------------------------------------------- Grup nedir?
 type Struct = { name: string; fails: number; why: string };
@@ -167,6 +279,13 @@ const grup: Lesson = {
       k: 'explain',
       text: '$12$ yerine $0$ yazalım. Kümemiz $\\mathbb{Z}_{12} = \\{0, 1, \\dots, 11\\}$ ("Z on iki" diye okunur).\n\n**Mod 12 toplama**: iki sayıyı topla, sonucun $12$\'ye bölümünden kalanı al. $9 + 5 = 14$, kalan $2$. Kısaca $9 + 5 \\equiv 2 \\pmod{12}$.',
       rule: 'Mod $n$ toplama: $a + b$\'nin $n$\'ye bölümünden kalan alınır. Sonuç hep $\\{0, 1, \\dots, n - 1\\}$ içindedir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eklenen $b$', min: 0, max: 12, value: 5 },
+        view: (b) => ring(12, { tone: { 9: 'ok', [(9 + b) % 12]: 'acc' }, arrows: Array.from({ length: b }, (_, i) => ({ from: (9 + i) % 12, to: (10 + i) % 12 })) }),
+        caption: (b) => (9 + b < 12 ? `$9 + ${b} = ${9 + b}$: $12$\'yi geçmedik.` : `$9 + ${b} = ${9 + b}$, kalan $${(9 + b) % 12}$: ${9 + b === 21 ? 'tam bir tur atıp başa döndük' : '$12$\'den sonra $0$\'dan devam ettik'}.`),
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -181,6 +300,7 @@ const grup: Lesson = {
     {
       k: 'quiz',
       text: '$\\mathbb{Z}_{12}$\'de $8 + 7$ kaçtır?',
+      viz: ring(12, { tone: { 8: 'ok' }, centre: '8 + 7 = ?' }),
       options: ['$15$', '$1$', '$3$', '$4$', '$5$'],
       answer: 2,
       why: '$8 + 7 = 15$, $15 = 12 + 3$, kalan $3$. $15$ kümede yok; $1$ ve $5$ ise kalanı yanlış almaktan gelir.',
@@ -189,22 +309,39 @@ const grup: Lesson = {
       k: 'explain',
       text: 'Bir küme $G$ ve bir işlem $*$ şu dört koşulu sağlıyorsa $(G, *)$ bir **grup**tur:\n\n- **Kapalılık**: $a * b$ yine $G$\'de.\n- **Birleşme**: $(a * b) * c = a * (b * c)$.\n- **Etkisiz eleman** $e$: $a * e = e * a = a$.\n- **Ters eleman**: her $a$ için $a * a\' = a\' * a = e$ olan bir $a\'$ var.',
       rule: 'Grup: kapalılık, birleşme, etkisiz eleman ve ters eleman özelliklerini sağlayan küme ile işlem.',
+      viz: {
+        t: 'table',
+        head: ['Aksiyom', '$\\mathbb{Z}_{12}$\'de örnek'],
+        rows: [
+          ['Kapalılık', '$9 + 5 \\equiv 2$, kümede'],
+          ['Birleşme', '$(9 + 5) + 1 = 9 + (5 + 1) \\equiv 3$'],
+          ['Etkisiz', '$7 + 0 = 7$'],
+          ['Ters', '$5 + 7 \\equiv 0$'],
+        ],
+      },
     },
     {
       k: 'example',
-      text: 'İspat: Bir grupta $a * x = b$ denkleminin **tek** çözümü vardır. (Tablonun her satırında her elemanın bir kez görünmesinin nedeni budur.)',
+      text: 'İspat: Bir grupta $a * x = b$ denkleminin **tek** çözümü vardır. Bu yüzden tablo satırlarında tekrar yoktur.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$a$', min: 0, max: 4, value: 2 },
+        view: (a) => mapView([0, 1, 2, 3, 4], [0, 1, 2, 3, 4], (x) => (a + x) % 5, { left: 'x', right: `${a} + x` }),
+        caption: (a) => `$\\mathbb{Z}_5$\'te $${a}$ satırı: $x \\mapsto ${a} + x$. Sağdaki her sayıya tam bir ok gelir.`,
+      },
       lines: [
-        '$a$\'nın tersi $a\'$ olsun. Denklemin iki yanını soldan $a\'$ ile işle: $a\' * (a * x) = a\' * b$',
+        '$a$\'nın tersi $a\'$. İki yanı soldan $a\'$ ile işle: $a\' * (a * x) = a\' * b$',
         'Birleşme: $(a\' * a) * x = a\' * b$',
         'Ters eleman: $e * x = a\' * b$',
-        'Etkisiz eleman: $x = a\' * b$. Çözüm budur ve başka olamaz.',
-        'Var da: $a * (a\' * b) = (a * a\') * b = e * b = b$.',
-        'Satır $a$\'da $b$ bir kez görünür: dört aksiyomun dördü de kullanıldı.',
+        'Etkisiz eleman: $x = a\' * b$, başka çözüm yok.',
+        'Var da: $a * (a\' * b) = e * b = b$.',
+        'Satır $a$\'da $b$ bir kez görünür; dört aksiyom da kullanıldı.',
       ],
     },
     {
       k: 'input',
       text: '$\\mathbb{Z}_{12}$\'de $5$\'in tersi kaçtır? (Hangi sayıyı eklersen $0$ elde edersin?)',
+      viz: ring(12, { tone: { 5: 'ok', 0: 'warn' }, centre: '5 + ? = 0' }),
       answer: 7,
       hints: ['$5 + x$ toplamı $12$\'nin katı olmalı.', '$x$, $0$ ile $11$ arasında olsun.'],
       solution: '$5 + 7 = 12 \\equiv 0$. Yani $5$\'in tersi $7$\'dir. Genel olarak $a$\'nın tersi $12 - a$.',
@@ -214,6 +351,15 @@ const grup: Lesson = {
       tag: 'dikkat',
       text: 'Grup bir küme değil, **küme ile işlemin ikilisidir**.\n\n$(\\mathbb{Z}, +)$ bir gruptur: $3$\'ün tersi $-3$. Ama $(\\mathbb{Z}, \\cdot)$ grup değildir: $2 \\cdot x = 1$ ise $x = \\frac{1}{2}$, tam sayı değil. $(\\mathbb{N}, +)$ de grup değildir: $3$\'ün tersi $-3$, doğal sayı değil.',
       rule: '$(\\mathbb{Z}, +)$ gruptur; $(\\mathbb{N}, +)$ ve $(\\mathbb{Z}, \\cdot)$ grup değildir: ters eleman eksik.',
+      viz: {
+        t: 'table',
+        head: ['İkili', 'Etkisiz', 'Örnek ters', 'Grup?'],
+        rows: [
+          ['$(\\mathbb{Z}, +)$', '$0$', '$3 \\to -3$', { s: 'Evet', tone: 'ok' }],
+          ['$(\\mathbb{N}, +)$', '$0$', '$3 \\to -3 \\notin \\mathbb{N}$', { s: 'Hayır', tone: 'err' }],
+          ['$(\\mathbb{Z}, \\cdot)$', '$1$', '$2 \\to \\frac{1}{2} \\notin \\mathbb{Z}$', { s: 'Hayır', tone: 'err' }],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -340,11 +486,57 @@ const ROT = ['$e$ (etkisiz, $0^\\circ$ dönme)', '$d$ ($120^\\circ$ dönme)', '$
 const REF = ['$y_1$ (1. eksene göre yansıma)', '$y_2$ (2. eksene göre yansıma)', '$y_3$ (3. eksene göre yansıma)'];
 const D3 = [...ROT, ...REF];
 const D3_SHORT = ['e', 'd', 'd^2', 'y_1', 'y_2', 'y_3'];
+const D3_UNI = ['e', 'd', 'd²', 'y₁', 'y₂', 'y₃'];
 /** element i of D3 as a map on positions 0, 1, 2 */
 const d3map = (i: number): number[] => [0, 1, 2].map((p) => (i < 3 ? mod(p + i, 3) : mod(2 * (i - 3) - p, 3)));
 const d3find = (m: number[]): number => [0, 1, 2, 3, 4, 5].find((i) => d3map(i).every((v, p) => v === m[p])) ?? 0;
 /** first f, then g */
 const d3then = (f: number, g: number): number => d3find(d3map(f).map((p) => d3map(g)[p]));
+/** the corner letters arr[0], arr[1], arr[2] sit at positions 1, 2, 3; `orient`: arrows A → B → C; `axis`: the mirror through position axis + 1 */
+const triAt = (arr: string[], o: { orient?: boolean; axis?: number } = {}): V => {
+  const pts: Record<string, [number, number]> = { M: [0, 0] };
+  arr.forEach((L, i) => (pts[L] = TPOS[i]));
+  const [a, b, c] = [pts.A, pts.B, pts.C];
+  const ccw = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
+  const tone: Tn = ccw ? 'acc' : 'err';
+  const segs: SegSpec[] = [];
+  const hide = ['M'];
+  if (o.axis !== undefined) {
+    pts.M = [-TPOS[o.axis][0] / 2, -TPOS[o.axis][1] / 2];
+    segs.push({ s: `${arr[o.axis]}M`, dash: true, tone: 'dim' });
+  }
+  if (o.orient) {
+    // arrows along the sides, shortened so that the heads are not hidden under the corners
+    const ar = arrowsOf(pts, [{ a: 'A', b: 'B', tone }, { a: 'B', b: 'C', tone }, { a: 'C', b: 'A', tone }], 0.7);
+    segs.push(...ar.segs);
+    hide.push(...ar.hide);
+  }
+  return { t: 'geo', pts, polys: [{ p: 'ABC', fill: 'info' }], segs, hide };
+};
+/** the triangle turned by deg degrees counter-clockwise over its hole */
+const triTurn = (deg: number): V => {
+  const pts: Record<string, [number, number]> = {};
+  'ABC'.split('').forEach((L, i) => {
+    const t = ((90 + 120 * i + deg) * Math.PI) / 180;
+    pts[L] = [rd(2 * Math.cos(t)), rd(2 * Math.sin(t))];
+    pts[`H${i}`] = TPOS[i];
+  });
+  return { t: 'geo', pts, polys: [{ p: 'H0H1H2', dash: true, tone: 'dim' }, { p: 'ABC', fill: 'info' }], hide: ['H0', 'H1', 'H2'] };
+};
+/** two triangles side by side: the results of the two orders */
+const twoTri = (left: string[], right: string[], capL: string, capR: string): V => {
+  const pts: Record<string, [number, number]> = {};
+  const texts: { at: [number, number]; s: string; tone?: Tn }[] = [];
+  [left, right].forEach((arr, side) => {
+    const dx = side ? 2.6 : -2.6;
+    TPOS.forEach(([x, y], i) => {
+      pts[`${side ? 'R' : 'L'}${i}`] = [rd(dx + 0.8 * x), rd(0.8 * y)];
+      texts.push({ at: [rd(dx + 1.12 * x), rd(1.12 * y + (i ? -0.1 : 0.05))], s: arr[i], tone: 'fg' });
+    });
+    texts.push({ at: [dx, -2], s: side ? capR : capL, tone: side ? 'info' : 'acc' });
+  });
+  return { t: 'geo', pts, polys: [{ p: 'L0L1L2', fill: 'acc' }, { p: 'R0R1R2', fill: 'info' }], texts, hide: Object.keys(pts) };
+};
 
 const simetri: Lesson = {
   id: 'ileri-simetri-grubu',
@@ -354,6 +546,13 @@ const simetri: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Kartondan bir eşkenar üçgen kes ve kartonda kalan üçgen deliğe bak. Üçgeni kaldır, istediğin gibi çevir, sonra deliğe geri yerleştir.\n\nKaç farklı biçimde geri koyabilirsin? Ve bu hareketler arka arkaya yapılınca ne olur?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Dönme açısı', min: 0, max: 360, step: 15, value: 0, unit: '°' },
+        view: (a) => triTurn(a),
+        caption: (a) => (a % 120 === 0 ? `$${a}^\\circ$: üçgen deliğe tam oturdu.` : `$${a}^\\circ$: köşeler deliğin köşelerine denk gelmiyor.`),
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -364,8 +563,9 @@ const simetri: Lesson = {
     {
       k: 'example',
       text: 'İspat: Eşkenar üçgenin **tam** $6$ simetrisi vardır, ne eksik ne fazla.',
+      viz: opTable(['', '1.', '2.', '3.'], range(6).map((i) => [D3_UNI[i], ...[0, 1, 2].map((q) => 'ABC'[d3map(i).indexOf(q)])])),
       lines: [
-        'Bir simetri köşeleri köşelere götürür (köşe, kenarların buluştuğu tek yer).',
+        'Bir simetri köşeleri köşelere götürür.',
         '1. konumdaki köşe $3$ konumdan birine gidebilir: $3$ seçenek.',
         '2. konumdaki köşe kalan $2$ konumdan birine: $2$ seçenek.',
         'Son köşenin tek yeri kalır. En çok $3 \\cdot 2 = 6$ simetri var.',
@@ -375,19 +575,21 @@ const simetri: Lesson = {
     {
       k: 'quiz',
       text: 'Aynı sayma yöntemiyle: bir karenin kaç simetrisi vardır?',
+      viz: { t: 'geo', pts: { A: [-1, 1], B: [-1, -1], C: [1, -1], D: [1, 1] }, polys: [{ p: 'ABCD', fill: 'info' }], ptTone: { A: 'acc', B: 'ok', D: 'ok' } },
       options: ['$4$', '$6$', '$8$', '$16$', '$24$'],
       answer: 2,
       why: 'Bir köşe $4$ konuma gidebilir. Komşusu ancak onun iki komşusundan birine gider: $4 \\cdot 2 = 8$. ($4$ dönme, $4$ yansıma.) $24 = 4!$ köşeleri rastgele dizmektir; çoğu kareyi bozar.',
     },
     {
       k: 'explain',
-      text: 'İki simetriyi arka arkaya yap: önce $f$, sonra $g$. Sonuç yine bir simetridir; buna **bileşke** denir ve $g \\circ f$ yazılır.\n\nBileşke bir gruptur: etkisiz eleman $0^\\circ$ dönme; dönmenin tersi geri dönmek, yansımanın tersi kendisi. Fonksiyon bileşkesi her zaman birleşmelidir.',
+      text: 'Önce $f$, sonra $g$ yap: sonuç yine bir simetri. Buna **bileşke** denir, $g \\circ f$ yazılır. Tahtada önce satırdaki, sonra sütundaki.\n\nEtkisiz eleman $e$ ($0^\\circ$ dönme); dönmenin tersi geri dönmek, yansımanın tersi kendisi. Bileşke hep birleşmelidir: bir grup.',
+      viz: opTable(['∘', ...D3_UNI], range(6).map((f) => [D3_UNI[f], ...range(6).map((g) => D3_UNI[d3then(f, g)])]), (f, g) => (d3then(f, g) === 0 ? 'ok' : undefined)),
       rule: 'Bir şeklin simetrileri bileşke işlemiyle bir grup oluşturur: o şeklin simetri grubu.',
     },
     {
       k: 'example',
       text: 'Köşeler $A$, $B$, $C$ sırayla $1$, $2$, $3$. konumda. $d$: $120^\\circ$ dönme; $y_1$: 1. konumdan geçen eksene göre yansıma. "Önce $d$ sonra $y_1$" ile "önce $y_1$ sonra $d$" aynı mı?',
-      viz: TRI,
+      viz: twoTri(['C', 'B', 'A'], ['B', 'A', 'C'], 'önce d, sonra y₁', 'önce y₁, sonra d'),
       lines: [
         'Konumlara göre sıralama: $(A, B, C)$.',
         '$d$ her köşeyi bir sonraki konuma taşır: $(C, A, B)$.',
@@ -404,6 +606,7 @@ const simetri: Lesson = {
     {
       k: 'input',
       text: 'Aynı sayma yöntemini düzgün beşgene uygula. Düzgün beşgenin kaç simetrisi vardır?',
+      viz: { t: 'geo', pts: { A: [0.0, 2.0], B: [-1.902, 0.618], C: [-1.176, -1.618], D: [1.176, -1.618], E: [1.902, 0.618] }, polys: [{ p: 'ABCDE', fill: 'info' }], ptTone: { A: 'acc', B: 'ok', E: 'ok' } },
       answer: 10,
       hints: ['Bir köşe kaç konuma gidebilir?', 'O köşenin komşusu kaç yere gidebilir?'],
       solution: 'Bir köşe $5$ konuma, komşusu onun $2$ komşusundan birine: $5 \\cdot 2 = 10$. Yani $5$ dönme ve $5$ yansıma. Düzgün $n$-genin $2n$ simetrisi vardır.',
@@ -412,11 +615,22 @@ const simetri: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'İki yansımanın bileşkesi **yansıma değil, dönmedir**.\n\nNeden? Yansıma, köşelerin dolanım yönünü ($1 \\to 2 \\to 3$ saat yönünün tersi) tersine çevirir. İki kez çevirince yön eski hâline döner. Yönü koruyan simetriler yalnız dönmelerdir.',
-      viz: { t: 'dyn', param: { label: 'kenar sayısı $n$', min: 3, max: 6, value: 3 }, view: (n) => ngon(n), caption: (n) => `Düzgün $${n}$-gen: $${n}$ dönme, $${n}$ yansıma ekseni, toplam $${2 * n}$ simetri.` },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yapılan yansıma', min: 0, max: 2, value: 0 },
+        view: (k) => triAt([['A', 'B', 'C'], ['A', 'C', 'B'], ['B', 'C', 'A']][k], { orient: true, axis: k < 2 ? k : undefined }),
+        caption: (k) =>
+          [
+            '$A \\to B \\to C$: saat yönünün tersi. Kesikli: $y_1$.',
+            '$y_1$\'den sonra saat yönünde. Kesikli: $y_2$.',
+            '$y_2$\'den sonra yine saat yönünün tersine.',
+          ][k],
+      },
     },
     {
       k: 'quiz',
       text: 'Eşkenar üçgende iki **farklı** yansımanın bileşkesi hangisidir?',
+      viz: TRI,
       options: ['Üçüncü yansıma', 'Etkisiz eleman', '$120^\\circ$ veya $240^\\circ$ dönme', '$180^\\circ$ dönme', 'Üçgeni bozar, simetri değildir'],
       answer: 2,
       why: 'İki yansıma dolanım yönünü iki kez çevirir, yön korunur: sonuç bir dönme. Etkisiz olamaz, çünkü yansımalar farklı. $180^\\circ$ dönme üçgenin simetrisi değildir.',
@@ -436,6 +650,7 @@ const simetri: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'dyn', param: { label: 'kenar sayısı $n$', min: 3, max: 6, value: 3 }, view: (n) => ngon(n), caption: (n) => `Düzgün $${n}$-gen: $${n}$ dönme, $${n}$ yansıma ekseni, toplam $${2 * n}$ simetri.` },
       text: '- Simetri: şekli kendi üstüne götüren hareket. Simetriler bileşkeyle bir grup oluşturur.\n- Düzgün $n$-gen: $n$ dönme, $n$ yansıma, toplam $2n$.\n- Eşkenar üçgenin grubu değişmeli değil.\n\nKarıştırma: "önce $f$ sonra $g$" $g \\circ f$ diye yazılır; sağdaki önce yapılır.',
     },
   ],
@@ -561,6 +776,24 @@ const subgroup = (a: number, n: number): number[] => {
   return s.sort((x, y) => x - y);
 };
 
+const CTONE: Tn[] = ['acc', 'info', 'ok', 'vio'];
+/** Z_12 split into the copies g + H of H = {0, 4, 8}; copies up to that of g are coloured, g is the big dot */
+const cosets = (g: number, mark = true): V => {
+  const seen = Math.min(g, 3);
+  const tone: Record<number, Tn> = {};
+  for (let k = 0; k < 12; k++) if (k % 4 <= seen) tone[k] = CTONE[k % 4];
+  const v = ring(12, { polys: Array.from({ length: seen + 1 }, (_, c) => ({ els: [c, c + 4, c + 8], tone: CTONE[c] })), dimRest: true }) as Extract<V, { t: 'geo' }>;
+  v.texts = v.texts!.map((t, k) => (k < 12 ? { ...t, tone: tone[k] ?? 'dim' } : t));
+  v.ptTone = mark ? { [`Q${g}`]: CTONE[g % 4] } : {};
+  return v;
+};
+/** the powers of a mod 7: 1 → a → a² → ... → 1 */
+const powCycle = (a: number): number[] => {
+  const out = [1];
+  for (let x = a % 7; x !== 1; x = (x * a) % 7) out.push(x);
+  return out;
+};
+
 const lagrange: Lesson = {
   id: 'ileri-lagrange',
   goal: 'Alt grubu tanıyabilir, Lagrange teoremini ve ispat fikrini açıklayabilir ve teoremden Fermat\'nın küçük teoremini çıkarabilirsin.',
@@ -569,18 +802,28 @@ const lagrange: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$\\mathbb{Z}_{12}$ saatinde yalnız çift saatleri kullan: $\\{0, 2, 4, 6, 8, 10\\}$.\n\nİki çift saati toplayınca yine çift saat çıkar. $0$ içeride, her çift saatin tersi de çift. Büyük grubun içinde kendi başına küçük bir grup yaşıyor. Bu küçük grupların boyu rastgele olabilir mi?',
+      viz: clock12(2),
     },
     {
       k: 'explain',
       text: 'Bir $G$ grubunun, aynı işlemle kendi başına grup olan bir parçasına **alt grup** denir.\n\nDenetim için üç şey yeter: kapalılık, etkisiz eleman içeride, her elemanın tersi içeride. Birleşme büyük gruptan miras kalır.',
       rule: 'Alt grup: grubun, aynı işlemle grup olan bir alt kümesi. Kapalılık, etkisiz ve terslerin içeride olması yeter.',
+      viz: {
+        t: 'table',
+        head: ['$\\mathbb{Z}_{12}$\'de küme', 'Denetim', 'Alt grup?'],
+        rows: [
+          ['$\\{0, 4, 8\\}$', '$4 + 8 \\equiv 0$, $4$\'ün tersi $8$', { s: 'Evet', tone: 'ok' }],
+          ['$\\{0, 1, 2\\}$', '$1 + 2 = 3$ kümede yok', { s: 'Hayır', tone: 'err' }],
+          ['$\\{1, 5, 9\\}$', '$0$ kümede yok', { s: 'Hayır', tone: 'err' }],
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Bir $a$ seç ve $0$\'dan başlayıp $a$ ekle, ekle... Başa dönünce durursun. Bulduğun küme bir alt gruptur: $a$\'nın **ürettiği alt grup**, $\\langle a \\rangle$ ("a\'nın ürettiği" diye okunur).\n\nSürgüyle $a$\'yı değiştir. Eleman sayısına bak.',
       viz: {
         t: 'dyn',
-        param: { label: '$a$', min: 0, max: 11, value: 4 },
+        param: { label: '$a$', min: 0, max: 8, value: 4 },
         view: (a) => clock12(a),
         caption: (a) => `$\\langle ${a} \\rangle = \\{${subgroup(a, 12).join(', ')}\\}$: $${subgroup(a, 12).length}$ eleman. $12$\'yi böler.`,
       },
@@ -588,6 +831,7 @@ const lagrange: Lesson = {
     {
       k: 'quiz',
       text: '$\\mathbb{Z}_{12}$\'de $\\langle 9 \\rangle$ kaç elemanlıdır?',
+      viz: ring(12, { tone: { 0: 'ok', 9: 'warn' }, centre: '0, 9, ...?' }),
       options: ['$3$', '$4$', '$9$', '$12$', '$6$'],
       answer: 1,
       why: '$0, 9, 18 \\equiv 6, 15 \\equiv 3, 12 \\equiv 0$: küme $\\{0, 3, 6, 9\\}$, $4$ eleman. $3 = \\text{EBOB}(9, 12)$ adım boyudur, eleman sayısı değil: $12 / 3 = 4$.',
@@ -596,17 +840,35 @@ const lagrange: Lesson = {
       k: 'explain',
       text: '**Lagrange teoremi**: $G$ sonlu bir grup, $H$ onun bir alt grubu ise $H$\'nin eleman sayısı $G$\'nin eleman sayısını böler.\n\n$|G|$ yazımı "G\'nin eleman sayısı" diye okunur. $\\mathbb{Z}_{12}$\'nin alt gruplarının boyları: $1, 2, 3, 4, 6, 12$. Hepsi $12$\'nin böleni.',
       rule: 'Lagrange teoremi: sonlu bir grupta her alt grubun eleman sayısı, grubun eleman sayısını böler.',
+      viz: {
+        t: 'table',
+        head: ['Alt grup', 'Elemanlar', 'Boy'],
+        rows: [
+          ['$\\langle 0 \\rangle$', '$\\{0\\}$', '$1$'],
+          ['$\\langle 6 \\rangle$', '$\\{0, 6\\}$', '$2$'],
+          ['$\\langle 4 \\rangle$', '$\\{0, 4, 8\\}$', '$3$'],
+          ['$\\langle 3 \\rangle$', '$\\{0, 3, 6, 9\\}$', '$4$'],
+          ['$\\langle 2 \\rangle$', '$\\{0, 2, 4, 6, 8, 10\\}$', '$6$'],
+          ['$\\langle 1 \\rangle$', '$\\mathbb{Z}_{12}$', '$12$'],
+        ],
+      },
     },
     {
       k: 'example',
-      text: 'İspat fikri: $G = \\mathbb{Z}_{12}$, $H = \\{0, 4, 8\\}$. $G$\'yi $H$\'nin kaydırılmış kopyalarına böl.',
+      text: 'İspat fikri: $G = \\mathbb{Z}_{12}$\'yi $H = \\{0, 4, 8\\}$\'in kopyalarına böl.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$g$', min: 0, max: 11, value: 0 },
+        view: (g) => cosets(g),
+        caption: (g) => `$${g} + H = \\{${[g % 4, (g % 4) + 4, (g % 4) + 8].join(', ')}\\}$: ${g === 0 ? '$H$\'nin kendisi.' : g < 4 ? 'yeni bir kopya.' : `$${g % 4} + H$ ile aynı kopya.`}`,
+        play: true,
+      },
       lines: [
-        'Her elemana $1$ ekle: $1 + H = \\{1, 5, 9\\}$. Sonra $2 + H = \\{2, 6, 10\\}$, $3 + H = \\{3, 7, 11\\}$.',
-        'Her kopyada $|H| = 3$ eleman var: kaydırma farklı elemanları farklı yere götürür.',
-        'İki kopya ya aynıdır ya hiç ortak elemanı yoktur (ortak eleman varsa kaydırmalar aynı alt grubu verir).',
-        'Her $g$, kendi kopyası $g + H$ içindedir: kopyalar $G$\'yi tam kaplar.',
-        '$G$, $3$ elemanlı $4$ ayrık parçaya bölündü: $12 = 4 \\cdot 3$.',
-        'Genel durum aynı: $|G| = k \\cdot |H|$. Yani $|H|$, $|G|$\'yi böler.',
+        'Kaydır: $1 + H = \\{1, 5, 9\\}$, $2 + H$, $3 + H$ (tahtada renkli).',
+        'Her kopya $3$ elemanlı: kaydırma birebirdir.',
+        'İki kopya ya aynı ya ayrık: ortak eleman varsa ikisi aynı kopyadır.',
+        'Her $g$, $g + H$ içinde: kopyalar $G$\'yi kaplar. $12 = 4 \\cdot 3$.',
+        'Genelde $|G| = k \\cdot |H|$: $|H|$, $|G|$\'yi böler.',
       ],
     },
     {
@@ -619,6 +881,21 @@ const lagrange: Lesson = {
     {
       k: 'example',
       text: 'Fermat\'nın küçük teoremi Lagrange\'dan çıkar. $p$ asal, $p \\nmid a$ ise $a^{p-1} \\equiv 1 \\pmod p$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$a$', min: 1, max: 6, value: 2 },
+        view: (a) => {
+          const c = powCycle(a);
+          const tone: Record<number, Tn> = {};
+          c.forEach((x) => (tone[x - 1] = 'acc'));
+          tone[0] = 'ok';
+          return ring(6, { labels: ['1', '2', '3', '4', '5', '6'], tone, dimRest: true, arrows: c.length > 1 ? c.map((x, i) => ({ from: x - 1, to: c[(i + 1) % c.length] - 1 })) : [] });
+        },
+        caption: (a) => {
+          const c = powCycle(a);
+          return `Mod $7$: $${a}$${ek(a, 'in')} kuvvetleri $${[...c.slice(1), 1].join(', ')}$. Boy $d = ${c.length}$ ve $${c.length} \\mid 6$.`;
+        },
+      },
       lines: [
         '$\\{1, 2, \\dots, p - 1\\}$ mod $p$ çarpmayla bir gruptur: $p - 1$ eleman.',
         '$a, a^2, a^3, \\dots$ kuvvetleri bir alt grup üretir; boyu $d$ olsun. $a^d \\equiv 1$ olur.',
@@ -655,6 +932,7 @@ const lagrange: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
+      viz: cosets(11, false),
       text: '- Alt grup: aynı işlemle grup olan parça. $\\langle a \\rangle$: $a$\'nın ürettiği alt grup.\n- Lagrange: $|H|$, $|G|$\'yi böler. İspat: $G$, $H$\'nin eşit boylu ayrık kopyalarına bölünür.\n- Sonuç: Fermat\'nın küçük teoremi.\n\nKarıştırma: Lagrange "alt grubun boyu böler" der; "her bölen için alt grup var" demez.',
     },
   ],
@@ -739,16 +1017,43 @@ const halka: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Grupta tek işlem vardı. Ama sayılarla iki işlem yaparız: toplama ve çarpma.\n\n$3x = 2$ denklemini tam sayılarda çözebilir misin? Kesirlerde? Mod $5$\'te? Mod $6$\'da $3x = 2$? Bölme yapabilmek, hangi sayı dünyasında olduğuna bağlı.',
+      viz: {
+        t: 'table',
+        head: ['$x$', '$0$', '$1$', '$2$', '$3$', '$4$', '$5$'],
+        rows: [
+          ['$3x$ mod $5$', '$0$', '$3$', '$1$', '$4$', '$2$', '—'],
+          ['$3x$ mod $6$', '$0$', '$3$', '$0$', '$3$', '$0$', '$3$'],
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'İki işlemli bir küme şu koşulları sağlıyorsa bir **halka**dır:\n\n- Toplamaya göre değişmeli bir grup.\n- Çarpma kapalı ve birleşmeli, etkisiz elemanı $1$.\n- **Dağılma**: $a(b + c) = ab + ac$ ve $(b + c)a = ba + ca$.\n\n$\\mathbb{Z}$, $\\mathbb{Z}_n$ ve polinomlar birer halkadır.',
       rule: 'Halka: toplamaya göre değişmeli grup; çarpma birleşmeli ve $1$\'i var; iki işlem dağılmayla bağlı.',
+      viz: {
+        t: 'grid',
+        w: 7,
+        h: 3,
+        rects: [
+          { x: 0, y: 0, w: 4, h: 3, label: '3·4', tone: 'acc' },
+          { x: 4, y: 0, w: 3, h: 3, label: '3·3', tone: 'info' },
+        ],
+        note: 'Dağılma: 3·(4 + 3) = 3·4 + 3·3 = 21',
+      },
     },
     {
       k: 'explain',
       text: 'Çarpması değişmeli, $1 \\neq 0$ olan ve **sıfırdan farklı her elemanın çarpmaya göre tersi** bulunan halkaya **cisim** denir. Cisimde bölme yapılabilir: $\\frac{a}{b} = a \\cdot b^{-1}$.\n\n$\\mathbb{Q}$ ve $\\mathbb{R}$ cisimdir. $\\mathbb{Z}$ cisim değildir: $2$\'nin tersi $\\frac{1}{2}$, tam sayı değil.',
       rule: 'Cisim: değişmeli bir halkada sıfırdan farklı her elemanın çarpmaya göre tersi var. $\\mathbb{Q}$, $\\mathbb{R}$ cisim; $\\mathbb{Z}$ değil.',
+      viz: {
+        t: 'table',
+        head: ['Küme', '$2$\'nin tersi', 'Cisim?'],
+        rows: [
+          ['$\\mathbb{Q}$', '$\\frac{1}{2}$', { s: 'Evet', tone: 'ok' }],
+          ['$\\mathbb{R}$', '$\\frac{1}{2}$', { s: 'Evet', tone: 'ok' }],
+          ['$\\mathbb{Z}$', '$\\frac{1}{2} \\notin \\mathbb{Z}$: yok', { s: 'Hayır', tone: 'err' }],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -760,12 +1065,21 @@ const halka: Lesson = {
     {
       k: 'explain',
       text: '$\\mathbb{Z}_5$\'in çarpma tablosuna bak. $0$ dışındaki her satırda $1$ tam bir kez var: $1 \\cdot 1$, $2 \\cdot 3$, $3 \\cdot 2$, $4 \\cdot 4$.\n\nYani sıfırdan farklı her elemanın tersi var: $\\mathbb{Z}_5$ bir cisimdir. Mod $5$\'te $3x = 2$ çözülür: $x = 2 \\cdot 2 = 4$.',
-      viz: mulTable(5),
+      viz: mulTableC(5, true, false),
     },
     {
       k: 'example',
       text: 'İspat: $\\mathbb{Z}_6$ cisim değildir. Tabloda $2 \\cdot 3 = 0$. İki sıfır olmayan sayının çarpımı $0$ ise bunlara **sıfır bölen** denir.',
-      viz: mulTable(6),
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 2, max: 8, value: 6 },
+        view: (n) => mulTableC(n),
+        caption: (n) => {
+          if (isPrime(n)) return `$n = ${n}$ asal: kırmızı hücre yok, $0$ dışında her satırda bir yeşil $1$ var. Cisim.`;
+          const a = divs(n)[1];
+          return `$n = ${n}$ bileşik: kırmızı hücrelerde sıfır bölenler çarpılıp $0$ verir, örneğin $${a} \\cdot ${n / a} \\equiv 0$. Cisim değil.`;
+        },
+      },
       lines: [
         '$2$\'nin bir tersi $b$ olsun: $2b \\equiv 1$ (olmayana ergi).',
         '$3 = 3 \\cdot 1 = 3 \\cdot (2b)$',
@@ -777,6 +1091,7 @@ const halka: Lesson = {
     {
       k: 'input',
       text: '$\\mathbb{Z}_7$\'de $3$\'ün çarpmaya göre tersi kaçtır?',
+      viz: ring(7, { tone: { 3: 'ok', 1: 'warn' }, centre: '3 · ? ≡ 1' }),
       answer: 5,
       hints: ['$3 \\cdot x$ sayısının $7$\'ye bölümünden kalan $1$ olmalı.', '$x = 1, 2, 3, \\dots$ dene.'],
       solution: '$3 \\cdot 5 = 15 = 2 \\cdot 7 + 1$. Ters: $5$.',
@@ -784,6 +1099,12 @@ const halka: Lesson = {
     {
       k: 'example',
       text: 'İspat: $p$ asal ise $\\mathbb{Z}_p$ bir cisimdir.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$a$', min: 1, max: 6, value: 3 },
+        view: (a) => mapView([1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], (x) => (a * x) % 7, { left: 'x', right: `${a}x mod 7`, tone: (x) => ((a * x) % 7 === 1 ? 'ok' : 'acc') }),
+        caption: (a) => `$p = 7$, $a = ${a}$: altı ok altı farklı sayıya gider. Yeşil ok $1$\'e gider: $${a} \\cdot ${inv(a, 7)} \\equiv 1$.`,
+      },
       lines: [
         '$a \\not\\equiv 0$ al. $a \\cdot 1, a \\cdot 2, \\dots, a \\cdot (p - 1)$ çarpımlarına bak.',
         '$ax \\equiv ay$ olsun. O zaman $p \\mid a(x - y)$.',
@@ -796,6 +1117,7 @@ const halka: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Mod $n$\'de sadeleştirme tehlikelidir. Mod $6$\'da $2 \\cdot 1 \\equiv 2 \\cdot 4$ (ikisi de $2$), ama $1 \\not\\equiv 4$.\n\n$2$\'yi "sadeleştirmek", $2$\'nin tersiyle çarpmaktır. Tersi yoksa sadeleştiremezsin. Cisimde bu sorun yoktur.',
+      viz: mapView([0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5], (x) => (2 * x) % 6, { left: 'x', right: '2x mod 6', tone: (x) => (x === 1 || x === 4 ? 'err' : 'dim') }),
       rule: '$\\mathbb{Z}_n$ cisimdir $\\iff$ $n$ asaldır. Bileşik $n$\'de sıfır bölenler vardır.',
     },
     {
@@ -920,6 +1242,23 @@ const halka: Lesson = {
 };
 
 // ---------------------------------------------------------------- Galois: beşinci dereceden denklem
+/** the n roots of x^n = r^n on the circle of radius r */
+const rootsView = (n: number, r: number, realLabel: string): V => ({
+  t: 'plot',
+  x: [-1.6 * r, 1.6 * r],
+  y: [-1.4 * r, 1.4 * r],
+  equal: true,
+  curves: [{ p: (t) => [r * Math.cos(t), r * Math.sin(t)], t: [0, 2 * Math.PI], tone: 'dim', dash: true }],
+  segs: Array.from({ length: n }, (_, k) => ({
+    a: [r * Math.cos((2 * Math.PI * k) / n), r * Math.sin((2 * Math.PI * k) / n)] as [number, number],
+    b: [r * Math.cos((2 * Math.PI * (k + 1)) / n), r * Math.sin((2 * Math.PI * (k + 1)) / n)] as [number, number],
+    tone: 'info' as const,
+  })),
+  pts: Array.from({ length: n }, (_, k) => ({ x: r * Math.cos((2 * Math.PI * k) / n), y: r * Math.sin((2 * Math.PI * k) / n), tone: k ? ('info' as const) : ('acc' as const), label: k ? undefined : realLabel })),
+  xLabel: 'gerçel',
+  yLabel: 'sanal',
+});
+
 const galois: Lesson = {
   id: 'ileri-galois',
   goal: 'Hangi derecelerde kök formülü olduğunu, beşinci derecede neden genel formül olmadığının fikrini ve Galois\'nın köklerin simetrisi düşüncesini açıklayabilirsin.',
@@ -928,6 +1267,7 @@ const galois: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$ax^2 + bx + c = 0$ denkleminin kökleri bir formülle bulunur:\n\n$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$\n\nFormül yalnız dört işlem ve kök almayla çalışır. Üçüncü, dördüncü, beşinci derece için de böyle bir formül var mı?',
+      viz: { t: 'plot', x: [-2.5, 4.5], y: [-5, 6], fns: [{ f: (x) => x * x - 2 * x - 3, label: 'y = x² − 2x − 3' }], pts: [{ x: -1, y: 0, label: '−1', tone: 'acc' }, { x: 3, y: 0, label: '3', tone: 'acc' }] },
     },
     {
       k: 'explain',
@@ -938,6 +1278,7 @@ const galois: Lesson = {
     {
       k: 'example',
       text: 'Cardano formülünü $x^3 + 6x - 20 = 0$ denklemine uygula ($p = 6$, $q = -20$).',
+      viz: { t: 'plot', x: [-1.5, 3.5], y: [-30, 30], fns: [{ f: (x) => x ** 3 + 6 * x - 20, label: 'y = x³ + 6x − 20' }], pts: [{ x: 2, y: 0, label: '2', tone: 'acc' }] },
       lines: [
         '$\\frac{q^2}{4} + \\frac{p^3}{27} = 100 + 8 = 108$, $\\sqrt{108} = 6\\sqrt{3}$',
         '$x = \\sqrt[3]{10 + 6\\sqrt{3}} + \\sqrt[3]{10 - 6\\sqrt{3}}$',
@@ -964,6 +1305,13 @@ const galois: Lesson = {
       k: 'explain',
       text: 'Galois nedenini buldu. Her denkleme bir grup bağladı: köklerin, aralarındaki bütün cebirsel bağıntıları koruyan yer değiştirmeleri. Buna **Galois grubu** denir.\n\nKök almak, bu grubu değişmeli parçalara ayırmaya karşılık gelir. Genel 5. derece denklemin grubu böyle parçalanamaz.',
       rule: 'Galois: bir denklem kökle çözülebilir $\\iff$ Galois grubu değişmeli basamaklara ayrılabilir ("çözülebilir grup").',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x^n = 1$ için $n$', min: 2, max: 12, value: 3 },
+        view: (n) => rootsView(n, 1, '1'),
+        caption: (n) => (n === 2 ? '$2$ kök, $1$ ve $-1$: $180^\\circ$ dönme ikisini yer değiştirir.' : `$${n}$ kök, düzgün $${n}$-gen: $${tr(Math.round(3600 / n) / 10)}^\\circ$ dönme kökleri birbirine taşır.`),
+        play: true,
+      },
     },
     {
       k: 'example',
@@ -980,6 +1328,18 @@ const galois: Lesson = {
     {
       k: 'input',
       text: 'Genel bir 5. derece denklemin $5$ kökü vardır. Bu $5$ kökü kaç farklı biçimde yer değiştirebilirsin? (Genel denklemin Galois grubunun eleman sayısı budur.)',
+      viz: (() => {
+        const pts: Record<string, [number, number]> = {};
+        const texts: { at: [number, number]; s: string; tone?: Tn }[] = [];
+        const sub = '₁₂₃₄₅';
+        for (let i = 0; i < 5; i++) {
+          pts[`T${i}`] = [i * 1.5, 2];
+          pts[`B${i}`] = [i * 1.5, 0];
+          texts.push({ at: [i * 1.5, 2.5], s: `r${sub[i]}` }, { at: [i * 1.5, -0.5], s: `r${sub[i]}` });
+        }
+        const ar = arrowsOf(pts, [2, 0, 1, 4, 3].map((j, i) => ({ a: `T${i}`, b: `B${j}` })), 0.2);
+        return { t: 'geo', pts, segs: ar.segs, texts, noName: Object.keys(pts).filter((k) => !ar.hide.includes(k)), hide: ar.hide, note: 'Yer değiştirmelerden biri' } as V;
+      })(),
       answer: 120,
       hints: ['İlk kök $5$ yerden birine gider, ikincisi kalan $4$ yerden birine...', '$5!$'],
       solution: '$5 \\cdot 4 \\cdot 3 \\cdot 2 \\cdot 1 = 120$. Bu $120$ elemanlı grup, kök almanın gerektirdiği değişmeli basamaklara ayrılamaz.',
@@ -988,6 +1348,7 @@ const galois: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Teorem "5. derece denklemin kökü yok" demez. Kökler vardır ve bilgisayar onları istediğin kadar basamakla hesaplar.\n\n"Hiçbir 5. derece denklem kökle çözülemez" de yanlıştır: $x^5 - 32 = 0$\'ın kökü $2$. Yalnız **bütün** denklemler için çalışan tek bir formül yoktur.',
+      viz: rootsView(5, 2, '2'),
     },
     {
       k: 'quiz',
@@ -1011,6 +1372,16 @@ const galois: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
+      viz: {
+        t: 'table',
+        head: ['Derece', 'Formül', 'Kim'],
+        rows: [
+          ['$2$', { s: 'var', tone: 'ok' }, 'Babil'],
+          ['$3$', { s: 'var', tone: 'ok' }, 'Cardano 1545'],
+          ['$4$', { s: 'var', tone: 'ok' }, 'Ferrari 1545'],
+          ['$5+$', { s: 'yok', tone: 'err' }, 'Abel 1824'],
+        ],
+      },
       text: '- 2., 3., 4. derece: kök formülü var (Cardano 1545, Ferrari).\n- 5. derece: genel formül yok (Abel 1824). Nedeni köklerin simetri grubu (Galois).\n- Kök almak, Galois grubunu değişmeli basamaklara ayırmaktır.\n\nKarıştırma: "formül yok" ile "kök yok" farklıdır; kökler vardır.',
     },
   ],
