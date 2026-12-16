@@ -1,5 +1,5 @@
 // TYT · Mantık
-import type { Lesson, Question, Rng } from '../types';
+import type { Cell, Lesson, Question, Rng, Visual } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { isPrime, sgn, tex } from '../../core/num';
 
@@ -256,6 +256,44 @@ function solveGen(opsFor: (lv: number) => Op[]) {
   };
 }
 
+// ---------------------------------------------------------------- visual helpers
+/** the four cases of p and q, in truth-table order */
+const PQ: [number, number][] = [
+  [1, 1],
+  [1, 0],
+  [0, 1],
+  [0, 0],
+];
+/** a truth value as a coloured cell: 1 green, 0 red */
+const bit = (x: number): Cell => ({ s: `$${x}$`, tone: x ? 'ok' : 'err' });
+const num = (x: number): Cell => `$${x}$`;
+/** a truth table of p, q and some result columns; result cells are coloured, a row can be asked ("?") */
+function tt(head: string[], f: (p: number, q: number) => number[], ask = -1): Visual {
+  return {
+    t: 'table',
+    head,
+    rows: PQ.map(([p, q], i) => [num(p), num(q), ...f(p, q).map((x) => (i === ask ? { s: '?', tone: 'warn' as const } : bit(x)))]),
+  };
+}
+/** a slider that walks through the four rows: the current row is lit, its result coloured */
+function rowWalk(op: string, f: (p: number, q: number) => number, why: (p: number, q: number, x: number) => string): Visual {
+  return {
+    t: 'dyn',
+    param: { label: 'Satır', min: 1, max: 4, value: 1 },
+    view: (v) => ({
+      t: 'table',
+      head: ['$p$', '$q$', `$${op}$`],
+      rows: PQ.map(([p, q], i): Cell[] => (i === v - 1 ? [{ s: `$${p}$`, tone: 'warn' }, { s: `$${q}$`, tone: 'warn' }, bit(f(p, q))] : [num(p), num(q), i < v - 1 ? bit(f(p, q)) : ''])),
+    }),
+    caption: (v) => {
+      const [p, q] = PQ[v - 1];
+      const x = f(p, q);
+      return `$p ≡ ${p}$, $q ≡ ${q}$: $${op} ≡ ${x}$. ${why(p, q, x)}`;
+    },
+    play: true,
+  };
+}
+
 // ---------------------------------------------------------------- Önermeler ve doğruluk değeri
 const onerme: Lesson = {
   id: 'tyt-onerme',
@@ -265,6 +303,16 @@ const onerme: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Şu iki cümleye bak:\n\n- "Ankara, Türkiye'nin başkentidir."\n- "Kapıyı kapat."\n\nBirincisine "doğru" ya da "yanlış" diyebilirsin. İkincisine diyemezsin; o bir istektir. Matematikte akıl yürütme, birincisi gibi cümlelerle yapılır.`,
+      viz: {
+        t: 'tree',
+        root: {
+          label: 'Cümle',
+          kids: [
+            { label: 'Bildirme', edge: 'D / Y denir', tone: 'ok' },
+            { label: 'İstek', edge: 'D / Y denmez', tone: 'err' },
+          ],
+        },
+      },
     },
     {
       k: 'explain',
@@ -273,10 +321,10 @@ const onerme: Lesson = {
         t: 'table',
         head: ['İfade', 'Önerme mi?'],
         rows: [
-          ['"$12$ bir çift sayıdır."', 'Evet (doğru)'],
-          ['"$3 > 5$"', 'Evet (yanlış)'],
-          ['"Saat kaç?"', 'Hayır: soru'],
-          ['"Pizza en güzel yemektir."', 'Hayır: kişiye göre değişir'],
+          ['"$12$ bir çift sayıdır."', { s: 'Evet (doğru)', tone: 'ok' }],
+          ['"$3 > 5$"', { s: 'Evet (yanlış)', tone: 'ok' }],
+          ['"Saat kaç?"', { s: 'Hayır: soru', tone: 'err' }],
+          ['"Pizza en güzel yemektir."', { s: 'Hayır: kişiye göre değişir', tone: 'err' }],
         ],
       },
       rule: `Önerme: doğru ya da yanlış olduğu kesin olarak söylenebilen ifadedir.`,
@@ -291,6 +339,14 @@ const onerme: Lesson = {
     {
       k: 'explain',
       text: `Bir önerme doğruysa **doğruluk değeri** $1$, yanlışsa $0$'dır. Bazı kitaplar D ve Y yazar.\n\n$p$: "$7$ bir asal sayıdır." Doğru, yani $p ≡ 1$.\n\n$≡$ işareti "denktir" diye okunur. $q$: "$3 > 5$" yanlış, yani $q ≡ 0$.`,
+      viz: {
+        t: 'table',
+        head: ['Önerme', 'Doğru mu?', 'Değer'],
+        rows: [
+          ['$p$: "$7$ asaldır."', 'Doğru', bit(1)],
+          ['$q$: "$3 > 5$"', 'Yanlış', bit(0)],
+        ],
+      },
       rule: `Doğru önermenin doğruluk değeri $1$, yanlış önermeninki $0$'dır.`,
     },
     {
@@ -300,8 +356,8 @@ const onerme: Lesson = {
         t: 'table',
         head: ['$p$', `$p'$`],
         rows: [
-          ['$1$', '$0$'],
-          ['$0$', '$1$'],
+          [bit(1), bit(0)],
+          [bit(0), bit(1)],
         ],
       },
       rule: `$p ≡ 1$ ise $p' ≡ 0$; $p ≡ 0$ ise $p' ≡ 1$.`,
@@ -321,8 +377,8 @@ const onerme: Lesson = {
         param: { label: 'Önerme sayısı', min: 1, max: 3, value: 2 },
         view: (v) => {
           const names = ['$p$', '$q$', '$r$'].slice(0, v);
-          const rows: string[][] = [];
-          for (let i = 0; i < 2 ** v; i++) rows.push(names.map((_, j) => `$${(i >> (v - 1 - j)) & 1 ? 0 : 1}$`));
+          const rows: Cell[][] = [];
+          for (let i = 0; i < 2 ** v; i++) rows.push(names.map((_, j) => bit((i >> (v - 1 - j)) & 1 ? 0 : 1)));
           return { t: 'table', head: names, rows };
         },
         caption: (v) => `$${v}$ önerme: $2^{${v}} = ${2 ** v}$ satır.`,
@@ -336,8 +392,8 @@ const onerme: Lesson = {
         t: 'table',
         head: ['$p$', `$p'$`, `$(p')'$`],
         rows: [
-          ['$1$', '$0$', '$1$'],
-          ['$0$', '$1$', '$0$'],
+          [bit(1), bit(0), bit(1)],
+          [bit(0), bit(1), bit(0)],
         ],
       },
       lines: [`$p ≡ 1$ ise $p' ≡ 0$ ve değilinin değili $(p')' ≡ 1$`, `$p ≡ 0$ ise $p' ≡ 1$ ve $(p')' ≡ 0$`, `İki satırda da $(p')'$ ile $p$ aynı değeri aldı.`, `Öyleyse $(p')' ≡ p$: bir önermenin değilinin değili kendisidir.`],
@@ -345,11 +401,35 @@ const onerme: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: `Yanlış bir ifade de önermedir: "$2 + 2 = 5$" bir önermedir ve doğruluk değeri $0$'dır.\n\nBilinmeyen içeren ifadeye ise doğru ya da yanlış diyemezsin: "$x + 1 = 4$" önerme değildir. $x = 3$ ise doğru, $x = 5$ ise yanlıştır.`,
+      text: `Yanlış bir ifade de önermedir: "$2 + 2 = 5$" bir önermedir ve doğruluk değeri $0$'dır.\n\nBilinmeyen içeren ifadeye ise doğru ya da yanlış diyemezsin: "$x + 1 = 4$" önerme değildir. $x = 3$ ise doğru, $x = 5$ ise yanlıştır. Sürgüyü oynat.`,
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: 0, max: 7, value: 0 },
+        view: (v) => ({
+          t: 'table',
+          head: ['İfade', `$x = ${v}$ için`, 'Değer'],
+          rows: [
+            ['$2 + 2 = 5$', '$4 = 5$', bit(0)],
+            ['$x + 1 = 4$', `$${v + 1} = 4$`, bit(v + 1 === 4 ? 1 : 0)],
+          ],
+        }),
+        caption: (v) => `$x = ${v}$ iken $x + 1 = 4$ ${v === 3 ? 'doğru' : 'yanlış'}. Değer $x$'e göre değişir; bu yüzden önerme değildir.`,
+        play: true,
+      },
     },
     {
       k: 'input',
       text: `$p$, $q$, $r$, $s$ önermeleri için bir doğruluk tablosu yapılıyor. Tablonun kaç satırında $p ≡ 1$ olur?`,
+      viz: {
+        t: 'tree',
+        root: {
+          label: 'p, q, r, s tablosu',
+          kids: [
+            { label: '? satır', edge: 'p ≡ 1', tone: 'warn' },
+            { label: '? satır', edge: 'p ≡ 0', tone: 'dim' },
+          ],
+        },
+      },
       answer: 8,
       hints: [`Önce toplam satır sayısını bul: $n$ önerme için $2^n$ satır.`, `$4$ önerme için $2^4 = 16$ satır var. $p$ bu satırların yarısında $1$, yarısında $0$ olur.`],
       solution: `Toplam $2^4 = 16$ satır var. $p$ satırların yarısında $1$'dir: $\\frac{16}{2} = 8$. Başka yol: $p ≡ 1$ sabit kalır, öteki $3$ önerme için $2^3 = 8$ durum vardır.`,
@@ -360,11 +440,27 @@ const onerme: Lesson = {
       when: 'MÖ 350 dolayı',
       who: 'Aristoteles',
       text: `Atina'da Aristoteles doğru akıl yürütmenin kurallarını yazdı. Ona göre bir önerme ya doğrudur ya yanlıştır; üçüncü bir durum yoktur.\n\n1847 ve 1854'te George Boole doğru için $1$, yanlış için $0$ yazdı. Böylece mantık sayılarla hesaplanabildi.`,
+      viz: {
+        t: 'table',
+        head: ['', 'Doğru', 'Yanlış'],
+        rows: [
+          ['Aristoteles (MÖ 350)', { s: 'D', tone: 'ok' }, { s: 'Y', tone: 'err' }],
+          ['Boole (1854)', bit(1), bit(0)],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: `Bilgisayarın belleğindeki her **bit** $1$ ya da $0$'dır, tıpkı bir önermenin doğruluk değeri gibi.\n\nBir formdaki "Koşulları okudum" kutusu işaretliyse değeri $1$, değilse $0$'dır. Site, bu değer $1$ olmadan "Gönder" düğmesini açmaz.`,
+      viz: {
+        t: 'table',
+        head: ['Kutu', 'Değer', '"Gönder"'],
+        rows: [
+          ['☑ işaretli', bit(1), { s: 'açık', tone: 'ok' }],
+          ['☐ boş', bit(0), { s: 'kapalı', tone: 'err' }],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -493,20 +589,19 @@ const baglaclar: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Bir sinema iki kampanya yapıyor:\n\n- "Öğrenci **ve** 18 yaşından küçük olanlara indirim."\n- "Öğrenci **veya** 65 yaşından büyük olanlara indirim."\n\n20 yaşındaki bir üniversite öğrencisi hangisinden yararlanır? Yalnız ikincisinden. "Ve" ile "veya" farklı sonuç verir.`,
+      viz: {
+        t: 'table',
+        head: ['20 yaşında öğrenci', 'Koşullar', 'İndirim'],
+        rows: [
+          ['Öğrenci **ve** 18 altı', 'evet, hayır', { s: 'yok', tone: 'err' }],
+          ['Öğrenci **veya** 65 üstü', 'evet, hayır', { s: 'var', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'explain',
-      text: `İki önermeyi "ve" ile bağlayınca $p ∧ q$ önermesi kurulur. "p ve q" diye okunur; $∧$ işaretine **ve bağlacı** denir.\n\n$p ∧ q$ yalnız **iki önerme de doğruysa** doğrudur. Biri bile yanlışsa yanlıştır.`,
-      viz: {
-        t: 'table',
-        head: ['$p$', '$q$', '$p ∧ q$'],
-        rows: [
-          ['$1$', '$1$', '$1$'],
-          ['$1$', '$0$', '$0$'],
-          ['$0$', '$1$', '$0$'],
-          ['$0$', '$0$', '$0$'],
-        ],
-      },
+      text: `İki önermeyi "ve" ile bağlayınca $p ∧ q$ önermesi kurulur. "p ve q" diye okunur; $∧$ işaretine **ve bağlacı** denir.\n\n$p ∧ q$ yalnız **iki önerme de doğruysa** doğrudur. Biri bile yanlışsa yanlıştır. Sürgüyü oynat.`,
+      viz: rowWalk('p ∧ q', (p, q) => p & q, (_p, _q, x) => (x ? 'İkisi de doğru.' : 'En az biri yanlış.')),
       rule: `$p ∧ q ≡ 1$ yalnız $p ≡ 1$ ve $q ≡ 1$ iken olur.`,
     },
     {
@@ -515,12 +610,7 @@ const baglaclar: Lesson = {
       viz: {
         t: 'table',
         head: ['$p$', '$q$', '$p ∨ q$'],
-        rows: [
-          ['$1$', '$1$', '$1$'],
-          ['$1$', '$0$', '$1$'],
-          ['$0$', '$1$', '$1$'],
-          ['$0$', '$0$', '$0$'],
-        ],
+        rows: PQ.map(([p, q]) => [num(p), num(q), bit(p | q)]),
       },
       rule: `$p ∨ q ≡ 0$ yalnız $p ≡ 0$ ve $q ≡ 0$ iken olur.`,
     },
@@ -561,18 +651,14 @@ const baglaclar: Lesson = {
       viz: {
         t: 'table',
         head: ['$p$', '$q$', `$(p ∧ q)'$`, `$p' ∨ q'$`],
-        rows: [
-          ['$1$', '$1$', '$0$', '$0$'],
-          ['$1$', '$0$', '$1$', '$1$'],
-          ['$0$', '$1$', '$1$', '$1$'],
-          ['$0$', '$0$', '$1$', '$1$'],
-        ],
+        rows: PQ.map(([p, q]) => [num(p), num(q), bit(1 - (p & q)), bit((1 - p) | (1 - q))]),
       },
       rule: `De Morgan: $(p ∧ q)' ≡ p' ∨ q'$ ve $(p ∨ q)' ≡ p' ∧ q'$`,
     },
     {
       k: 'example',
       text: `$(p' ∨ q)'$ önermesini sadeleştir.`,
+      viz: { t: 'venn', sets: ['p', 'q'], regions: { a: "p ∧ q'" }, shade: ['a'] },
       lines: ['De Morgan: değil parantezin içine girer, $∨$ ise $∧$ olur.', `$(p' ∨ q)' ≡ (p')' ∧ q'$`, `Değilin değili kendisidir: $(p')' ≡ p$`, `Sonuç: $(p' ∨ q)' ≡ p ∧ q'$`],
     },
     {
@@ -582,18 +668,18 @@ const baglaclar: Lesson = {
       viz: {
         t: 'table',
         head: ['$p$', '$q$', '$p ∨ q$', '$p ⊻ q$'],
-        rows: [
-          ['$1$', '$1$', '$1$', '$0$'],
-          ['$1$', '$0$', '$1$', '$1$'],
-          ['$0$', '$1$', '$1$', '$1$'],
-          ['$0$', '$0$', '$0$', '$0$'],
-        ],
+        rows: PQ.map(([p, q]) => [num(p), num(q), bit(p | q), bit(p ^ q)]),
       },
       rule: `$p ⊻ q$ ("p ya da q") yalnız biri doğruyken doğrudur.`,
     },
     {
       k: 'input',
       text: `$p ≡ 0$, $q ≡ 1$ ve $r ≡ 1$ olsun. $(p ∨ q') ∧ r$ önermesinin doğruluk değeri kaçtır?`,
+      viz: {
+        t: 'table',
+        head: ['$p$', '$q$', '$r$', `$q'$`, `$p ∨ q'$`, 'Sonuç'],
+        rows: [[num(0), num(1), num(1), { s: '?', tone: 'warn' }, { s: '?', tone: 'warn' }, { s: '?', tone: 'warn' }]],
+      },
       answer: 0,
       hints: [`Önce parantezin içini bul. $q ≡ 1$ ise $q' ≡ 0$.`, `$p ∨ q' ≡ 0 ∨ 0$. İki yanı da $0$ olan "veya" önermesi kaç eder?`],
       solution: `$q' ≡ 0$. Parantez: $p ∨ q' ≡ 0 ∨ 0 ≡ 0$. Sonra $0 ∧ r ≡ 0 ∧ 1 ≡ 0$. Doğruluk değeri $0$'dır.`,
@@ -604,11 +690,25 @@ const baglaclar: Lesson = {
       when: '1847 ve 1854',
       who: 'George Boole',
       text: `İngiliz matematikçi George Boole mantığı cebir gibi yazdı. Doğru için $1$, yanlış için $0$ kullandı. "Ve", "veya", "değil" birer işlem oldu.\n\nBu çalışma uzun süre işe yaramaz göründü. 1937'de Claude Shannon bu işlemlerin elektrik devreleriyle kurulabileceğini gösterdi.`,
+      viz: {
+        t: 'table',
+        head: ['Bağlaç', 'Devrede', 'Lamba yanar'],
+        rows: [
+          ['Ve', 'Seri iki anahtar', 'İkisi de kapalıyken'],
+          ['Veya', 'Paralel iki anahtar', 'En az biri kapalıyken'],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: `Arama motorunda "kedi VE köpek" yazarsan iki kelimeyi de içeren sayfalar gelir. "kedi VEYA köpek" yazarsan en az birini içerenler gelir; sonuç daha çoktur.\n\nBilgisayar çiplerinde ve, veya, değil işlemlerini yapan küçük devreler vardır. Bunlara **mantık kapısı** denir.`,
+      viz: {
+        t: 'dyn',
+        param: { label: '1: VE, 2: VEYA', min: 1, max: 2, value: 1 },
+        view: (v) => ({ t: 'venn', sets: ['kedi', 'köpek'], shade: v === 1 ? ['ab'] : ['a', 'ab', 'b'] }),
+        caption: (v) => (v === 1 ? '"kedi VE köpek": yalnız ortak bölge gelir.' : '"kedi VEYA köpek": iki dairenin tamamı gelir.'),
+      },
     },
     {
       k: 'explain',
@@ -651,26 +751,35 @@ const ise: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Annen söz veriyor: "Sınavdan $90$ alırsan sana bisiklet alacağım."\n\nHangi durumda sözünü tutmamış olur? Yalnız bir durumda: $90$ aldın ama bisiklet gelmedi.\n\n$90$ alamazsan, bisiklet alsa da almasa da söz bozulmaz.`,
+      viz: {
+        t: 'table',
+        head: ['$90$ aldın mı?', 'Bisiklet', 'Söz'],
+        rows: [
+          ['evet', 'geldi', { s: 'tutuldu', tone: 'ok' }],
+          ['evet', 'gelmedi', { s: 'bozuldu', tone: 'err' }],
+          ['hayır', 'geldi', { s: 'bozulmadı', tone: 'ok' }],
+          ['hayır', 'gelmedi', { s: 'bozulmadı', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'explain',
-      text: `"$p$ ise $q$" önermesi $p ⇒ q$ biçiminde yazılır. Buna **koşullu önerme** denir. $p$ **hipotez**, $q$ **hüküm**dür.\n\n$p ⇒ q$ yalnız $p ≡ 1$ ve $q ≡ 0$ iken yanlıştır. Öteki üç durumda doğrudur.`,
-      viz: {
-        t: 'table',
-        head: ['$p$', '$q$', '$p ⇒ q$'],
-        rows: [
-          ['$1$', '$1$', '$1$'],
-          ['$1$', '$0$', '$0$'],
-          ['$0$', '$1$', '$1$'],
-          ['$0$', '$0$', '$1$'],
-        ],
-      },
+      text: `"$p$ ise $q$" önermesi $p ⇒ q$ biçiminde yazılır. Buna **koşullu önerme** denir. $p$ **hipotez**, $q$ **hüküm**dür.\n\n$p ⇒ q$ yalnız $p ≡ 1$ ve $q ≡ 0$ iken yanlıştır. Öteki üç durumda doğrudur. Sürgüyü oynat.`,
+      viz: rowWalk('p ⇒ q', (p, q) => (1 - p) | q, (p, q) => (p && !q ? 'Hipotez doğru, hüküm yanlış: söz bozuldu.' : p ? 'Söz tutuldu.' : 'Hipotez yanlış: söz bozulmaz.')),
       rule: `$p ⇒ q$ yalnız $1 ⇒ 0$ durumunda yanlıştır.`,
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: `Hipotez yanlışsa koşullu önerme her zaman doğrudur:\n\n$$0 ⇒ 0 ≡ 1, \\qquad 0 ⇒ 1 ≡ 1$$\n\n"$2 + 2 = 5$ ise ben uçabilirim." doğru bir önermedir. Söz verilen durum hiç oluşmadığı için söz bozulmaz.`,
+      viz: {
+        t: 'table',
+        head: ['$p$', '$q$', '$p ⇒ q$'],
+        rows: [
+          [num(0), num(1), bit(1)],
+          [num(0), num(0), bit(1)],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -685,18 +794,14 @@ const ise: Lesson = {
       viz: {
         t: 'table',
         head: ['$p$', '$q$', '$p ⇒ q$', `$p' ∨ q$`],
-        rows: [
-          ['$1$', '$1$', '$1$', '$1$'],
-          ['$1$', '$0$', '$0$', '$0$'],
-          ['$0$', '$1$', '$1$', '$1$'],
-          ['$0$', '$0$', '$1$', '$1$'],
-        ],
+        rows: PQ.map(([p, q]) => [num(p), num(q), bit((1 - p) | q), bit((1 - p) | q)]),
       },
       rule: `$p ⇒ q ≡ p' ∨ q$ ve $(p ⇒ q)' ≡ p ∧ q'$`,
     },
     {
       k: 'explain',
-      text: `$p ⇒ q$ önermesinden üç yeni önerme kurulur:\n\n- **Karşıtı**: $q ⇒ p$\n- **Tersi**: $p' ⇒ q'$\n- **Karşıt tersi**: $q' ⇒ p'$\n\nYalnız karşıt ters ilk önermeye denktir: $p ⇒ q ≡ q' ⇒ p'$. İkisi de $p' ∨ q$ demektir.`,
+      text: `$p ⇒ q$ önermesinden üç yeni önerme kurulur:\n\n- **Karşıtı**: $q ⇒ p$\n- **Tersi**: $p' ⇒ q'$\n- **Karşıt tersi**: $q' ⇒ p'$\n\nYalnız karşıt ters ilk önermeye denktir: $p ⇒ q ≡ q' ⇒ p'$. İkisi de $p' ∨ q$ demektir. Tabloda sütunları karşılaştır.`,
+      viz: tt(['$p$', '$q$', '$p ⇒ q$', '$q ⇒ p$', `$p' ⇒ q'$`, `$q' ⇒ p'$`], (p, q) => [(1 - p) | q, (1 - q) | p, p | (1 - q), q | (1 - p)]),
       rule: `Karşıt ters denktir: $p ⇒ q ≡ q' ⇒ p'$. Karşıt ($q ⇒ p$) ve ters ($p' ⇒ q'$) denk değildir.`,
     },
     {
@@ -712,18 +817,31 @@ const ise: Lesson = {
       viz: {
         t: 'table',
         head: ['$p$', '$q$', '$p ⇔ q$'],
-        rows: [
-          ['$1$', '$1$', '$1$'],
-          ['$1$', '$0$', '$0$'],
-          ['$0$', '$1$', '$0$'],
-          ['$0$', '$0$', '$1$'],
-        ],
+        rows: PQ.map(([p, q]) => [num(p), num(q), bit(p === q ? 1 : 0)]),
       },
       rule: `$p ⇔ q$, $p$ ile $q$ aynı değeri alınca doğrudur.`,
     },
     {
       k: 'example',
       text: `$(p ⇒ q) ∨ r ≡ 0$ ise $p$, $q$, $r$ önermelerinin doğruluk değerleri nedir?`,
+      viz: {
+        t: 'tree',
+        root: {
+          label: '(p ⇒ q) ∨ r ≡ 0',
+          tone: 'err',
+          kids: [
+            {
+              label: 'p ⇒ q ≡ 0',
+              tone: 'err',
+              kids: [
+                { label: 'p ≡ 1', tone: 'ok' },
+                { label: 'q ≡ 0', tone: 'err' },
+              ],
+            },
+            { label: 'r ≡ 0', tone: 'err' },
+          ],
+        },
+      },
       lines: [`"Veya" önermesi $0$ ise iki yanı da $0$'dır: $p ⇒ q ≡ 0$ ve $r ≡ 0$`, 'Koşullu önerme yalnız $1 ⇒ 0$ durumunda $0$ olur.', 'Öyleyse $p ≡ 1$ ve $q ≡ 0$', 'Sonuç: $p ≡ 1$, $q ≡ 0$, $r ≡ 0$'],
     },
     {
@@ -739,11 +857,21 @@ const ise: Lesson = {
       when: 'MÖ 350 dolayı',
       who: 'Aristoteles',
       text: `Aristoteles "ise" ile kurulan akıl yürütmeyi inceledi: "Bütün insanlar ölümlüdür. Sokrates insandır. Öyleyse Sokrates ölümlüdür."\n\nÖncüller doğruysa sonuç da doğru olmak zorundadır. Bugün her ispat bu türden "ise" adımlarıyla ilerler.`,
+      viz: { t: 'venn', sets: ['İnsan', 'Ölümlü'], regions: { a: 'boş', ab: 'Sokrates' }, shade: ['ab'] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: `Bilgisayar programları "ise" ile çalışır: "Şifre doğruysa hesabı aç." Programcı bunu **if** komutuyla yazar.\n\nOtomatik kapının "biri yaklaşırsa açıl" kuralı ve navigasyonun "yol kapalıysa başka rota bul" kararı birer koşullu önermedir.`,
+      viz: {
+        t: 'table',
+        head: ['$p$ (koşul)', '$q$ (yapılan)'],
+        rows: [
+          ['Şifre doğru', 'Hesap açılır'],
+          ['Biri yaklaşır', 'Kapı açılır'],
+          ['Yol kapalı', 'Başka rota'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -886,6 +1014,7 @@ const niceleyici: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `"Bütün kuğular beyazdır." Avrupalılar bunu yüzyıllarca doğru sandı. Sonra Avustralya'da siyah kuğular görüldü.\n\n"Bütün" ile başlayan bir yargıyı çürütmek için tek bir karşı örnek yeter. "Bazı" ile başlayan bir yargıyı doğrulamak için de tek bir örnek yeter.`,
+      viz: { t: 'dots', groups: [14, 1], perRow: 7, tones: ['dim', 'err'], labels: ['beyaz', 'siyah'] },
     },
     {
       k: 'explain',
@@ -894,9 +1023,9 @@ const niceleyici: Lesson = {
         t: 'table',
         head: ['$x$', '$x + 3 = 5$', 'Değer'],
         rows: [
-          ['$1$', '$4 = 5$', '$0$'],
-          ['$2$', '$5 = 5$', '$1$'],
-          ['$3$', '$6 = 5$', '$0$'],
+          ['$1$', '$4 = 5$', bit(0)],
+          ['$2$', '$5 = 5$', bit(1)],
+          ['$3$', '$6 = 5$', bit(0)],
         ],
       },
       rule: `Açık önerme $p(x)$: değişkene değer verilince önerme olan ifadedir.`,
@@ -911,6 +1040,14 @@ const niceleyici: Lesson = {
     {
       k: 'explain',
       text: `$x ∈ A$ yazımı "$x$, $A$ kümesinin elemanıdır" diye okunur. Açık önermenin önüne bir **niceleyici** koyunca önerme elde edilir:\n\n- $∀x ∈ A, p(x)$: $A$'nın **her** elemanı için $p(x)$ doğrudur. $∀$ "her" diye okunur.\n- $∃x ∈ A, p(x)$: **en az bir** eleman için doğrudur. $∃$ "bazı" diye okunur.`,
+      viz: {
+        t: 'table',
+        head: ['Önerme', 'Doğrulamak için', 'Çürütmek için'],
+        rows: [
+          ['$∀x, p(x)$', 'her eleman sağlamalı', { s: 'tek karşı örnek', tone: 'err' }],
+          ['$∃x, p(x)$', { s: 'tek örnek', tone: 'ok' }, 'hiçbiri sağlamamalı'],
+        ],
+      },
       rule: `$∀$: her (bütün). $∃$: bazı (en az bir). $∀$ önermesini tek karşı örnek çürütür; $∃$ önermesini tek örnek doğrular.`,
     },
     {
@@ -927,6 +1064,7 @@ const niceleyici: Lesson = {
           ranges: [{ to: v, openTo: true, tone: 'info' }],
         }),
         caption: (v) => `$k = ${v}$: $∀$ önermesi ${v > 5 ? 'doğru' : 'yanlış ($x = 5$ karşı örnek)'}, $∃$ önermesi ${v > 1 ? 'doğru ($x = 1$ örnek)' : 'yanlış'}.`,
+        play: true,
       },
     },
     {
@@ -939,22 +1077,52 @@ const niceleyici: Lesson = {
     {
       k: 'explain',
       text: `"Sınıftaki herkes geldi." önermesinin değili "Hiç kimse gelmedi." değildir. Doğrusu: "En az bir kişi gelmedi."\n\n$$(∀x, p(x))' ≡ ∃x, p'(x)$$\n\n$$(∃x, p(x))' ≡ ∀x, p'(x)$$\n\nDeğil alınınca $∀$ ile $∃$ yer değiştirir ve açık önermenin değili alınır.`,
+      viz: { t: 'dots', groups: [14, 1], perRow: 7, tones: ['ok', 'err'], labels: ['geldi', 'yok'] },
       rule: `$(∀x, p(x))' ≡ ∃x, p'(x)$ ve $(∃x, p(x))' ≡ ∀x, p'(x)$`,
     },
     {
       k: 'example',
       text: `$∃x ∈ A, x > 3 ∧ x < 7$ önermesinin değilini yaz.`,
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 10,
+        marks: [
+          { x: 3, label: '3' },
+          { x: 7, label: '7' },
+        ],
+        ranges: [
+          { to: 3, tone: 'ok' },
+          { from: 3, to: 7, openFrom: true, openTo: true, tone: 'dim' },
+          { from: 7, tone: 'ok' },
+        ],
+      },
       lines: ['Niceleyici değişir: $∃$ yerine $∀$ gelir.', `De Morgan: $(x > 3 ∧ x < 7)' ≡ (x > 3)' ∨ (x < 7)'$`, `$x > 3$ önermesinin değili $x ≤ 3$'tür; eşitlik de katılır.`, `$x < 7$ önermesinin değili $x ≥ 7$'dir.`, 'Sonuç: $∀x ∈ A, x ≤ 3 ∨ x ≥ 7$'],
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: `Sık yapılan iki hata:\n\n- $x > 3$ önermesinin değili $x < 3$ değildir; $x ≤ 3$'tür. $x = 3$ durumunu unutma.\n- "Her öğrenci geçti." önermesinin değili "Hiçbir öğrenci geçmedi." değildir; "Bazı öğrenciler geçmedi." önermesidir.`,
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: 0, max: 6, value: 0 },
+        view: (v) => ({ t: 'numline', min: 0, max: 6, ranges: [{ from: 3, openFrom: true, tone: 'info' }], marks: [{ x: v, label: 'x', tone: 'warn' }] }),
+        caption: (v) => `$x = ${v}$: $x > 3$ ${v > 3 ? 'doğru' : 'yanlış'}, $x ≤ 3$ ${v <= 3 ? 'doğru' : 'yanlış'}, $x < 3$ ${v < 3 ? 'doğru' : 'yanlış'}.${v === 3 ? ' $x > 3$ ile $x < 3$ ikisi de yanlış.' : ''}`,
+        play: true,
+      },
       rule: `$<$ ile $≥$, $>$ ile $≤$, $=$ ile $≠$ birbirinin değilidir.`,
     },
     {
       k: 'input',
       text: `$A = \\{-2, -1, 0, 1, 2, 3\\}$ olsun. $p(x)$: $x^2 > x$ açık önermesini doğru yapan kaç eleman vardır?`,
+      viz: {
+        t: 'table',
+        head: ['$x$', '$-2$', '$-1$', '$0$', '$1$', '$2$', '$3$'],
+        rows: [
+          ['$x^2$', '$4$', '$1$', '$0$', '$1$', '$4$', '$9$'],
+          ['$x^2 > x$?', ...Array.from({ length: 6 }, (): Cell => ({ s: '?', tone: 'warn' }))],
+        ],
+      },
       answer: 4,
       hints: ['Her elemanı tek tek yerine koy.', '$x = 0$ için $0 > 0$ ve $x = 1$ için $1 > 1$ yanlıştır. Negatif bir sayının karesi pozitiftir.'],
       solution: `$x = -2$: $4 > -2$ ve $x = -1$: $1 > -1$ doğru. $x = 0$: $0 > 0$ ve $x = 1$: $1 > 1$ yanlış. $x = 2$: $4 > 2$ ve $x = 3$: $9 > 3$ doğru. Toplam $4$ eleman.`,
@@ -965,12 +1133,29 @@ const niceleyici: Lesson = {
       when: 'MÖ 300 dolayı',
       who: 'Öklid',
       text: `Öklid, Elementler adlı eserine **tanım**larla (terimlerin ne demek olduğu) ve ispatsız kabul edilen **aksiyom**larla başladı. Örnek: "İki noktadan bir doğru geçer."\n\nHer yeni sonucu öncekilerden adım adım çıkardı. Bu adımlara **ispat**, ispatlanan önermeye **teorem** denir.`,
+      viz: {
+        t: 'tree',
+        root: {
+          label: 'Tanım ve aksiyom',
+          tone: 'info',
+          kids: [{ label: 'Teorem 1', edge: 'ispat', tone: 'ok', kids: [{ label: 'Teorem 2', edge: 'ispat', tone: 'ok' }] }],
+        },
+      },
       rule: `Aksiyom ispatsız kabul edilir; teorem ise ispatla gösterilir.`,
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: `Okul yazılımında "bütün derslerden geçen öğrencileri listele" bir $∀$ sorgusudur. "En az bir dersten kalanları listele" ise bir $∃$ sorgusudur.\n\nBir programı denerken "her girdi için doğru çalışır" iddiasını çürütmek için tek bir hatalı girdi bulmak yeter.`,
+      viz: {
+        t: 'table',
+        head: ['Öğrenci', 'Mat', 'Fiz', 'Kim', 'Liste'],
+        rows: [
+          ['Ali', bit(1), bit(1), bit(1), { s: '∀: geçti', tone: 'ok' }],
+          ['Ece', bit(1), bit(0), bit(1), { s: '∃: kaldı', tone: 'err' }],
+          ['Can', bit(0), bit(1), bit(0), { s: '∃: kaldı', tone: 'err' }],
+        ],
+      },
     },
     {
       k: 'explain',
