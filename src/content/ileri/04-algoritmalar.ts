@@ -1296,7 +1296,7 @@ const ozyineleme: Lesson = {
           text: `$b_1 = ${x}$, $b_2 = ${y}$ ve $n \\ge 3$ için $b_n = b_{n-1} + b_{n-2}$. $b_{${m}}$ kaçtır?`,
           ans: b[m],
           wrong: [b[m - 1], b[m + 0] + b[m - 1], b[m - 2] + b[m - 3] + b[m - 1] === b[m] ? b[m] + 1 : b[m - 2] + b[m - 3] + b[m - 1], b[m] - b[m - 2]],
-          sol: [`Terimleri sırayla hesapla: $${b.slice(1).join(', \; ')}$`, `$b_{${m}} = ${b[m]}$`],
+          sol: [`Terimleri sırayla hesapla: $${b.slice(1).join(', \\; ')}$`, `$b_{${m}} = ${b[m]}$`],
         });
       }
       const p = lv === 1 ? 1 : 2;
@@ -1311,7 +1311,7 @@ const ozyineleme: Lesson = {
         ans: a[m],
         wrong: [a[m - 1], a[m + 1], p * a[m - 1], a[m] - q],
         positive: false,
-        sol: [`Taban: $a_1 = ${s}$`, `Kuralı tekrar uygula: $${a.slice(1, m + 1).join(', \; ')}$`, `$a_{${m}} = ${a[m]}$`],
+        sol: [`Taban: $a_1 = ${s}$`, `Kuralı tekrar uygula: $${a.slice(1, m + 1).join(', \\; ')}$`, `$a_{${m}} = ${a[m]}$`],
       });
     },
     // calls of the naive Fibonacci

@@ -716,7 +716,7 @@ const fraktal: Lesson = {
       lines: [
         '1. adım: $3$ yeni üçgen, her biri $\\frac{A}{9}$. Eklenen: $\\frac{3A}{9} = \\frac{A}{3}$',
         'Her adımda kenar sayısı $4$ katına çıkar, yeni üçgenin alanı $9$\'da birine iner.',
-        'Eklenen alan her adımda $\\frac{4}{9}$ ile çarpılır: $\\frac{A}{3}, \; \\frac{A}{3} \\cdot \\frac{4}{9}, \; \\dots$',
+        'Eklenen alan her adımda $\\frac{4}{9}$ ile çarpılır: $\\frac{A}{3}, \\; \\frac{A}{3} \\cdot \\frac{4}{9}, \\; \\dots$',
         'Geometrik seri: $\\frac{A}{3} \\cdot \\frac{1}{1 - 4/9} = \\frac{A}{3} \\cdot \\frac{9}{5} = \\frac{3A}{5}$',
         'Toplam alan: $A + \\frac{3A}{5} = \\frac{8A}{5}$. Sonlu bir sayı.',
         'Sonsuz uzun bir çizgi, sonlu bir alanı çevreliyor.',

@@ -309,7 +309,7 @@ const islemOnceligi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Ali ve Ece $2 + 3 \\cdot 4$ işlemini yaptı. Ali soldan sağa gitti: $2 + 3 = 5$, $5 \\cdot 4 = 20$. Ece önce $3 \\cdot 4 = 12$ yaptı, sonra $2 + 12 = 14$.\n\nAynı işlem iki sonuç verdi. Kim haklı?',
-      viz: { t: 'formula', tex: '2 + 3 \\cdot 4 = \; ?', note: '20 mi, 14 mü?' },
+      viz: { t: 'formula', tex: '2 + 3 \\cdot 4 = \\; ?', note: '20 mi, 14 mü?' },
     },
     {
       k: 'explain',

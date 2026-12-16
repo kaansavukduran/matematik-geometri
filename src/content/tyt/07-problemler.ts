@@ -1200,7 +1200,7 @@ const yuzdeProblem: Lesson = {
       k: 'input',
       text: `Bir ilçenin nüfusu bir yılda yüzde $10$ azaldı. Ertesi yıl yüzde $20$ arttı ve $27\\,000$ oldu. İlçenin başlangıçtaki nüfusu kaçtır?`,
       answer: 25000,
-      hints: [`İki çarpanı çarp: $0{,}9 \\cdot 1{,}2$.`, `Başlangıç $\\cdot \; 1{,}08 = 27\\,000$.`],
+      hints: [`İki çarpanı çarp: $0{,}9 \\cdot 1{,}2$.`, `Başlangıç $\\cdot \\; 1{,}08 = 27\\,000$.`],
       solution: `$0{,}9 \\cdot 1{,}2 = 1{,}08$. Başlangıç $= 27\\,000 \\div 1{,}08 = 25\\,000$.`,
     },
     {
@@ -1345,7 +1345,7 @@ const yuzdeProblem: Lesson = {
           ans: M,
           unit: 'TL',
           wrong: goodWrong([(R * (100 + x + y)) / 100, R + x + y, (R * 100) / (x + y), M + 1000]),
-          sol: [`Harcanan: $\\%${x} + \\%${y} = \\%${x + y}$. Kalan: $\\%${100 - x - y}$`, `Maaş $\\cdot \; ${tex((100 - x - y) / 100)} = ${tex(R)}$`, `Maaş: $${tex(R)} \\div ${tex((100 - x - y) / 100)} = ${tex(M)}$ TL`],
+          sol: [`Harcanan: $\\%${x} + \\%${y} = \\%${x + y}$. Kalan: $\\%${100 - x - y}$`, `Maaş $\\cdot \\; ${tex((100 - x - y) / 100)} = ${tex(R)}$`, `Maaş: $${tex(R)} \\div ${tex((100 - x - y) / 100)} = ${tex(M)}$ TL`],
         });
       }
       if (lv === 2) {
@@ -1358,7 +1358,7 @@ const yuzdeProblem: Lesson = {
           ans: M,
           unit: 'TL',
           wrong: goodWrong([(R * 100) / (100 - x - y), R + (M * x) / 100, (R * (100 + x + y)) / 100, M - 1000, M + 500]),
-          sol: [`Kira sonrası kalan çarpan: $${tex(1 - x / 100)}$`, `Birikimden sonra kalan çarpan: $${tex(1 - y / 100)}$`, `Maaş $\\cdot \; ${tex(1 - x / 100)} \\cdot ${tex(1 - y / 100)} = ${tex(R)}$`, `Maaş: $${tex(R)} \\div ${tex(((100 - x) * (100 - y)) / 10000)} = ${tex(M)}$ TL`],
+          sol: [`Kira sonrası kalan çarpan: $${tex(1 - x / 100)}$`, `Birikimden sonra kalan çarpan: $${tex(1 - y / 100)}$`, `Maaş $\\cdot \\; ${tex(1 - x / 100)} \\cdot ${tex(1 - y / 100)} = ${tex(R)}$`, `Maaş: $${tex(R)} \\div ${tex(((100 - x) * (100 - y)) / 10000)} = ${tex(M)}$ TL`],
         });
       }
       const x = r.int(1, 10) * 5;
@@ -1438,7 +1438,7 @@ const karZarar: Lesson = {
       text: `Bir satıcı bir ürünü yüzde $20$ zararla $240$ TL'ye satıyor. Ürünün alış fiyatı kaç TL'dir?`,
       answer: 300,
       unit: 'TL',
-      hints: [`$\\%20$ zararda satış, alışın $\\%80$'idir.`, `Alış $\\cdot \; 0{,}8 = 240$.`],
+      hints: [`$\\%20$ zararda satış, alışın $\\%80$'idir.`, `Alış $\\cdot \\; 0{,}8 = 240$.`],
       solution: `Alış $= 240 \\div 0{,}8 = 300$ TL. $240 \\cdot 1{,}2 = 288$ yanlış olur: zarar satışa değil, alışa göredir.`,
     },
     {
@@ -1498,7 +1498,7 @@ const karZarar: Lesson = {
           ans: A,
           unit: 'TL',
           wrong: goodWrong([(S * (up ? 100 - x : 100 + x)) / 100, up ? S - x : S + x, (S * 100) / (up ? 100 - x : 100 + x), A + 100]),
-          sol: [`Satış $=$ alış $\\cdot \; ${tex(f / 100)}$`, `Alış: $${tex(S)} \\div ${tex(f / 100)} = ${tex(A)}$ TL`],
+          sol: [`Satış $=$ alış $\\cdot \\; ${tex(f / 100)}$`, `Alış: $${tex(S)} \\div ${tex(f / 100)} = ${tex(A)}$ TL`],
         });
       }
       const A = r.int(2, 30) * 20;
@@ -1509,7 +1509,7 @@ const karZarar: Lesson = {
         ans: A,
         unit: 'TL',
         wrong: goodWrong([x !== y ? (D * 100) / Math.abs(x - y) : NaN, (D * 100) / x, (D * 100) / y, A + 20, A / 2]),
-        sol: [`Alışa $100$ de: zararla satış $${100 - y}$, kârla satış $${100 + x}$.`, `Fark: $${x + y}$ birim, yani alışın $\\%${x + y}$'${pos(x + y, '').slice(1)}.`, `Alış $\\cdot \; ${tex((x + y) / 100)} = ${tex(D)}$`, `Alış: $${tex(A)}$ TL`],
+        sol: [`Alışa $100$ de: zararla satış $${100 - y}$, kârla satış $${100 + x}$.`, `Fark: $${x + y}$ birim, yani alışın $\\%${x + y}$'${pos(x + y, '').slice(1)}.`, `Alış $\\cdot \\; ${tex((x + y) / 100)} = ${tex(D)}$`, `Alış: $${tex(A)}$ TL`],
       });
     },
     // label price and discount
@@ -1554,7 +1554,7 @@ const karZarar: Lesson = {
         ans: A,
         unit: 'TL',
         wrong: goodWrong([(D * 100) / (a - b), (D * 100) / a, (A * (100 + a)) / 100, A + 100]),
-        sol: [`Alışa $100$ de. Etiket $${100 + a}$, satış $${100 + a} \\cdot ${tex(1 - b / 100)} = ${tex(100 + p)}$`, `Kâr, alışın $\\%${tex(p)}$'${pos(p, '').slice(1)}.`, `Alış $\\cdot \; ${tex(p / 100)} = ${tex(D)}$`, `Alış: $${tex(A)}$ TL`],
+        sol: [`Alışa $100$ de. Etiket $${100 + a}$, satış $${100 + a} \\cdot ${tex(1 - b / 100)} = ${tex(100 + p)}$`, `Kâr, alışın $\\%${tex(p)}$'${pos(p, '').slice(1)}.`, `Alış $\\cdot \\; ${tex(p / 100)} = ${tex(D)}$`, `Alış: $${tex(A)}$ TL`],
       });
     },
     // profit percent

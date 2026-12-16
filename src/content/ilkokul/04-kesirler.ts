@@ -471,7 +471,7 @@ const karsilastir: Lesson = {
       // ascending order of the fractions
       const order = [...vals].sort((a, b) => (sameDen ? a - b : b - a));
       if (!asc) order.reverse();
-      const show = (list: number[]) => `$${list.map(frTex).join(', \; ')}$`;
+      const show = (list: number[]) => `$${list.map(frTex).join(', \\; ')}$`;
       const right = show(order);
       const wrong = new Set<string>();
       for (const p of [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) wrong.add(show(p.map((i) => order[i])));

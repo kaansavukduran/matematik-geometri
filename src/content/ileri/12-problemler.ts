@@ -704,7 +704,7 @@ const asalSayma: Lesson = {
         '$5! = 120$. Şu sayılara bak: $122, 123, 124, 125$',
         '$122 = 5! + 2$: $2$ hem $5!$\'i hem $2$\'yi böler, demek ki $122$\'yi böler.',
         '$123 = 5! + 3$: $3$ böler. $124 = 5! + 4$: $4$ böler. $125 = 5! + 5$: $5$ böler.',
-        'Genel olarak: $n! + 2, \; n! + 3, \\dots, n! + n$ sayılarının hiçbiri asal değildir.',
+        'Genel olarak: $n! + 2, \\; n! + 3, \\dots, n! + n$ sayılarının hiçbiri asal değildir.',
         'Bu, art arda $n - 1$ asal olmayan sayıdır. $n$ istediğin kadar büyük olabilir.',
       ],
     },

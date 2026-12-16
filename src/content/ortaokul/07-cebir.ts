@@ -208,7 +208,7 @@ const degisken: Lesson = {
       const p = r.int(2, 9);
       const q = r.int(1, 9);
       const at = (n: number) => p * n + q;
-      const first = [1, 2, 3, 4].map(at).join(', \; ');
+      const first = [1, 2, 3, 4].map(at).join(', \\; ');
       if (lv === 1) {
         const k = r.int(6, 10);
         return numQ({

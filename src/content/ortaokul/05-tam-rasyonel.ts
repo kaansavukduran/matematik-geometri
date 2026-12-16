@@ -346,7 +346,7 @@ const tamCarpma: Lesson = {
     },
     {
       k: 'explain',
-      text: `Çarpanı azalt, örüntüye bak. Her satırda sonuç $2$ artıyor:\n\n- $3 \\cdot (-2) = -6$\n- $2 \\cdot (-2) = -4$\n- $1 \\cdot (-2) = -2$\n- $0 \\cdot (-2) = 0$\n- $(-1) \\cdot (-2) = \;?$\n\nÖrüntü sürerse sonuç $2$ olmalıdır.`,
+      text: `Çarpanı azalt, örüntüye bak. Her satırda sonuç $2$ artıyor:\n\n- $3 \\cdot (-2) = -6$\n- $2 \\cdot (-2) = -4$\n- $1 \\cdot (-2) = -2$\n- $0 \\cdot (-2) = 0$\n- $(-1) \\cdot (-2) = \\;?$\n\nÖrüntü sürerse sonuç $2$ olmalıdır.`,
       viz: {
         t: 'table',
         head: ['İşlem', 'Sonuç'],
