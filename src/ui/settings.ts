@@ -4,6 +4,18 @@ import { confirmBox, dialog, type App } from './app';
 import { h } from './dom';
 import { S, exportText, importText, isDone, resetAll, save, streak, today } from './store';
 
+/** asks first; then deletes finished lessons, the review plan and test results */
+export async function resetProgress(app: App): Promise<boolean> {
+  const ok = await confirmBox({ title: 'İlerlemeyi sıfırla', text: 'Bitirdiğin dersler, tekrar takvimi ve test sonuçları silinir. Bu işlem geri alınamaz.', yes: 'Sıfırla', danger: true });
+  if (!ok) return false;
+  resetAll();
+  document.querySelectorAll('dialog[open]').forEach((d) => (d as HTMLDialogElement).close());
+  history.replaceState(null, '', '#/');
+  app.reload();
+  app.toast('İlerleme sıfırlandı.');
+  return true;
+}
+
 export function openSettings(app: App) {
   const rows = PLAN.map((s) => {
     const total = s.modules.reduce((n, m) => n + m.lessons.length, 0);
@@ -54,12 +66,7 @@ export function openSettings(app: App) {
   };
 
   const reset = async () => {
-    const ok = await confirmBox({ title: 'Kaydı sil', text: 'Bitirdiğin dersler, tekrar takvimi ve test sonuçları silinir. Bu işlem geri alınamaz.', yes: 'Hepsini sil', danger: true });
-    if (!ok) return;
-    resetAll();
-    dlg.close();
-    history.replaceState(null, '', '#/');
-    app.reload();
+    if (await resetProgress(app)) dlg.close();
   };
 
   const days = streak();
@@ -76,7 +83,7 @@ export function openSettings(app: App) {
       pad,
       h('h3', { class: 'set-h' }, 'Kaydım'),
       h('p', { class: 'p-note' }, 'Kayıt yalnız bu tarayıcıda durur. Başka cihaza taşımak için dosya olarak indir, orada yükle.'),
-      h('div', { class: 'set-row' }, h('button', { class: 'btn', type: 'button', onclick: exportIt }, 'Dosyaya indir'), h('button', { class: 'btn', type: 'button', onclick: () => file.click() }, 'Dosyadan yükle'), h('button', { class: 'btn danger', type: 'button', onclick: () => void reset() }, 'Kaydı sil'), file),
+      h('div', { class: 'set-row' }, h('button', { class: 'btn', type: 'button', onclick: exportIt }, 'Dosyaya indir'), h('button', { class: 'btn', type: 'button', onclick: () => file.click() }, 'Dosyadan yükle'), h('button', { class: 'btn danger', type: 'button', onclick: () => void reset() }, 'İlerlemeyi sıfırla'), file),
       h('p', { class: 'p-note about' }, `Matematik Kadıköy ${__VERSION__} · açık kaynak · formüller KaTeX ile çizilir.`),
     ),
   );

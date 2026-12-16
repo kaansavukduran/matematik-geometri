@@ -7,7 +7,7 @@ import { learnView } from './learn';
 import { mapView } from './map';
 import { onboarding } from './onboarding';
 import { practiceHome, practiceView, reviewView } from './practice';
-import { openSettings } from './settings';
+import { openSettings, resetProgress } from './settings';
 import { S, save, streak, today } from './store';
 import { testView } from './test';
 
@@ -111,9 +111,38 @@ export function start(root: HTMLElement) {
       ),
       h('span', { class: 'spacer' }),
       days > 1 ? h('span', { class: 'streak', title: 'Üst üste çalıştığın gün sayısı' }, `${days} gün üst üste`) : null,
-      h('button', { class: 'btn ghost small menu-btn', type: 'button', 'aria-label': 'Ayarlar ve ilerleme', onclick: () => openSettings(app) }, h('span', { class: 'ico ico-menu', 'aria-hidden': 'true' }), h('span', { class: 'menu-t' }, 'Ayarlar')),
+      menuBtn,
     );
   }
+
+  // the three-line menu at the top right: settings and the progress reset
+  const menu = h('div', { class: 'menu-pop', id: 'main-menu', popover: 'auto', role: 'menu', 'aria-label': 'Menü' });
+  const item = (ico: string, label: string, fn: () => void, cls = '') =>
+    h('button', { class: `menu-i ${cls}`.trim(), type: 'button', role: 'menuitem', onclick: () => (menu.hidePopover(), fn()) }, h('span', { class: `ico ico-${ico}`, 'aria-hidden': 'true' }), h('span', {}, label));
+  menu.append(
+    item('gear', 'Ayarlar', () => openSettings(app)),
+    h('hr', { class: 'menu-sep' }),
+    item('reset', 'İlerlemeyi sıfırla', () => void resetProgress(app), 'danger'),
+  );
+  document.body.append(menu);
+  const menuBtn = h('button', { class: 'btn ghost small menu-btn', type: 'button', 'aria-label': 'Menü', 'aria-haspopup': 'menu', 'aria-controls': 'main-menu', popovertarget: 'main-menu' }, h('span', { class: 'ico ico-menu', 'aria-hidden': 'true' }));
+  menu.addEventListener('toggle', (e) => {
+    const open = (e as ToggleEvent).newState === 'open';
+    menuBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const r = menuBtn.getBoundingClientRect();
+      menu.style.top = `${r.bottom + 6}px`;
+      menu.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+      (menu.querySelector('.menu-i') as HTMLElement | null)?.focus();
+    }
+  });
+  menu.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = [...menu.querySelectorAll<HTMLElement>('.menu-i')];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+    e.preventDefault();
+  });
 
   function pick(): View {
     const [, sec = '', ...rest] = location.hash.split('/');

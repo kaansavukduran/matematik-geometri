@@ -72,6 +72,15 @@ code, kbd { font-family: var(--mono); }
 .streak { font-size: 13px; color: var(--fg2); white-space: nowrap; }
 .ico { width: 16px; height: 16px; display: inline-block; background: currentColor; -webkit-mask: var(--m) center/contain no-repeat; mask: var(--m) center/contain no-repeat; }
 .ico-menu { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v1.6H2zm0 4.2h12v1.6H2zm0 4.2h12V13H2z'/%3E%3C/svg%3E"); }
+.ico-gear { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M6.8 1h2.4l.4 1.9 1.2.5 1.6-1.1 1.7 1.7-1.1 1.6.5 1.2 1.9.4v2.4l-1.9.4-.5 1.2 1.1 1.6-1.7 1.7-1.6-1.1-1.2.5-.4 1.9H6.8l-.4-1.9-1.2-.5-1.6 1.1-1.7-1.7 1.1-1.6-.5-1.2L1 9.2V6.8l1.9-.4.5-1.2-1.1-1.6 1.7-1.7 1.6 1.1 1.2-.5zM8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z'/%3E%3C/svg%3E"); }
+.ico-reset { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2a6 6 0 1 1-5.7 7.9l1.5-.5A4.4 4.4 0 1 0 5 4.7L6.8 6.5H2V1.7l1.9 1.9A6 6 0 0 1 8 2z'/%3E%3C/svg%3E"); }
+.menu-btn .ico { width: 20px; height: 20px; }
+.menu-pop { position: fixed; inset: auto; margin: 0; min-width: 220px; padding: 6px; background: var(--bg2); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.menu-i { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; background: none; border: 0; border-radius: 7px; color: var(--fg); font: 15px var(--ui); text-align: left; cursor: pointer; }
+.menu-i:hover, .menu-i:focus-visible { background: var(--bg3); }
+.menu-i .ico { width: 18px; height: 18px; color: var(--fg2); }
+.menu-i.danger, .menu-i.danger .ico { color: #ffb3ab; }
+.menu-sep { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
 .ico-zoom { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h5v1.6H4.7l2.9 2.9-1.1 1.1-2.9-2.9V7H2zm12 12H9v-1.6h2.3l-2.9-2.9 1.1-1.1 2.9 2.9V9H14z'/%3E%3C/svg%3E"); }
 
 .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
