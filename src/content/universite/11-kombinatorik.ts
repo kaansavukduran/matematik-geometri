@@ -48,6 +48,15 @@ const lcm2 = (a: number, b: number) => {
 };
 
 // ---------------------------------------------------------------- İçerme–dışlama
+/** 1 … 30 in rows of six: multiples of 2 acc, of 3 info, of 6 (both) warn */
+const by23 = Array.from({ length: 5 }, (_, i) =>
+  Array.from({ length: 6 }, (_, j) => {
+    const k = 6 * i + j + 1;
+    const tone = k % 6 === 0 ? ('warn' as const) : k % 2 === 0 ? ('acc' as const) : k % 3 === 0 ? ('info' as const) : null;
+    return tone ? { s: String(k), tone } : String(k);
+  }),
+);
+
 const icermeDislama: Lesson = {
   id: 'uni-icerme-dislama',
   goal: 'İçerme–dışlama ilkesini ispatlayabilir, bölünebilme ve düzensizlik (derangement) sayılarını onunla hesaplayabilirsin.',
@@ -56,6 +65,7 @@ const icermeDislama: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$1$ ile $100$ arasında kaç sayı $2$ veya $3$ ile bölünür? $2$ ile bölünen $50$, $3$ ile bölünen $33$ sayı var. Ama yanıt $83$ değil.\n\n$6, 12, 18, \\dots$ iki listede de var: iki kez saydın. Fazla sayılanları düzenli biçimde düzeltmenin yolu nedir?',
+      viz: { t: 'table', rows: by23 },
     },
     {
       k: 'explain',
@@ -74,6 +84,7 @@ const icermeDislama: Lesson = {
       text: '$1$ ile $100$ arasında (ikisi dahil) kaç sayı $2$ veya $5$ ile bölünür?',
       options: ['$70$', '$40$', '$60$', '$50$', '$10$'],
       answer: 2,
+      viz: { t: 'venn', sets: ['2 ile', '5 ile'], shade: ['a', 'ab', 'b'] },
       why: '$50 + 20 - 10 = 60$. $10$ ile bölünen $10$ sayı iki kez sayıldı. $70$ kesişimi çıkarmayı unutmaktır; $40$ ise hiçbiriyle bölünmeyenlerin sayısıdır.',
     },
     {
@@ -105,12 +116,21 @@ const icermeDislama: Lesson = {
           xLabel: 'n',
           yLabel: 'Dₙ/n!',
         }),
-        caption: (n) => `$n = ${n}$: $D_n = ${tex(DER[n])}$, $D_n / n! \\approx ${tex(Math.round((DER[n] / fact(n)) * 10000) / 10000)}$. Kesikli çizgi: $1/e \\approx 0{,}3679$.`,
+        caption: (n) => `$D_{${n}} = ${tex(DER[n])}$, $D_{${n}} / ${n}! \\approx ${tex(Math.round((DER[n] / fact(n)) * 10000) / 10000)}$. Kesikli: $1/e \\approx 0{,}3679$.`,
+        play: true,
       },
     },
     {
       k: 'example',
-      text: 'Dört mektup dört zarfa konuyor. Hiçbiri kendi zarfına girmesin. Kaç yol vardır?',
+      text: 'Dört mektup dört zarfa konuyor. Hiçbiri kendi zarfına girmesin. Kaç yol vardır? Tahtada dokuz düzensizliğin hepsi var.',
+      viz: {
+        t: 'table',
+        rows: [
+          ['$2143$', '$2341$', '$2413$'],
+          ['$3142$', '$3412$', '$3421$'],
+          ['$4123$', '$4312$', '$4321$'],
+        ],
+      },
       lines: [
         'Bütün sıralamalar: $4! = 24$.',
         'En az bir mektup doğru yerde: $\\binom{4}{1} \\cdot 3! = 24$ çıkar.',
@@ -122,6 +142,7 @@ const icermeDislama: Lesson = {
     {
       k: 'input',
       text: '$D_5$ kaçtır? (Beş mektubun hiçbiri kendi zarfına girmiyor.)',
+      viz: { t: 'table', head: ['$n$', '$1$', '$2$', '$3$', '$4$', '$5$'], rows: [['$D_n$', '$0$', '$1$', '$2$', '$9$', { s: '?', tone: 'warn' }]] },
       answer: 44,
       hints: ['$D_5 = 5! - \\binom{5}{1} 4! + \\binom{5}{2} 3! - \\binom{5}{3} 2! + \\binom{5}{4} 1! - \\binom{5}{5} 0!$', 'Terimler: $120, 120, 60, 20, 5, 1$.'],
       solution: '$D_5 = 120 - 120 + 60 - 20 + 5 - 1 = 44$. Denetim: $D_n = (n-1)(D_{n-1} + D_{n-2}) = 4(9 + 2) = 44$.',
@@ -131,6 +152,23 @@ const icermeDislama: Lesson = {
       tag: 'dikkat',
       text: 'Kesişimin boyu, sayıların **çarpımına** değil **ortak katlarına** bağlıdır. $4$ ve $6$ ile bölünenlerin kesişimi $12$\'nin katlarıdır, $24$\'ün değil.\n\nÜç kümede üçlü kesişimi geri eklemeyi unutma: yoksa orta bölge hiç sayılmaz.',
       rule: '$1, \\dots, N$ içinde $a$ ve $b$ ile bölünenler: $\\lfloor N / \\mathrm{okek}(a, b) \\rfloor$ tane.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 24,
+        step: 1,
+        labelEvery: 4,
+        marks: [
+          { x: 4, label: '4', tone: 'acc' },
+          { x: 6, label: '6', tone: 'info' },
+          { x: 8, label: '8', tone: 'acc' },
+          { x: 12, label: '12', tone: 'warn' },
+          { x: 16, label: '16', tone: 'acc' },
+          { x: 18, label: '18', tone: 'info' },
+          { x: 20, label: '20', tone: 'acc' },
+          { x: 24, label: '24', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -155,6 +193,16 @@ const icermeDislama: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Birleşimi sayarken tekleri ekle, ikilileri çıkar, üçlüleri ekle...\n- İspat: her eleman $1 - (1-1)^k = 1$ kez sayılır.\n- Düzensizlik: $D_n = n! \\sum_{k=0}^{n} (-1)^k / k!$, oran $1/e$\'ye gider.\n\nKarıştırma: $a$ ve $b$ ile bölünenler $\\mathrm{okek}(a, b)$\'nin katlarıdır, $a \\cdot b$\'nin değil.',
+      viz: {
+        t: 'table',
+        head: ['$k$', 'tekler', 'ikililer', 'üçlüler', 'dörtlü', 'toplam'],
+        rows: [
+          ['$1$', '$+1$', '', '', '', { s: '$1$', tone: 'ok' }],
+          ['$2$', '$+2$', '$-1$', '', '', { s: '$1$', tone: 'ok' }],
+          ['$3$', '$+3$', '$-3$', '$+1$', '', { s: '$1$', tone: 'ok' }],
+          ['$4$', '$+4$', '$-6$', '$+4$', '$-1$', { s: '$1$', tone: 'ok' }],
+        ],
+      },
     },
   ],
   gens: [
@@ -242,6 +290,10 @@ const icermeDislama: Lesson = {
 };
 
 // ---------------------------------------------------------------- Yineleme bağıntıları
+/** Fibonacci numbers F_0 … F_20 */
+const FIB: number[] = [0, 1];
+for (let i = 2; i <= 20; i++) FIB.push(FIB[i - 1] + FIB[i - 2]);
+
 const yineleme: Lesson = {
   id: 'uni-yineleme',
   goal: 'Sabit katsayılı lineer yineleme bağıntısını karakteristik denklemle çözebilir ve Fibonacci dizisinin kapalı formülünü (Binet) çıkarabilirsin.',
@@ -250,16 +302,48 @@ const yineleme: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Fibonacci dizisi $F_n = F_{n-1} + F_{n-2}$ kuralıyla ilerler: $0, 1, 1, 2, 3, 5, 8, \\dots$ $F_{100}$\'ü bulmak için önceki $99$ terimi hesaplamak gerekir mi?\n\nBu derste $F_n$\'yi doğrudan veren bir formül kuracağız.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 2, max: 9, value: 6 },
+        play: true,
+        view: (n) => ({
+          t: 'chart',
+          kind: 'bar',
+          yMax: 34,
+          data: Array.from({ length: n + 1 }, (_, i) => ({ label: String(i), value: FIB[i], tone: i === n ? ('acc' as const) : i >= n - 2 ? ('info' as const) : ('dim' as const) })),
+        }),
+        caption: (n) => `$F_{${n}} = F_{${n - 1}} + F_{${n - 2}} = ${FIB[n - 1]} + ${FIB[n - 2]} = ${FIB[n]}$.`,
+      },
     },
     {
       k: 'explain',
       text: 'Her terimi önceki terimlerden veren kurala **yineleme bağıntısı** denir. Bu derste şu türle çalışacağız:\n\n$$a_n = c_1 a_{n-1} + c_2 a_{n-2}$$\n\n$c_1, c_2$ sabit sayılardır. Bağıntı **ikinci mertebeden, lineer, homojen** ve sabit katsayılıdır. $a_0$ ve $a_1$ verilince dizi tek türlü belirlenir.',
       rule: '$a_n = c_1 a_{n-1} + c_2 a_{n-2}$ ve iki başlangıç değeri ($a_0$, $a_1$) diziyi tek türlü belirler.',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$0$', '$1$', '$2$', '$3$', '$4$', '$5$'],
+        rows: [['$F_n$', { s: '$0$', tone: 'ok' }, { s: '$1$', tone: 'ok' }, '$1$', '$2$', '$3$', '$5$']],
+      },
     },
     {
       k: 'explain',
       text: 'Birinci mertebeden $a_n = 2a_{n-1}$ bağıntısının çözümü $a_n = A \\cdot 2^n$\'dir. Öyleyse $a_n = r^n$ biçiminde bir çözüm deneyelim:\n\n$$r^n = c_1 r^{n-1} + c_2 r^{n-2} \\Rightarrow r^2 = c_1 r + c_2$$\n\nBuna **karakteristik denklem** denir. Kökü olan her $r$ bir çözüm verir.',
       rule: 'Karakteristik denklem: $r^2 - c_1 r - c_2 = 0$. Her kök $r$ için $a_n = r^n$ bir çözümdür.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2.5],
+        y: [-1, 4],
+        tick: 1,
+        fns: [
+          { f: (x) => x * x, label: 'y = r²', tone: 'acc' },
+          { f: (x) => x + 1, label: 'y = r + 1', tone: 'info' },
+        ],
+        pts: [
+          { x: (1 - Math.sqrt(5)) / 2, y: (3 - Math.sqrt(5)) / 2, label: 'ψ ≈ −0,618', tone: 'warn' },
+          { x: (1 + Math.sqrt(5)) / 2, y: (3 + Math.sqrt(5)) / 2, label: 'φ ≈ 1,618', tone: 'warn' },
+        ],
+        xLabel: 'r',
+      },
     },
     {
       k: 'quiz',
@@ -272,10 +356,27 @@ const yineleme: Lesson = {
       k: 'explain',
       text: 'İki çözümün her lineer birleşimi de çözümdür: bağıntı lineerdir. Çözümler $2$ boyutlu bir vektör uzayı oluşturur ($a_0$, $a_1$ seçimi).\n\nKökler $r_1 \\ne r_2$ ise $r_1^n$ ve $r_2^n$ bağımsızdır, yani bir taban oluşturur.',
       rule: 'Kökler farklıysa genel çözüm: $a_n = A r_1^n + B r_2^n$. $A$ ve $B$ başlangıç değerlerinden bulunur.',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$0$', '$1$', '$2$', '$3$', '$4$'],
+        rows: [
+          ['$2^n$', '$1$', '$2$', '$4$', '$8$', '$16$'],
+          ['$3^n$', '$1$', '$3$', '$9$', '$27$', '$81$'],
+          [{ s: '$2^n + 3^n$', tone: 'acc' }, '$2$', '$5$', '$13$', '$35$', '$97$'],
+        ],
+      },
     },
     {
       k: 'example',
       text: '$a_n = 5a_{n-1} - 6a_{n-2}$, $a_0 = 1$, $a_1 = 4$. Kapalı formülü bul.',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$0$', '$1$', '$2$', '$3$', '$4$'],
+        rows: [
+          ['bağıntı', '$1$', '$4$', '$14$', '$46$', '$146$'],
+          ['$-2^n + 2 \\cdot 3^n$', { s: '$1$', tone: 'ok' }, { s: '$4$', tone: 'ok' }, { s: '$14$', tone: 'ok' }, { s: '$46$', tone: 'ok' }, { s: '$146$', tone: 'ok' }],
+        ],
+      },
       lines: [
         'Kökler $2$ ve $3$: $a_n = A \\cdot 2^n + B \\cdot 3^n$.',
         '$n = 0$: $A + B = 1$.',
@@ -320,8 +421,20 @@ const yineleme: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Kök çift katlıysa ($r_1 = r_2 = r$) $A r^n + B r^n$ tek bir sabit taşır; iki başlangıç değerini karşılayamaz. İkinci çözüm $n r^n$\'dir:\n\n$$a_n = (A + Bn) r^n$$\n\nAyrıca bağıntıda sabit terim varsa (homojen değilse) önce bir özel çözüm bulman gerekir.',
+      text: 'Kök çift katlıysa ($r_1 = r_2 = r$) $A r^n + B r^n$ tek bir sabit taşır; iki başlangıç değerini karşılayamaz. İkinci çözüm $n r^n$\'dir:\n\n$$a_n = (A + Bn) r^n$$\n\nAyrıca bağıntıda sabit terim varsa (homojen değilse) önce bir özel çözüm bulman gerekir.\n\nTahtada $a_n = 2a_{n-1} - a_{n-2}$ (çift kök $1$), $a_0 = 1$, $a_1 = 3$.',
       rule: 'Çift katlı kök $r$: genel çözüm $a_n = (A + Bn) r^n$.',
+      viz: {
+        t: 'plot',
+        x: [0, 5.5],
+        y: [0, 12],
+        tick: 1,
+        legend: 'br',
+        fns: [
+          { f: (x) => 1 + 2 * x, label: 'aₙ = 1 + 2n', tone: 'acc', dash: true },
+        ],
+        pts: Array.from({ length: 6 }, (_, n) => ({ x: n, y: 1 + 2 * n, tone: 'acc' as const })),
+        xLabel: 'n',
+      },
     },
     {
       k: 'input',
@@ -352,6 +465,14 @@ const yineleme: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
+      viz: {
+        t: 'table',
+        head: ['kökler', 'genel çözüm'],
+        rows: [
+          ['$r_1 \\ne r_2$', '$A r_1^n + B r_2^n$'],
+          ['$r_1 = r_2 = r$', '$(A + Bn)\\, r^n$'],
+        ],
+      },
       text: '- $a_n = r^n$ dene: $r^2 = c_1 r + c_2$.\n- Farklı kökler: $A r_1^n + B r_2^n$. Çift kök: $(A + Bn) r^n$.\n- $A$ ve $B$ başlangıç değerlerinden çıkar.\n\nKarıştırma: bağıntının katsayıları ($c_1$, $c_2$) ile karakteristik denklemin kökleri farklı şeylerdir.',
     },
   ],
@@ -449,6 +570,14 @@ const yineleme: Lesson = {
 };
 
 // ---------------------------------------------------------------- Üreteç fonksiyonlar
+/** the four ways to pay 6 with 1s and 2s, one row each: j coins of 2 (acc) and 6 − 2j coins of 1 (info) */
+const pay6 = [0, 1, 2, 3].flatMap((j) => {
+  const y = 3 - j;
+  const twos = Array.from({ length: j }, (_, i) => ({ x: 2 * i, y, w: 2, h: 1, tone: 'acc' as const, label: '2' }));
+  const ones = Array.from({ length: 6 - 2 * j }, (_, i) => ({ x: 2 * j + i, y, w: 1, h: 1, tone: 'info' as const, label: '1' }));
+  return [...twos, ...ones];
+});
+
 const uretecFonksiyon: Lesson = {
   id: 'uni-uretec-fonksiyon',
   goal: 'Bir dizinin üreteç fonksiyonunu yazabilir, çarpımın katsayısıyla sayma problemleri çözebilir ve Fibonacci dizisinin üreteç fonksiyonunu çıkarabilirsin.',
@@ -457,16 +586,34 @@ const uretecFonksiyon: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Yalnız $1$ ve $2$ liralık paralarla $6$ lira kaç yolla ödenir? Sayarsan $4$ bulursun. Peki $100$ lira?\n\nPolinom çarpımında üsler toplanır: $x^2 \\cdot x^4 = x^6$. Paraların değerleri de toplanır. Saymayı çarpmaya çeviren bir araç kuracağız.',
+      viz: { t: 'grid', w: 6, h: 4, rects: pay6 },
     },
     {
       k: 'explain',
       text: '$(a_n)$ dizisinin **üreteç fonksiyonu**:\n\n$$G(x) = \\sum_{n \\ge 0} a_n x^n = a_0 + a_1 x + a_2 x^2 + \\dots$$\n\nBurada $x$ bir yer tutucudur: $x^n$\'in katsayısı dizinin $n$. terimidir. Böyle sonsuz toplama **biçimsel kuvvet serisi** denir; yakınsaklık gerekmez.',
       rule: 'Üreteç fonksiyonu: $G(x) = \\sum a_n x^n$. $x^n$\'in katsayısı $a_n$\'dir.',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$0$', '$1$', '$2$', '$3$', '$4$'],
+        rows: [
+          ['$a_n = 2^n$', '$1$', '$2$', '$4$', '$8$', '$16$'],
+          ['$G$ içinde', { s: '$1$', tone: 'acc' }, { s: '$2x$', tone: 'acc' }, { s: '$4x^2$', tone: 'acc' }, { s: '$8x^3$', tone: 'acc' }, { s: '$16x^4$', tone: 'acc' }],
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Temel örnek: $(1 - x)(1 + x + \\dots + x^N) = 1 - x^{N+1}$. Her sabit $n$ için $x^n$ katsayısı, $N$ yeterince büyükken değişmez.\n\nBu yüzden biçimsel olarak $(1 - x)(1 + x + x^2 + \\dots) = 1$, yani:\n\n$$\\frac{1}{1 - x} = \\sum_{n \\ge 0} x^n$$',
       rule: '$\\dfrac{1}{1 - ax} = \\sum_{n \\ge 0} a^n x^n$: $a_n = a^n$ dizisinin üreteç fonksiyonu.',
+      viz: {
+        t: 'table',
+        head: ['$N = 3$', '$x^0$', '$x^1$', '$x^2$', '$x^3$', '$x^4$'],
+        rows: [
+          ['$1 \\cdot S$', '$1$', '$1$', '$1$', '$1$', '$0$'],
+          ['$-x \\cdot S$', '$0$', '$-1$', '$-1$', '$-1$', '$-1$'],
+          ['toplam', { s: '$1$', tone: 'ok' }, { s: '$0$', tone: 'ok' }, { s: '$0$', tone: 'ok' }, { s: '$0$', tone: 'ok' }, { s: '$-1$', tone: 'warn' }],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -479,6 +626,15 @@ const uretecFonksiyon: Lesson = {
       k: 'explain',
       text: 'İki seriyi çarp: $A(x) B(x)$ içinde $x^n$\'in katsayısı\n\n$$c_n = \\sum_{k=0}^{n} a_k b_{n-k}$$\n\nolur. Yani $n$\'yi "$A$\'dan $k$, $B$\'den $n - k$" diye bölmenin bütün yollarının toplamı. Bu işleme **evrişim** (konvolüsyon) denir.',
       rule: 'Çarpımın katsayısı evrişimdir: $[x^n]\\, A(x)B(x) = \\sum_{k=0}^{n} a_k b_{n-k}$.',
+      viz: {
+        t: 'table',
+        head: ['$k$', '$0$', '$1$', '$2$', '$3$', '$4$'],
+        rows: [
+          ['$A$\'dan', '$x^0$', '$x^1$', '$x^2$', '$x^3$', '$x^4$'],
+          ['$B$\'den', '$x^4$', '$x^3$', '$x^2$', '$x^1$', '$x^0$'],
+          ['katkı', { s: '$a_0 b_4$', tone: 'acc' }, { s: '$a_1 b_3$', tone: 'acc' }, { s: '$a_2 b_2$', tone: 'acc' }, { s: '$a_3 b_1$', tone: 'acc' }, { s: '$a_4 b_0$', tone: 'acc' }],
+        ],
+      },
     },
     {
       k: 'example',
@@ -498,6 +654,7 @@ const uretecFonksiyon: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Terim', min: 1, max: 12, value: 3 },
+        play: true,
         view: (N) => {
           const F = [0, 1];
           for (let i = 2; i <= N; i++) F.push(F[i - 1] + F[i - 2]);
@@ -517,16 +674,15 @@ const uretecFonksiyon: Lesson = {
           const F = [0, 1];
           for (let i = 2; i <= N; i++) F.push(F[i - 1] + F[i - 2]);
           const s = F.reduce((t, f, i) => t + f * 0.5 ** i, 0);
-          return `Kısmi toplam $x^{${N}}$ terimine kadar. $x = 0{,}5$ noktasında kısmi toplam $\\approx ${tex(Math.round(s * 1000) / 1000)}$, $F(0{,}5) = 2$.`;
+          return `$x^{${N}}$ terimine kadar: $x = 0{,}5$ için $\\approx ${tex(Math.round(s * 1000) / 1000)}$; $F(0{,}5) = 2$.`;
         },
       },
       lines: [
         '$F(x) = \\sum F_n x^n$, $F_0 = 0$, $F_1 = 1$.',
         '$xF(x)$ içinde $x^n$\'in katsayısı $F_{n-1}$; $x^2F(x)$ içinde $F_{n-2}$.',
         '$F(x) - xF(x) - x^2F(x)$: $n \\ge 2$ için katsayı $F_n - F_{n-1} - F_{n-2} = 0$.',
-        'Geriye ilk iki terim kalır: $F_0 + (F_1 - F_0)x = x$.',
-        'Öyleyse $F(x) = \\dfrac{x}{1 - x - x^2}$.',
-        'Paydayı çarpanlarına ayırıp basit kesirlere bölersen Binet formülü yeniden çıkar.',
+        'Geriye $F_0 + (F_1 - F_0)x = x$ kalır: $F(x) = \\dfrac{x}{1 - x - x^2}$.',
+        'Basit kesirlere ayırırsan Binet formülü yeniden çıkar.',
       ],
     },
     {
@@ -540,6 +696,18 @@ const uretecFonksiyon: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$x^n$\'in **katsayısı** ile $G$\'nin bir noktadaki **değeri** farklı şeylerdir. Saymada yalnız katsayılar önemlidir; $x$\'e sayı vermek gerekmez.\n\nSayı verirsen yakınsaklık gerekir: $\\frac{x}{1 - x - x^2}$ serisi yalnız $|x| < 1/\\varphi \\approx 0{,}618$ için yakınsar.',
+      viz: {
+        t: 'plot',
+        x: [-0.9, 0.9],
+        y: [-4, 6],
+        vlines: [-0.618, 0.618],
+        legend: 'bl',
+        fns: [
+          { f: (x) => x / (1 - x - x * x), label: 'x / (1 − x − x²)', tone: 'acc', to: 0.6 },
+          { f: (x) => x / (1 - x - x * x), tone: 'acc', from: 0.66 },
+          { f: (x) => FIB.slice(0, 13).reduce((t, c, i) => t + c * x ** i, 0), label: 'x¹²\'ye kadar toplam', tone: 'info', dash: true },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -558,6 +726,7 @@ const uretecFonksiyon: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'chart', kind: 'bar', title: 'iki zarın toplamı: 36 durumdan kaçı', data: Array.from({ length: 11 }, (_, i) => ({ label: String(i + 2), value: 6 - Math.abs(i - 5) })) },
       text: '- Olasılık: zarın üreteç fonksiyonu $\\frac{1}{6}(x + \\dots + x^6)$. Karesi iki zarın toplamının dağılımını verir.\n- Sinyal işleme: $z$-dönüşümü bir üreteç fonksiyonudur; sayısal süzgeçler onunla tasarlanır.\n- Algoritma analizi: hızlı sıralamanın ortalama karşılaştırma sayısı üreteç fonksiyonla bulunur.',
     },
     {
@@ -675,6 +844,29 @@ const valid = (w: string) => {
   return h === 0;
 };
 
+/** the corners of a regular polygon with k corners named A, B, C, …, the first one on top */
+function ngon(k: number, r = 3) {
+  const pts: Record<string, [number, number]> = {};
+  for (let i = 0; i < k; i++) pts['ABCDEFGH'[i]] = [Math.round(r * Math.sin((2 * Math.PI * i) / k) * 100) / 100, Math.round(r * Math.cos((2 * Math.PI * i) / k) * 100) / 100];
+  return pts;
+}
+
+/** the Dyck path of (()()): "(" one step right, ")" one step up */
+const DYCK = '(()())';
+function dyckPart(t: number) {
+  const segs: { a: [number, number]; b: [number, number]; tone: 'acc' }[] = [];
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < DYCK.length && i < t; i++) {
+    const f = Math.min(1, t - i);
+    const [dx, dy] = DYCK[i] === '(' ? [f, 0] : [0, f];
+    segs.push({ a: [x, y], b: [x + dx, y + dy], tone: 'acc' });
+    x += dx;
+    y += dy;
+  }
+  return { segs, x, y };
+}
+
 const catalan: Lesson = {
   id: 'uni-catalan',
   goal: 'Catalan sayılarını parantez dizileri ve ızgara yollarıyla tanır, yineleme bağıntısını ve yansıma yöntemiyle kapalı formülü çıkarabilirsin.',
@@ -683,6 +875,24 @@ const catalan: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Üç çift parantezi doğru eşleşecek biçimde kaç türlü dizebilirsin?\n\n$((()))$, $(()())$, $(())()$, $()(())$, $()()()$\n\nBeş tane. Aynı sayılar ağaçlarda, çokgen bölmelerinde ve ızgara yollarında da çıkar. Neden hep aynı sayılar?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Bölme', min: 1, max: 5, value: 1 },
+        view: (k) => {
+          const L = 'ABCDE';
+          const c = (i: number) => L[(k - 1 + i) % 5];
+          return {
+            t: 'geo',
+            pts: ngon(5),
+            polys: [
+              { p: c(0) + c(1) + c(2), fill: 'acc' as const },
+              { p: c(0) + c(2) + c(3), fill: 'info' as const },
+              { p: c(0) + c(3) + c(4), fill: 'vio' as const },
+            ],
+          };
+        },
+        caption: (k) => `Beşgen, bölünüş ${k}/5: köşegenler ${'ABCDE'[k - 1]} köşesinden.`,
+      },
     },
     {
       k: 'explain',
@@ -701,22 +911,50 @@ const catalan: Lesson = {
       k: 'explain',
       text: '"(" yerine sağa, ")" yerine yukarı bir birim adım at. Dengeli dizi, $(0, 0)$ noktasından $(n, n)$ noktasına giden ve hiç $y = x$ çizgisinin üstüne çıkmayan bir yol olur. Bu yollara **Dyck yolu** denir.\n\nÇizim: $(()())$ yolu.',
       viz: {
-        t: 'plot',
-        x: [0, 3],
-        y: [0, 3],
-        tick: 1,
-        fns: [{ f: (x) => x, tone: 'dim', dash: true, label: 'y = x' }],
-        segs: [
-          { a: [0, 0], b: [2, 0], tone: 'acc' },
-          { a: [2, 0], b: [2, 1], tone: 'acc' },
-          { a: [2, 1], b: [3, 1], tone: 'acc' },
-          { a: [3, 1], b: [3, 3], tone: 'acc' },
-        ],
+        t: 'dyn',
+        param: { label: 'Okunan', min: 0, max: 6, step: 0.5, value: 6 },
+        play: true,
+        view: (t) => {
+          const { segs, x, y } = dyckPart(t);
+          return {
+            t: 'plot',
+            x: [0, 3],
+            y: [0, 3],
+            tick: 1,
+            fns: [{ f: (z: number) => z, tone: 'dim' as const, dash: true, label: 'y = x' }],
+            segs,
+            pts: [{ x, y, tone: 'warn' as const }],
+          };
+        },
+        caption: (t) => {
+          const w = DYCK.slice(0, Math.floor(t));
+          const o = [...w].filter((c) => c === '(').length;
+          return w ? `Okunan: **${w}** · "(" sayısı $${o}$, ")" sayısı $${w.length - o}$.` : 'Henüz bir şey okunmadı: $(0, 0)$ noktası.';
+        },
       },
     },
     {
       k: 'explain',
-      text: 'İlk "(" bir ")" ile eşleşir. Dizi $(\\,A\\,)\\,B$ biçimindedir: $A$ ve $B$ dengelidir. $A$ içinde $k$ çift varsa $B$ içinde $n - 1 - k$ çift vardır.\n\nHer $k$ için $C_k \\cdot C_{n-1-k}$ seçim vardır. Toplarsan bağıntı çıkar.',
+      text: 'İlk "(" bir ")" ile eşleşir. Dizi $(\\,A\\,)\\,B$ biçimindedir: $A$ ve $B$ dengelidir. $A$ içinde $k$ çift varsa $B$ içinde $n - 1 - k$ çift vardır.\n\nHer $k$ için $C_k \\cdot C_{n-1-k}$ seçim vardır. Toplarsan bağıntı çıkar.\n\nTahtada $(())()$: $A = ()$, $B = ()$.',
+      viz: {
+        t: 'plot',
+        x: [0, 3],
+        y: [0, 3],
+        tick: 1,
+        fns: [{ f: (z) => z, tone: 'dim', dash: true }],
+        segs: [
+          { a: [0, 0], b: [1, 0], tone: 'warn' },
+          { a: [1, 0], b: [2, 0], tone: 'acc' },
+          { a: [2, 0], b: [2, 1], tone: 'acc' },
+          { a: [2, 1], b: [2, 2], tone: 'warn' },
+          { a: [2, 2], b: [3, 2], tone: 'info' },
+          { a: [3, 2], b: [3, 3], tone: 'info' },
+        ],
+        texts: [
+          { at: [1.5, 0.35], s: 'A', tone: 'acc' },
+          { at: [2.55, 2.35], s: 'B', tone: 'info' },
+        ],
+      },
       rule: '$C_0 = 1$, $C_n = \\sum_{k=0}^{n-1} C_k\\, C_{n-1-k}$.',
     },
     {
@@ -739,7 +977,7 @@ const catalan: Lesson = {
     },
     {
       k: 'example',
-      text: 'İkinci biçimin ispatı (yansıma yöntemi). Kırmızı yol kötü; mavi kesikli parça onun yansımasıdır.',
+      text: 'Yansıma yöntemiyle ispat. Kırmızı yol kötü; mavi kesikli parça yansımasıdır.',
       viz: {
         t: 'plot',
         x: [0, 4],
@@ -761,8 +999,8 @@ const catalan: Lesson = {
       },
       lines: [
         '$(0, 0)$\'dan $(n, n)$\'ye tüm yollar: $\\binom{2n}{n}$.',
-        'Kötü yol $y = x$\'in üstüne çıkar, yani $y = x + 1$ çizgisine değer.',
-        'İlk değdiği noktadan sonrasını bu çizgiye göre yansıt: sağ ve yukarı adımlar yer değiştirir.',
+        'Kötü yol $y = x$\'i aşar: $y = x + 1$\'e değer.',
+        'İlk değdiği yerden sonrasını bu çizgiye göre yansıt: sağ ve yukarı adımlar yer değiştirir.',
         'Yansıyan yol $(n - 1, n + 1)$\'de biter. Bu eşleme birebir ve örtendir.',
         '$(n - 1, n + 1)$\'e giden yollar: $\\binom{2n}{n+1}$.',
         'İyi yollar: $\\binom{2n}{n} - \\binom{2n}{n+1} = \\frac{1}{n+1}\\binom{2n}{n}$.',
@@ -773,10 +1011,31 @@ const catalan: Lesson = {
       tag: 'dikkat',
       text: 'Bölen $n$ değil $n + 1$\'dir: $C_3 = \\frac{20}{4} = 5$.\n\nİndislere de dikkat et: $n$ çift parantez, $n$ düğümlü ikili ağaçlar, $n + 1$ çarpanın parantezlenmesi ve $n + 2$ kenarlı dışbükey çokgenin üçgenlere bölünmesi hepsi $C_n$ verir.',
       rule: '$n + 2$ kenarlı dışbükey çokgen, köşegenlerle $C_n$ yolla üçgenlere bölünür.',
+      viz: {
+        t: 'table',
+        head: ['$C_3 = 5$ sayar', 'boyut'],
+        rows: [
+          ['parantez çifti', { s: '$3$', tone: 'acc' }],
+          ['ikili ağaç düğümü', { s: '$3$', tone: 'acc' }],
+          ['parantezlenen çarpan', { s: '$4$', tone: 'info' }],
+          ['çokgenin kenarı', { s: '$5$', tone: 'vio' }],
+        ],
+      },
     },
     {
       k: 'quiz',
       text: 'Dışbükey bir altıgen, kesişmeyen köşegenlerle kaç farklı biçimde üçgenlere bölünür?',
+      viz: {
+        t: 'geo',
+        pts: ngon(6),
+        polys: ['ABCDEF'],
+        segs: [
+          { s: 'AC', tone: 'acc' },
+          { s: 'AD', tone: 'acc' },
+          { s: 'DF', tone: 'acc' },
+        ],
+        note: 'Bir örnek bölme: 3 köşegen, 4 üçgen.',
+      },
       options: ['$42$', '$5$', '$20$', '$14$', '$6$'],
       answer: 3,
       why: 'Altıgen $n + 2 = 6$ kenarlı: $n = 4$, $C_4 = 14$. $42 = C_5$ ve $5 = C_3$ indis kaymasıdır; $20 = \\binom{6}{3}$ yanlış formüldür.',
@@ -904,6 +1163,17 @@ function ringColouring(n: number) {
   return { red, tri, triRed };
 }
 
+/** K_n on a regular polygon: the edges in `reds` are red, all others blue and dashed */
+function kn(n: number, reds: string[]) {
+  const segs: { s: string; tone: 'err' | 'info'; dash?: boolean }[] = [];
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      const e = LETTERS[i] + LETTERS[j];
+      segs.push(reds.includes(e) ? { s: e, tone: 'err' } : { s: e, tone: 'info', dash: true });
+    }
+  return segs;
+}
+
 const ramsey: Lesson = {
   id: 'uni-ramsey',
   goal: '$R(3, 3) = 6$ olduğunu ispatlayabilir, Ramsey sayılarının tanımını ve üst sınır bağıntısını kullanabilirsin.',
@@ -912,10 +1182,23 @@ const ramsey: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Altı kişilik her toplulukta ya birbirini tanıyan üç kişi ya da birbirini hiç tanımayan üç kişi vardır. Beş kişide bu garanti değildir.\n\nTam bir düzensizlik imkânsızdır: yeterince büyük her yapıda düzenli bir parça bulunur. Ramsey kuramı bu fikri inceler.',
+      viz: {
+        t: 'geo',
+        pts: ngon(6),
+        polys: [{ p: 'ABF', fill: 'warn' }],
+        segs: kn(6, ['AB', 'AF', 'BC', 'BF', 'CE', 'DE', 'DF']),
+        note: 'Kırmızı: tanışır, mavi: tanışmaz. A, B, F birbirini tanıyor.',
+      },
     },
     {
       k: 'explain',
       text: '$K_n$: $n$ köşeli, her iki köşesi bir kenarla bağlı **tam çizge**. Kenarları kırmızı ve maviye boya.\n\n$R(3, 3)$: $K_n$\'nin **her** boyamasında tek renkli bir üçgen bulunmasını sağlayan en küçük $n$. Kişiler köşe, "tanışır" kırmızı, "tanışmaz" mavidir.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 2], B: [2, 2], C: [2, 0], D: [0, 0] },
+        segs: kn(4, ['AB', 'AD', 'BC']),
+        note: 'K₄ için bir boyama.',
+      },
       rule: '$R(s, t)$: $K_n$\'nin her kırmızı-mavi boyamasında kırmızı $K_s$ ya da mavi $K_t$ bulunmasını sağlayan en küçük $n$.',
     },
     {
@@ -941,6 +1224,7 @@ const ramsey: Lesson = {
     {
       k: 'quiz',
       text: '$K_6$\'da kaç kenar vardır?',
+      viz: { t: 'geo', pts: ngon(6), segs: kn(6, []).map((e) => ({ s: e.s, tone: 'dim' as const })) },
       options: ['$15$', '$30$', '$12$', '$6$', '$36$'],
       answer: 0,
       why: 'Her kenar iki köşe seçimidir: $\\binom{6}{2} = 15$. $30 = 6 \\cdot 5$ her kenarı iki kez sayar; $36 = 6^2$ köşeyi kendisiyle de eşler.',
@@ -948,6 +1232,20 @@ const ramsey: Lesson = {
     {
       k: 'example',
       text: '$R(3, 3) \\le 6$: $K_6$\'nın her boyamasında tek renkli üçgen vardır.',
+      viz: {
+        t: 'geo',
+        pts: { V: [0, 0], A: [3.4, 2.6], B: [2, 0], C: [3.4, -2.6], D: [-2, -1.8], E: [-2.4, 0.8] },
+        segs: [
+          { s: 'VA', tone: 'err' },
+          { s: 'VB', tone: 'err' },
+          { s: 'VC', tone: 'err' },
+          { s: 'VD', tone: 'info', dash: true },
+          { s: 'VE', tone: 'info', dash: true },
+          { s: 'AB', tone: 'warn', dash: true, label: '?' },
+          { s: 'BC', tone: 'warn', dash: true, label: '?' },
+          { s: 'AC', tone: 'warn', dash: true, label: '?' },
+        ],
+      },
       lines: [
         'Bir $v$ köşesi seç. $v$\'den $5$ kenar çıkar.',
         'Güvercin yuvası: $5$ kenarın en az $3$\'ü aynı renktedir. Kırmızı olsun: $va$, $vb$, $vc$.',
@@ -960,6 +1258,15 @@ const ramsey: Lesson = {
       k: 'explain',
       text: '**Ramsey teoremi**: her $s, t$ için $R(s, t)$ sonludur. İspat aynı fikri kullanır: bir köşenin kırmızı ve mavi komşularına bak.\n\nBuradan $R(s, t) \\le R(s-1, t) + R(s, t-1)$ çıkar. Başlangıç: $R(2, t) = t$ (tek kırmızı kenar bir $K_2$\'dir).',
       rule: '$R(s, t) \\le R(s - 1, t) + R(s, t - 1)$ ve $R(2, t) = t$. Sonuç: $R(s, t) \\le \\binom{s + t - 2}{s - 1}$.',
+      viz: {
+        t: 'table',
+        head: ['sınır', '$t = 2$', '$t = 3$', '$t = 4$', '$t = 5$'],
+        rows: [
+          ['$s = 2$', { s: '$2$', tone: 'ok' }, { s: '$3$', tone: 'ok' }, { s: '$4$', tone: 'ok' }, { s: '$5$', tone: 'ok' }],
+          ['$s = 3$', { s: '$3$', tone: 'ok' }, { s: '$6$', tone: 'acc' }, { s: '?', tone: 'warn' }, '$15$'],
+          ['$s = 4$', { s: '$4$', tone: 'ok' }, { s: '?', tone: 'warn' }, '$20$', '$35$'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -992,6 +1299,14 @@ const ramsey: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Alt sınır ve üst sınır farklı iş ister. $R(s, t) > n$ için **tek** bir iyi boyama göstermek yeter. $R(s, t) \\le n$ için **her** boyamayı kapsayan bir ispat gerekir.\n\nBu yüzden Ramsey sayıları zordur: $R(4, 4) = 18$ bilinir, ama $R(5, 5)$\'in kesin değeri hâlâ bilinmiyor.',
+      viz: {
+        t: 'table',
+        head: ['', '$R(3, 3) > 5$', '$R(3, 3) \\le 6$'],
+        rows: [
+          ['ne gerekir', { s: 'tek bir örnek', tone: 'ok' }, { s: 'her boyama', tone: 'warn' }],
+          ['nasıl', 'beşgen + yıldız', 'güvercin yuvası'],
+        ],
+      },
     },
     {
       k: 'quiz',
