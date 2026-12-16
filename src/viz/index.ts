@@ -57,6 +57,7 @@ export function renderViz(v: Visual): HTMLElement {
   box.className = `viz viz-${v.t}`;
   if (v.t !== 'dyn') {
     box.innerHTML = safe(() => vizHtml(v));
+    if (v.t === 'formula') fitWidth(box);
     return box;
   }
   const pic = document.createElement('div');
@@ -128,6 +129,21 @@ export function renderViz(v: Visual): HTMLElement {
     label.prepend(btn);
   }
   return box;
+}
+
+/** a formula wider than the board gets a smaller font, so that no part is cut off */
+function fitWidth(box: HTMLElement) {
+  if (typeof ResizeObserver === 'undefined') return;
+  const fit = () => {
+    const f = box.querySelector<HTMLElement>('.viz-formula');
+    const k = f?.querySelector<HTMLElement>('.katex-display > .katex, .katex');
+    if (!f || !k) return;
+    f.style.fontSize = '';
+    const room = box.clientWidth - 8;
+    const need = k.scrollWidth;
+    if (room > 0 && need > room) f.style.fontSize = `${Math.max(0.45, (1.45 * room) / need).toFixed(3)}em`;
+  };
+  new ResizeObserver(fit).observe(box);
 }
 
 /** problems of the last render calls (the content check reads this) */
