@@ -55,20 +55,31 @@ const gercel: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Alanı $2$ olan bir karenin kenarını kesirlerle yakala: $1{,}4^2 = 1{,}96$, $1{,}41^2 = 1{,}9881$, $1{,}414^2 = 1{,}999396$.\n\nGittikçe yaklaşıyorsun ama hiçbir kesir tam tutmaz: $\\sqrt{2}$ rasyonel değil. Kesirlerin sayı doğrusunda tam bu noktada bir **delik** mi var?',
+      viz: { t: 'geo', pts: { A: [1, 0], B: [2, 1], C: [1, 2], D: [0, 1] }, polys: [{ p: 'ABCD', fill: 'acc' }], segs: [{ s: 'AB', label: '√2' }], texts: [{ at: [1, 1], s: 'alan 2' }], noName: ['A', 'B', 'C', 'D'], axes: true },
     },
     {
       k: 'explain',
       text: '$A$ bir sayı kümesi olsun. $A$\'nın her elemanından büyük ya da ona eşit olan sayıya $A$\'nın bir **üst sınırı** denir.\n\n$A = \\{q \\in \\mathbb{Q} : q > 0, \\; q^2 < 2\\}$ kümesinin üst sınırları çok: $2$, $1{,}5$, $1{,}42$... Peki en küçüğü hangisi?',
-      viz: { t: 'numline', min: 0, max: 2, step: 0.25, labelEvery: 2, ranges: [{ from: 0, to: 1.414, openFrom: true, openTo: true, tone: 'info' }], marks: [{ x: 1.414, label: '√2', tone: 'acc' }, { x: 1.5, label: '1,5', tone: 'ok' }] },
+      viz: { t: 'numline', min: 0, max: 2, step: 0.25, labelEvery: 2, ranges: [{ from: 0, to: 1.414, openFrom: true, openTo: true, tone: 'info' }], marks: [{ x: 1.414, label: '√2', tone: 'acc' }, { x: 2, label: '2', tone: 'ok' }] },
     },
     {
       k: 'explain',
-      text: 'Üst sınırların en küçüğüne **en küçük üst sınır** ya da **supremum** denir: $\\sup A$ ("supremum A" diye okunur).\n\nYukarıdaki $A$ için en küçük üst sınır $\\sqrt{2}$ olurdu. Ama $\\sqrt{2} \\notin \\mathbb{Q}$. Kesirler içinde $A$\'nın en küçük üst sınırı **yoktur**. İşte delik bu.',
+      text: 'Üst sınırların en küçüğüne **en küçük üst sınır** ya da **supremum** denir: $\\sup A$ ("supremum A" diye okunur).\n\nYukarıdaki $A$ için en küçük üst sınır $\\sqrt{2}$ olurdu. Ama $\\sqrt{2} \\notin \\mathbb{Q}$. Kesirler içinde $A$\'nın en küçük üst sınırı **yoktur**. İşte delik bu. Sürgüyle bir aday $s$ seç.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Aday $s$', min: 1, max: 2, step: 0.05, value: 1.5 },
+        view: (v) => ({ t: 'numline', min: 0, max: 2, step: 0.25, labelEvery: 2, ranges: [{ from: 0, to: 1.4142, openFrom: true, openTo: true, tone: 'info' }], marks: [{ x: round(v, 2), label: 's', tone: 'warn' }] }),
+        caption: (v) => {
+          const s = round(v, 2);
+          return s * s > 2 ? `$s = ${tex(s)}$ üst sınır, çünkü $s^2 > 2$. Ama $1{,}42$ de üst sınır ve daha küçük.` : `$s = ${tex(s)}$ üst sınır değil: $1{,}41 \\in A$ ve $1{,}41 > s$.`;
+        },
+      },
       rule: 'Tamlık aksiyomu: üstten sınırlı, boş olmayan her gerçel sayı kümesinin $\\mathbb{R}$ içinde bir en küçük üst sınırı vardır.',
     },
     {
       k: 'quiz',
       text: '$A = \\{x : 0 < x < 3\\}$ kümesinin en küçük üst sınırı nedir?',
+      viz: { t: 'numline', min: 0, max: 4, step: 0.5, labelEvery: 2, ranges: [{ from: 0, to: 3, openFrom: true, openTo: true, tone: 'info' }] },
       options: ['$2$', 'Yoktur, çünkü $3 \\notin A$', '$3$', '$\\infty$', '$0$'],
       answer: 2,
       why: '$3$ bir üst sınır. $3$\'ten küçük her $s$ için $s$ ile $3$ arasında $A$\'dan bir sayı var; o yüzden $s$ üst sınır olamaz. Supremumun kümede olması gerekmez.',
@@ -76,6 +87,7 @@ const gercel: Lesson = {
     {
       k: 'explain',
       text: 'Sonsuz ondalık açılım ne demek? $0{,}999\\ldots$ yazınca şu kümenin en küçük üst sınırını kastederiz:\n\n$$\\{0{,}9; \\; 0{,}99; \\; 0{,}999; \\; \\dots\\}$$\n\nTamlık sayesinde bu sayı vardır. Şimdi hangi sayı olduğunu bulalım.',
+      viz: { t: 'plot', x: [0, 7], y: [0.85, 1.03], hlines: [1], pts: [1, 2, 3, 4, 5, 6].map((n) => ({ x: n, y: 1 - 10 ** -n, tone: 'acc' as const })), xLabel: 'n', yLabel: 'kesik' },
       rule: 'Sonsuz ondalık açılım, sonlu kesiklerinin en küçük üst sınırıdır.',
     },
     {
@@ -93,6 +105,7 @@ const gercel: Lesson = {
     {
       k: 'input',
       text: '$A = \\{1 - \\frac{1}{n} : n = 1, 2, 3, \\dots\\}$ kümesinin en küçük üst sınırı kaçtır?',
+      viz: { t: 'numline', min: 0, max: 1.25, step: 0.25, marks: [1, 2, 3, 4, 5, 6].map((n) => ({ x: 1 - 1 / n, tone: 'acc' as const })) },
       answer: 1,
       hints: ['İlk elemanlar: $0, \\frac{1}{2}, \\frac{2}{3}, \\frac{3}{4}, \\dots$', '$1$\'den küçük bir $s$ için $1 - \\frac{1}{n} > s$ olan bir $n$ bulunur mu?'],
       solution: 'Her eleman $1$\'den küçük: $1$ üst sınır. $s < 1$ ise $\\frac{1}{n} < 1 - s$ olan $n$ için $1 - \\frac{1}{n} > s$. Supremum $1$, ama $1 \\notin A$.',
@@ -107,6 +120,7 @@ const gercel: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '**En büyük eleman** ile **en küçük üst sınırı** karıştırma. En büyük eleman kümenin içindedir; supremum içinde olmayabilir.\n\n$\\{x : 0 < x < 1\\}$ kümesinin en büyük elemanı yok: her elemandan daha büyüğü var. Ama supremumu var: $1$.',
+      viz: { t: 'numline', min: 0, max: 1.2, step: 0.1, labelEvery: 5, ranges: [{ from: 0, to: 1, openFrom: true, openTo: true, tone: 'info' }], jumps: [{ from: 0.7, to: 0.85 }, { from: 0.85, to: 0.95 }] },
     },
     {
       k: 'quiz',
@@ -121,6 +135,7 @@ const gercel: Lesson = {
       when: '1872',
       who: 'Richard Dedekind',
       text: 'Kalkülüs 200 yıl gerçel sayının ne olduğu tam bilinmeden kullanıldı. Dedekind, ders verirken bu boşluğu fark etti.\n\nGerçel sayıyı kesirlerin bir "kesimi" olarak tanımladı ve sayı doğrusunun deliksiz olduğunu ispatladı. Aynı yıl Cantor da başka bir yolla aynı sonuca ulaştı.',
+      viz: { t: 'numline', min: 0, max: 3, step: 0.5, ranges: [{ to: 1.4142, openTo: true, tone: 'info' }, { from: 1.4142, openFrom: true, tone: 'ok' }], marks: [{ x: 1.4142, label: '√2', tone: 'acc' }] },
     },
     {
       k: 'explain',
@@ -247,6 +262,7 @@ const epsilon: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$\\frac{1}{n}$ dizisi $1, \\frac{1}{2}, \\frac{1}{3}, \\dots$ diye gider ve "$0$\'a yaklaşır" deriz. Ama hiçbir terim $0$ olmaz.\n\nÜstelik her terim $-1$\'e de bir öncekinden biraz daha yakın! O hâlde "yaklaşmak" tam olarak ne demek?',
+      viz: { t: 'plot', x: [0, 13], y: [-1.3, 1.1], hlines: [-1], pts: Array.from({ length: 12 }, (_, i) => ({ x: i + 1, y: 1 / (i + 1), tone: 'acc' as const })), texts: [{ at: [11.5, -0.8], s: '−1', tone: 'err' }], xLabel: 'n', yLabel: '1/n' },
     },
     {
       k: 'explain',
@@ -270,6 +286,21 @@ const epsilon: Lesson = {
     {
       k: 'explain',
       text: '**Tanım**: $\\lim a_n = L$ demek şudur: her $\\varepsilon > 0$ için öyle bir $N$ vardır ki $n > N$ olan **her** $n$ için $|a_n - L| < \\varepsilon$.\n\nBir oyun gibi düşün: rakibin $\\varepsilon$\'u seçer, ne kadar küçük isterse. Sen her seferinde bir $N$ bulabiliyorsan limit $L$\'dir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Terim $n$', min: 1, max: 40, value: 1 },
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 41],
+          y: [-0.3, 1.05],
+          areas: [{ f: () => 0.1, g: () => -0.1, from: 0, to: 41, tone: 'ok' }],
+          pts: Array.from({ length: n }, (_, i) => ({ x: i + 1, y: 1 / (i + 1), tone: 1 / (i + 1) < 0.1 - 1e-12 ? ('ok' as const) : ('err' as const) })),
+          xLabel: 'n',
+          yLabel: '1/n',
+        }),
+        caption: (n) => `$\\varepsilon = 0{,}1$. ` + (n <= 10 ? `$a_{${n}} = \\frac{1}{${n}}$ ${n === 10 ? 'tam $0{,}1$: şeridin sınırında, içinde değil' : 'şeridin dışında'}.` : `$a_{${n}} = \\frac{1}{${n}} < 0{,}1$: içeride. $n > 10$ olan her terim içeride; $N = 10$ yeter.`),
+        play: true,
+      },
       rule: '$\\lim a_n = L$: her $\\varepsilon > 0$ için bir $N$ var; $n > N$ ise $|a_n - L| < \\varepsilon$.',
     },
     {
@@ -281,7 +312,7 @@ const epsilon: Lesson = {
     },
     {
       k: 'example',
-      text: 'İspat: $\\lim \\frac{1}{n} = 0$.',
+      text: 'İspat: $\\lim \\frac{1}{n} = 0$. (Çizimde $\\varepsilon = 0{,}25$.)',
       lines: [
         'Bir $\\varepsilon > 0$ verilsin.',
         '$N$ olarak $\\frac{1}{\\varepsilon}$\'dan büyük ya da eşit bir tam sayı seç. (Tamlıktan gelir: doğal sayılar üstten sınırlı değildir.)',
@@ -290,10 +321,22 @@ const epsilon: Lesson = {
         '$|\\frac{1}{n} - 0| = \\frac{1}{n} < \\varepsilon$.',
         'Her $\\varepsilon$ için bir $N$ bulduk: limit $0$\'dır.',
       ],
+      viz: {
+        t: 'plot',
+        x: [0, 10.5],
+        y: [0, 1.1],
+        fns: [{ f: (x) => 1 / x, from: 0.9, tone: 'dim', dash: true }],
+        segs: [{ a: [0, 0.25], b: [10.5, 0.25], tone: 'ok', label: 'ε' }],
+        vlines: [4],
+        pts: Array.from({ length: 10 }, (_, i) => ({ x: i + 1, y: 1 / (i + 1), tone: i + 1 > 4 ? ('ok' as const) : ('acc' as const) })),
+        texts: [{ at: [4.9, 0.85], s: 'N = 1/ε = 4', tone: 'fg' }],
+        xLabel: 'n',
+      },
     },
     {
       k: 'input',
       text: '$a_n = \\frac{2n + 1}{n}$ dizisinin limiti $2$. $\\varepsilon = 0{,}001$ için tanıma uyan en küçük tam sayı $N$ kaçtır?',
+      viz: { t: 'plot', x: [0, 21], y: [1.8, 3.2], hlines: [2], pts: Array.from({ length: 20 }, (_, i) => ({ x: i + 1, y: 2 + 1 / (i + 1), tone: 'acc' as const })), texts: [{ at: [19, 1.9], s: 'L = 2', tone: 'ok' }], xLabel: 'n', yLabel: 'aₙ' },
       answer: 1000,
       hints: ['$|a_n - 2|$ farkını sadeleştir.', '$a_n - 2 = \\frac{1}{n}$. $\\frac{1}{n} < 0{,}001$ ne zaman olur?'],
       solution: '$a_n - 2 = \\frac{2n + 1 - 2n}{n} = \\frac{1}{n}$. $\\frac{1}{n} < 0{,}001 \\iff n > 1000$. En küçük $N = 1000$.',
@@ -314,11 +357,31 @@ const epsilon: Lesson = {
         '$\\delta = \\frac{\\varepsilon}{2}$ seç.',
         '$0 < |x - 1| < \\delta$ ise $|f(x) - 3| = 2|x - 1| < 2\\delta = \\varepsilon$.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: '$\\varepsilon$', min: 0.1, max: 1, step: 0.1, value: 0.4 },
+        view: (v) => {
+          const e = round(v, 1);
+          return {
+            t: 'plot',
+            x: [0, 2],
+            y: [1, 5],
+            areas: [
+              { f: () => 3 + e, g: () => 3 - e, from: 0, to: 2, tone: 'ok' },
+              { f: () => 5, g: () => 1, from: 1 - e / 2, to: 1 + e / 2, tone: 'info' },
+            ],
+            fns: [{ f: (x) => 2 * x + 1, label: 'y = 2x + 1', tone: 'acc' }],
+            pts: [{ x: 1, y: 3, tone: 'acc' }],
+          };
+        },
+        caption: (v) => `$\\varepsilon = ${tex(round(v, 1))}$, $\\delta = \\frac{\\varepsilon}{2} = ${tex(round(v / 2, 2))}$: dikey şeritteki her $x$ için grafik yatay şeridin içinde.`,
+      },
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Sözcüklerin sırası önemli: "**her** $\\varepsilon$ için **bir** $N$". $N$, $\\varepsilon$\'a bağlıdır; $\\varepsilon$ küçüldükçe $N$ büyür.\n\n"Bir $N$ var ki her $\\varepsilon$ için..." bambaşka bir cümledir ve dizinin sonunda sabit olmasını ister. $\\frac{1}{n}$ için yanlıştır.',
+      viz: { t: 'table', head: ['$\\varepsilon$', '$\\frac{1}{n}$ için en küçük $N$'], rows: [['$0{,}1$', '$10$'], ['$0{,}01$', '$100$'], ['$0{,}001$', '$1000$']] },
     },
     {
       k: 'quiz',
@@ -458,6 +521,32 @@ const WHY_DIV: Record<string, string> = {
   '$\\sum (-1)^n$': 'Kısmi toplamlar $-1, 0, -1, 0, \\dots$ diye salınır; terimler $0$\'a gitmez.',
 };
 
+/** the unit square cut into 1/2, 1/4, 1/8, ...: the first k pieces as coloured regions */
+const halves = (k: number) => {
+  let x0 = 0;
+  let y0 = 0;
+  const out: { f: (x: number) => number; g: (x: number) => number; from: number; to: number; tone: 'acc' | 'info' }[] = [];
+  for (let i = 1; i <= k; i++) {
+    const tone = i % 2 ? ('acc' as const) : ('info' as const);
+    const yb = y0;
+    if (i % 2) {
+      const m = (x0 + 1) / 2;
+      out.push({ f: () => 1, g: () => yb, from: x0, to: m, tone });
+      x0 = m;
+    } else {
+      const m = (y0 + 1) / 2;
+      out.push({ f: () => m, g: () => yb, from: x0, to: 1, tone });
+      y0 = m;
+    }
+  }
+  return out;
+};
+const PIECE_TXT: { at: [number, number]; s: string }[] = [
+  { at: [0.25, 0.5], s: '1/2' },
+  { at: [0.75, 0.25], s: '1/4' },
+  { at: [0.625, 0.75], s: '1/8' },
+];
+
 const seriler: Lesson = {
   id: 'ileri-seriler',
   goal: 'Bir sonsuz toplamı kısmi toplamların limiti olarak tanımlayabilir, geometrik serinin toplam formülünü ispatlayabilir ve harmonik serinin neden ıraksadığını gösterebilirsin.',
@@ -465,7 +554,28 @@ const seriler: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir koşucu yolun yarısını koşar, sonra kalanın yarısını, sonra kalanın yarısını...\n\n$$\\frac{1}{2} + \\frac{1}{4} + \\frac{1}{8} + \\dots$$\n\nSonsuz sayıda parça topluyor. Bu toplam sonsuz mu olur, yoksa bir sayı mı?',
+      text: 'Bir koşucu yolun yarısını koşar, sonra kalanın yarısını, sonra kalanın yarısını: $\\frac{1}{2} + \\frac{1}{4} + \\frac{1}{8} + \\dots$\n\nSonsuz sayıda parça topluyor. Bu toplam sonsuz mu olur, yoksa bir sayı mı?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Parça sayısı', min: 1, max: 10, value: 1 },
+        view: (k) => ({
+          t: 'plot',
+          x: [0, 1],
+          y: [0, 1],
+          bare: true,
+          equal: true,
+          areas: halves(k),
+          segs: [
+            { a: [0, 0], b: [1, 0], tone: 'dim' },
+            { a: [1, 0], b: [1, 1], tone: 'dim' },
+            { a: [1, 1], b: [0, 1], tone: 'dim' },
+            { a: [0, 1], b: [0, 0], tone: 'dim' },
+          ],
+          texts: PIECE_TXT.slice(0, Math.min(k, 3)),
+        }),
+        caption: (k) => `Alanı $1$ olan kare. İlk $${k}$ parçanın toplamı $1 - \\frac{1}{${2 ** k}}$.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -484,6 +594,14 @@ const seriler: Lesson = {
         '$|r| < 1$ ise $r^n \\to 0$.',
         'Limit: $\\frac{1}{1 - r}$. $r = \\frac{1}{2}$ için $2$; koşucunun toplamı $2 - 1 = 1$.',
       ],
+      viz: {
+        t: 'table',
+        rows: [
+          ['$S_n$', '$1$', '$r$', '$r^2$', '$\\dots$', '$r^{n-1}$', ''],
+          ['$rS_n$', '', '$r$', '$r^2$', '$\\dots$', '$r^{n-1}$', '$r^n$'],
+          [{ s: 'fark', tone: 'fg' }, { s: '$1$', tone: 'ok' }, { s: '$0$', tone: 'dim' }, { s: '$0$', tone: 'dim' }, '$\\dots$', { s: '$0$', tone: 'dim' }, { s: '$-r^n$', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -539,6 +657,31 @@ const seriler: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Terimlerin $0$\'a gitmesi yakınsaklık için **yetmez**: harmonik seri kanıt.\n\nTersi ise doğrudur: terimler $0$\'a gitmiyorsa seri kesin ıraksar. Çünkü yakınsak bir seride $a_n = S_n - S_{n-1} \\to L - L = 0$ olur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Terim sayısı $n$', min: 1, max: 60, value: 1 },
+        view: (n) => {
+          const hs: { x: number; y: number; tone: 'acc' | 'info' }[] = [];
+          let a = 0;
+          let b = 0;
+          for (let k = 1; k <= n; k++) {
+            a += 1 / k;
+            b += 1 / (k * k);
+            hs.push({ x: k, y: a, tone: 'acc' }, { x: k, y: b, tone: 'info' });
+          }
+          return { t: 'plot', x: [0, 61], y: [0, 5], hlines: [Math.PI ** 2 / 6], pts: hs, texts: [{ at: [30, 4.6], s: 'Σ 1/k', tone: 'acc' }, { at: [45, 2.1], s: 'Σ 1/k²', tone: 'info' }], xLabel: 'n', yLabel: 'Sₙ' };
+        },
+        caption: (n) => {
+          let a = 0;
+          let b = 0;
+          for (let k = 1; k <= n; k++) {
+            a += 1 / k;
+            b += 1 / (k * k);
+          }
+          return `$n = ${n}$: $\\sum \\frac{1}{k} \\approx ${tex(round(a, 2))}$, $\\sum \\frac{1}{k^2} \\approx ${tex(round(b, 3))}$`;
+        },
+        play: true,
+      },
       rule: 'Seri yakınsaksa terimleri $0$\'a gider. Tersi yanlış: $\\sum \\frac{1}{n}$ ıraksar.',
     },
     {
@@ -554,6 +697,22 @@ const seriler: Lesson = {
       when: '1350 dolayı',
       who: 'Nicole Oresme',
       text: 'Oresme, harmonik serinin ıraksadığını gruplama yöntemiyle gösterdi. Bu, sonsuz toplamlar üzerine bilinen en eski ispatlardan biridir.\n\nAynı dönemde Hindistan\'da Madhava $\\pi$ için sonsuz toplamlar buldu. Kesin limit tanımı ise ancak 19. yüzyılda geldi.',
+      viz: {
+        t: 'plot',
+        x: [0, 8.5],
+        y: [0, 1.1],
+        areas: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ f: () => 1 / n, from: n - 1, to: n, tone: n <= 2 ? ('acc' as const) : n <= 4 ? ('info' as const) : ('ok' as const) })),
+        segs: [
+          { a: [2, 0.25], b: [4, 0.25], tone: 'info', dash: true },
+          { a: [4, 0.125], b: [8, 0.125], tone: 'ok', dash: true },
+        ],
+        texts: [
+          { at: [3, 0.48], s: '≥ 1/2', tone: 'info' },
+          { at: [6, 0.32], s: '≥ 1/2', tone: 'ok' },
+        ],
+        xLabel: 'n',
+        yLabel: '1/n',
+      },
     },
     {
       k: 'explain',
@@ -564,6 +723,15 @@ const seriler: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Seri = kısmi toplamların limiti.\n- Geometrik: $|r| < 1$ ise $\\frac{a}{1 - r}$. İspat: $S_n - rS_n = a(1 - r^n)$.\n- Harmonik seri ıraksar: Oresme gruplaması, $S_{2^k} \\ge 1 + \\frac{k}{2}$.\n\nKarıştırma: "terimler $0$\'a gidiyor" ile "seri yakınsak" aynı şey değildir.',
+      viz: {
+        t: 'table',
+        head: ['Seri', 'Terim $\\to 0$?', 'Toplam'],
+        rows: [
+          ['$\\sum \\frac{1}{2^n}$', 'evet', { s: '$1$', tone: 'ok' }],
+          ['$\\sum \\frac{1}{n}$', 'evet', { s: 'ıraksar', tone: 'err' }],
+          ['$\\sum (-1)^n$', 'hayır', { s: 'ıraksar', tone: 'err' }],
+        ],
+      },
     },
   ],
   gens: [
@@ -704,6 +872,7 @@ const taylor: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Hesap makinesinin içindeki çip, temelde yalnız toplar ve çarpar. Ama $\\sin 0{,}5$ ya da $e^{0{,}3}$ değerini bir anda verir.\n\nYalnız toplama ve çarpmayla hesaplanan fonksiyonlar **polinomlar**dır. O hâlde soru şu: $\\sin x$ gibi bir fonksiyonu bir polinomla taklit edebilir miyiz?',
+      viz: { t: 'plot', x: [-4, 4], y: [-2, 2], fns: [{ f: Math.sin, label: 'y = sin x', tone: 'acc' }, { f: (x) => x - x ** 3 / 6, label: 'y = x − x³/6', tone: 'ok', dash: true }] },
     },
     {
       k: 'explain',
@@ -723,7 +892,15 @@ const taylor: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Bu katsayılarla kurulan polinoma $f$\'nin $0$ çevresindeki **Taylor polinomu** denir. Terim sayısı sonsuza giderse **Taylor serisi** olur:\n\n$$f(x) = f(0) + f\'(0)x + \\frac{f\'\'(0)}{2!}x^2 + \\frac{f\'\'\'(0)}{3!}x^3 + \\dots$$',
+      text: 'Bu katsayılarla kurulan polinoma $f$\'nin $0$ çevresindeki **Taylor polinomu** denir. Terim sayısı sonsuza giderse **Taylor serisi** olur (tahtada $x^3$\'ün türevleri):\n\n$$\\begin{aligned} f(x) = {} & f(0) + f\'(0)x \\\\ & + \\frac{f\'\'(0)}{2!}x^2 + \\frac{f\'\'\'(0)}{3!}x^3 + \\dots \\end{aligned}$$',
+      viz: {
+        t: 'table',
+        head: ['$k$', '$0$', '$1$', '$2$', '$3$', '$4$'],
+        rows: [
+          ['$k$. türev', '$x^3$', '$3x^2$', '$6x$', { s: '$6 = 3!$', tone: 'ok' }, '$0$'],
+          ['$x = 0$\'da', '$0$', '$0$', '$0$', { s: '$6$', tone: 'ok' }, '$0$'],
+        ],
+      },
       rule: 'Taylor serisi: $f(x) = \\sum_k \\frac{f^{(k)}(0)}{k!} x^k$. Katsayı $k!$\'e bölünür, çünkü $x^k$\'nın $k$. türevi $k!$\'dir.',
     },
     {
@@ -743,10 +920,16 @@ const taylor: Lesson = {
         'Toplam: $e \\approx 2{,}7167$. Gerçek değer $2{,}71828\\ldots$',
         'Altı terimle ilk iki ondalık basamak doğru. Terimler $k!$ yüzünden çok hızlı küçülür.',
       ],
+      viz: {
+        t: 'table',
+        head: ['$k$', '$\\frac{1}{k!}$', 'Toplam'],
+        rows: [0, 1, 2, 3, 4, 5].map((k) => [`$${k}$`, `$${tex(round(1 / fct(k), 4))}$`, `$${tex(round(Array.from({ length: k + 1 }, (_, j) => round(1 / fct(j), 4)).reduce((a, b) => a + b, 0), 4))}$`]),
+      },
     },
     {
       k: 'input',
       text: '$e^x \\approx 1 + x + \\frac{x^2}{2}$ yaklaşımıyla $e^{0{,}2}$ kaçtır?',
+      viz: { t: 'plot', x: [-1, 1], y: [0, 3], vlines: [0.2], fns: [{ f: (x) => Math.exp(x), label: 'y = eˣ', tone: 'acc' }, { f: (x) => 1 + x + (x * x) / 2, label: '1 + x + x²/2', tone: 'ok', dash: true }] },
       answer: '1,22',
       hints: ['$x = 0{,}2$ koy.', '$\\frac{0{,}04}{2} = 0{,}02$'],
       solution: '$1 + 0{,}2 + 0{,}02 = 1{,}22$. Gerçek değer $1{,}2214\\ldots$: hata yaklaşık bir sonraki terim kadar, $\\frac{0{,}008}{6} \\approx 0{,}0013$.',
@@ -756,9 +939,10 @@ const taylor: Lesson = {
       text: '$\\sin$\'in türevleri döngü yapar: $\\sin, \\cos, -\\sin, -\\cos$. $0$\'daki değerleri $0, 1, 0, -1$. Çift kuvvetler düşer:\n\nSürgüyle terim ekle. Her yeni terim, eğriye yapışık bölgeyi biraz daha genişletir.',
       viz: {
         t: 'dyn',
-        param: { label: 'terim sayısı', min: 1, max: 6, value: 2 },
+        param: { label: 'Terim sayısı', min: 1, max: 8, value: 2 },
         view: (n) => ({ t: 'plot', x: [-7, 7], y: [-2.5, 2.5], fns: [{ f: Math.sin, label: 'y = sin x', tone: 'dim' }, { f: sinP(n), tone: 'acc' }] }),
-        caption: (n) => `$\\sin x \\approx ${sinTex(n)}$`,
+        caption: (n) => `$${n}$ terim: $\\sin x \\approx ${n <= 3 ? sinTex(n) : `x - \\frac{x^3}{3!} + \\dots ${n % 2 ? '+' : '-'} \\frac{x^{${2 * n - 1}}}{${2 * n - 1}!}`}$`,
+        play: true,
       },
       rule: '$\\sin x = x - \\frac{x^3}{3!} + \\frac{x^5}{5!} - \\dots$ ve $e^x = 1 + x + \\frac{x^2}{2!} + \\frac{x^3}{3!} + \\dots$',
     },
@@ -766,6 +950,7 @@ const taylor: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Taylor polinomu $0$ çevresinde iyidir; uzaklaştıkça bozulur. Sürgüdeki çizimde polinom bir yerden sonra eğriden kopar.\n\nHatanın büyüklüğü kabaca **ilk atılan terim** kadardır. $\\sin 0{,}5 \\approx 0{,}5 - \\frac{0{,}5^3}{6}$ için hata yaklaşık $\\frac{0{,}5^5}{120} \\approx 0{,}0003$.',
+      viz: { t: 'plot', x: [-4, 4], y: [-2, 2], area: { f: Math.sin, g: (x) => x - x ** 3 / 6, from: -4, to: 4, tone: 'err' }, fns: [{ f: Math.sin, label: 'y = sin x', tone: 'acc' }, { f: (x) => x - x ** 3 / 6, label: 'y = x − x³/6', tone: 'ok', dash: true }] },
     },
     {
       k: 'quiz',
@@ -785,6 +970,7 @@ const taylor: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Bilgisayar kütüphaneleri $\\sin$, $e^x$, $\\ln$ değerlerini çoğunlukla kısa polinomlarla hesaplar; önce açıyı küçük bir aralığa indirir.\n- Fizikte sarkaç: küçük açıda $\\sin \\theta \\approx \\theta$ alınır; salınım süresi formülü buradan çıkar.\n- GPS uydularının saat düzeltmesinde göreliliğin formülleri Taylor ile sadeleştirilir.',
+      viz: { t: 'plot', x: [0, 1.6], y: [0, 1.6], equal: true, fns: [{ f: (x) => x, label: 'y = θ', tone: 'ok', dash: true }, { f: Math.sin, label: 'y = sin θ', tone: 'acc' }], xLabel: 'θ', legend: 'br' },
     },
     {
       k: 'explain',
@@ -905,14 +1091,16 @@ const ePi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bankaya $1$ lira yatır; yıllık faiz yüzde $100$. Yıl sonunda $2$ lira.\n\nFaiz altı ayda bir yüzde $50$ eklenirse: $1{,}5^2 = 2{,}25$. Ayda bir eklenirse daha çok olur. Her saniye eklense? Para sınırsız mı büyür?',
+      viz: { t: 'chart', kind: 'bar', title: 'Yıl sonu tutarı (lira)', data: [1, 2, 12, 365].map((n) => ({ label: `yılda ${n}`, value: round((1 + 1 / n) ** n, 3) })) },
     },
     {
       k: 'explain',
       text: 'Yıl $n$ parçaya bölünürse yıl sonu tutarı $\\left(1 + \\frac{1}{n}\\right)^n$ olur. Sürgüyle $n$\'yi büyüt: tutar artar ama bir sınırı geçmez.\n\nBu sınıra $e$ denir: $e = 2{,}71828\\ldots$ Taylor serisinden de aynı sayı çıkar: $e = 1 + 1 + \\frac{1}{2!} + \\frac{1}{3!} + \\dots$',
       viz: {
         t: 'dyn',
-        param: { label: 'n', min: 1, max: 60, value: 2 },
-        view: (n) => ({ t: 'plot', x: [0, 62], y: [1.8, 2.9], fns: [{ f: (x) => (1 + 1 / x) ** x, from: 1, tone: 'dim' }], hlines: [Math.E], pts: [{ x: n, y: (1 + 1 / n) ** n, tone: 'acc' }], xLabel: 'n' }),
+        param: { label: '$n$', min: 2, max: 62, step: 3, value: 2 },
+        play: true,
+        view: (n) => ({ t: 'plot', x: [0, 64], y: [1.8, 2.9], fns: [{ f: (x) => (1 + 1 / x) ** x, from: 1, tone: 'dim' }], hlines: [Math.E], pts: [{ x: n, y: (1 + 1 / n) ** n, tone: 'acc' }], xLabel: 'n' }),
         caption: (n) => `$\\left(1 + \\frac{1}{${n}}\\right)^{${n}} \\approx ${tex(round((1 + 1 / n) ** n, 4))}$; kesikli çizgi $e \\approx 2{,}7183$`,
       },
       rule: '$e = \\lim_{n \\to \\infty} \\left(1 + \\frac{1}{n}\\right)^n = 2{,}71828\\ldots$',
@@ -962,13 +1150,15 @@ const ePi: Lesson = {
     {
       k: 'input',
       text: 'Çapı $1$ olan çemberin dışına bir kare çiziliyor (kenarları çembere teğet). Karenin çevresi kaçtır? (Bu, $\\pi$ için bir üst sınırdır.)',
+      viz: { t: 'geo', pts: { O: [0, 0], A: [-0.5, -0.5], B: [0.5, -0.5], C: [0.5, 0.5], D: [-0.5, 0.5], E: [-0.5, 0], F: [0.5, 0] }, circles: [{ c: 'O', r: 0.5, tone: 'acc' }], polys: [{ p: 'ABCD', tone: 'info' }], segs: [{ s: 'EF', label: 'çap 1', tone: 'ok' }], noName: ['O', 'A', 'B', 'C', 'D', 'E', 'F'] },
       answer: 4,
       hints: ['Karenin kenarı, çemberin çapına eşittir.'],
       solution: 'Kenar $1$, çevre $4$. Yani $\\pi < 4$. Arşimet $96$ kenarlı çokgenlerle $\\frac{223}{71} < \\pi < \\frac{22}{7}$ buldu.',
     },
     {
       k: 'explain',
-      text: 'Tam sayı katsayılı, sıfır olmayan bir polinomun kökü olan sayıya **cebirsel** denir. $\\sqrt{2}$, $x^2 - 2 = 0$\'ın köküdür; $\\frac{3}{4}$, $4x - 3 = 0$\'ın.\n\nHiçbir böyle polinomun kökü olmayan sayıya **aşkın** denir. $e$ ve $\\pi$ aşkındır.',
+      text: 'Tam sayı katsayılı, sıfır olmayan bir polinomun kökü olan sayıya **cebirsel** denir. $\\sqrt{2}$, $x^2 - 2 = 0$\'ın köküdür; $\\frac{3}{4}$, $4x - 3 = 0$\'ın.\n\nHiçbir böyle polinomun kökü olmayan sayıya **aşkın** denir. $e$ ve $\\pi$ aşkındır. Tahtada aşkın sayılar ayrı renkte.',
+      viz: { t: 'numline', min: 0, max: 4, step: 0.5, labelEvery: 2, marks: [{ x: 0.75, label: '3/4', tone: 'info' }, { x: Math.SQRT2, label: '√2', tone: 'info' }, { x: Math.E, label: 'e', tone: 'acc' }, { x: Math.PI, label: 'π', tone: 'acc' }] },
       rule: 'Cebirsel sayı: tam sayı katsayılı bir polinomun kökü. Aşkın sayı: hiçbirinin kökü değil. $e$ ve $\\pi$ aşkındır.',
     },
     {
@@ -982,6 +1172,24 @@ const ePi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Her irrasyonel sayı aşkın değildir: $\\sqrt{2}$ irrasyonel ama cebirseldir.\n\nTersi doğrudur: her aşkın sayı irrasyoneldir, çünkü $\\frac{p}{q}$ sayısı $qx - p = 0$\'ın köküdür. Bilinmeyenler de var: $\\pi + e$\'nin aşkın, hatta irrasyonel olup olmadığı **henüz bilinmiyor**.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], C: [-1.2, -0.1], D: [-1.8, -0.2] },
+        ellipses: [
+          { c: 'O', rx: 4, ry: 2.4, tone: 'dim' },
+          { c: 'C', rx: 2.4, ry: 1.9, fill: 'info', tone: 'info' },
+          { c: 'D', rx: 1.1, ry: 0.85, fill: 'ok', tone: 'ok' },
+        ],
+        texts: [
+          { at: [-1.8, 0.15], s: 'ℚ: 3/4', tone: 'ok' },
+          { at: [-1.2, 1.25], s: 'cebirsel', tone: 'info' },
+          { at: [0.25, -0.75], s: '√2', tone: 'info' },
+          { at: [2.6, 0.6], s: 'aşkın', tone: 'acc' },
+          { at: [2.6, -0.2], s: 'π, e', tone: 'acc' },
+          { at: [3.2, 1.9], s: 'ℝ', tone: 'dim' },
+        ],
+        hide: ['O', 'C', 'D'],
+      },
     },
     {
       k: 'example',
@@ -1000,11 +1208,21 @@ const ePi: Lesson = {
       when: '1873 – 1882',
       who: 'Charles Hermite ve Ferdinand von Lindemann',
       text: 'Hermite 1873\'te $e$\'nin aşkın olduğunu kanıtladı. Lindemann 1882\'de onun yöntemini geliştirerek $\\pi$\'nin de aşkın olduğunu gösterdi.\n\nBöylece Antik Yunan\'dan beri sorulan "çemberi kareleştirme" problemi kapandı: imkânsızdır.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], R: [1, 0], A: [1.5, -0.8862], B: [3.2725, -0.8862], C: [3.2725, 0.8862], D: [1.5, 0.8862] },
+        circles: [{ c: 'O', r: 1, fill: 'acc', tone: 'acc' }],
+        polys: [{ p: 'ABCD', fill: 'warn', tone: 'warn' }],
+        segs: [{ s: 'OR', label: '1', tone: 'ok' }, { s: 'AB', label: '√π ?', tone: 'warn' }],
+        texts: [{ at: [0, -0.45], s: 'alan π' }, { at: [2.386, 0], s: 'alan π' }],
+        noName: ['O', 'R', 'A', 'B', 'C', 'D'],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Bankalar sürekli bileşik faizi $e^{rt}$ ile hesaplar.\n- İlacın kandan atılması ve radyoaktif bozunma $e^{-kt}$ eğrisini izler; karbon ile yaş tayini bunu kullanır.\n- Bilgisayarlar $\\pi$\'yi yaklaşık $16$ anlamlı basamakla saklar; uydu yörüngesi gibi mühendislik hesapları için fazlasıyla yeterlidir.',
+      viz: { t: 'plot', x: [0, 4.5], y: [0, 1.1], fns: [{ f: (t) => Math.exp(-Math.LN2 * t), label: 'y = e⁻ᵏᵗ', tone: 'acc' }], pts: [{ x: 1, y: 0.5, label: '1/2', tone: 'acc' }, { x: 2, y: 0.25, label: '1/4', tone: 'acc' }, { x: 3, y: 0.125, label: '1/8', tone: 'acc' }], xLabel: 't', yLabel: 'kalan', legend: 'tr' },
     },
     {
       k: 'explain',
