@@ -21,20 +21,22 @@ export function numline(v: NumLine): string {
   s += arrowHead(6, y, Math.PI, 'dim', 6) + arrowHead(W - 6, y, 0, 'dim', 6);
   const count = Math.round(span / step);
   const every = v.labelEvery ?? Math.max(1, Math.ceil(count / 11));
+  const tt = new Map((v.tickText ?? []).map((t) => [r2(t.x), t.s] as const));
   if (count <= 60)
     for (let i = 0; i <= count; i++) {
       const xv = v.min + i * step;
       const big = i % every === 0;
       s += line(X(xv), y - (big ? 6 : 3.5), X(xv), y + (big ? 6 : 3.5), { tone: big ? 'fg' : 'dim', w: big ? 1.4 : 1 });
-      if (big) s += text(X(xv), y + 22, num(xv), { size: 12, tone: 'fg' });
+      if (big && !tt.has(r2(xv))) s += text(X(xv), y + 22, num(xv), { size: 12, tone: 'fg' });
     }
   else {
     const st = (span / 10) | 0 || 1;
     for (let xv = v.min; xv <= v.max; xv += st) {
       s += line(X(xv), y - 6, X(xv), y + 6, { w: 1.4 });
-      s += text(X(xv), y + 22, num(xv), { size: 12 });
+      if (!tt.has(r2(xv))) s += text(X(xv), y + 22, num(xv), { size: 12 });
     }
   }
+  for (const [xv, t] of tt) s += text(X(xv), y + 22, t, { size: 12, tone: 'fg', bold: true });
   for (const g of v.ranges ?? []) {
     const a = g.from === undefined ? 8 : X(g.from);
     const b = g.to === undefined ? W - 8 : X(g.to);

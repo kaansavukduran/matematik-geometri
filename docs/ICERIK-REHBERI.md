@@ -74,7 +74,7 @@ Zorunlu olanlar (kod denetler):
 
 ```ts
 // Sayı doğrusu: noktalar, zıplamalar (toplama/çıkarma), aralıklar (eşitsizlik)
-{ t: 'numline', min: 0, max: 10, step?: 1, labelEvery?: 2,
+{ t: 'numline', min: 0, max: 10, step?: 1, labelEvery?: 2, tickText?: [{ x: 3, s: '3:25' }],  // tickText: çentikte sayı yerine yazı
   marks: [{ x: 3, label: '3', tone?: 'info' }],
   jumps: [{ from: 3, to: 8, label: '+5' }],
   ranges: [{ from: -2, to: 3, openFrom: true }] }      // from yoksa −∞, to yoksa +∞

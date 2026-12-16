@@ -95,3 +95,11 @@ describe('terazi', () => {
     expect(w(vizHtml({ t: 'balance', left: '4 kg + 500 g', right: '4500 g' }))).toBeGreaterThan(300);
   });
 });
+
+describe('sayı doğrusu: çentik yazısı', () => {
+  it('sayının yerine yazı yazılır', () => {
+    const a = vizHtml({ t: 'numline', min: 0, max: 4, tickText: [{ x: 2, s: '3:25' }] });
+    expect(a).toContain('3:25');
+    expect(a).not.toMatch(/>2</);
+  });
+});

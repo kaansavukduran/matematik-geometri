@@ -18,6 +18,8 @@ export interface NumLine {
   step?: number;
   /** a number is written under every n-th tick (default: chosen so that the labels fit) */
   labelEvery?: number;
+  /** text written under a tick in place of its number (a time "3:25", a month name) */
+  tickText?: { x: number; s: string }[];
   /** points on the line */
   marks?: { x: number; label?: string; tone?: Tone }[];
   /** arrows that jump from one number to another (toplama, çıkarma, ritmik sayma) */
