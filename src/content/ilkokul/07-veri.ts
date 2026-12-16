@@ -2,8 +2,12 @@
 import type { Lesson, Visual } from '../types';
 import { numQ } from '../../core/q';
 
+/** the ten answers of the worked example, in the order they were heard */
+const FRUITS = ['Elma', 'Muz', 'Elma', 'Armut', 'Muz', 'Elma', 'Elma', 'Muz', 'Armut', 'Elma'];
+
 /** a tally mark text: groups of five are crossed out */
 const tally = (n: number): string => {
+  if (n === 0) return '';
   const groups = Math.floor(n / 5);
   const rest = n % 5;
   const parts: string[] = [];
@@ -21,10 +25,20 @@ const cetele: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Sınıfta en çok sevilen meyve hangisi? 20 arkadaşına sorarsan 20 cevap duyarsın.\n\nCevapları akılda tutmak zordur. Not alıp saymak gerekir.',
+      viz: {
+        t: 'table',
+        rows: [
+          ['Elma', 'Muz', 'Kiraz', 'Elma', 'Armut'],
+          ['Muz', 'Elma', 'Üzüm', 'Kiraz', 'Elma'],
+          ['Armut', 'Muz', 'Elma', 'Muz', 'Kiraz'],
+          ['Elma', 'Üzüm', 'Muz', 'Elma', 'Armut'],
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Soru sorarak topladığın bilgilere **veri** denir. Düzenlemezsen veriyi okumak zordur.\n\nÖrnek veri: elma, muz, elma, armut, muz, elma. En çok hangisi var? Hemen anlaşılmıyor.',
+      viz: { t: 'table', rows: [['elma', 'muz', 'elma'], ['armut', 'muz', 'elma']] },
       rule: 'Veri, topladığımız bilgidir. Düzenlenmiş veri kolay okunur.',
     },
     {
@@ -32,7 +46,7 @@ const cetele: Lesson = {
       text: 'Her cevap için bir çizgi çiz. Beşinci çizgiyi, dört çizginin üstünden çapraz at. Böylece 5\'erli **demetler** oluşur.\n\nBu yönteme **çetele** denir. Sürgüyü oynat.',
       viz: {
         t: 'dyn',
-        param: { label: 'Cevap sayısı', min: 1, max: 15, value: 7 },
+        param: { label: 'Cevap sayısı', min: 1, max: 15, value: 12 },
         view: (v) => ({ t: 'table', head: ['Sayı', 'Çetele'], rows: [[String(v), tally(v)]] }),
         caption: (v) => `${v} cevap: ${Math.floor(v / 5)} demet ve ${v % 5} çizgi`,
       },
@@ -41,6 +55,7 @@ const cetele: Lesson = {
     {
       k: 'quiz',
       text: 'Bir çetelede şu işaret var: $\\cancel{||||}\\ ||$\n\nKaç cevap sayılmış?',
+      viz: { t: 'table', head: ['Demet', 'Tek çizgi'], rows: [['$\\cancel{||||}$', '$||$']] },
       options: ['$6$', '$7$', '$2$', '$5$'],
       answer: 1,
       why: 'Bir demet 5 eder. Yanında 2 çizgi var: $5 + 2 = 7$.',
@@ -48,7 +63,21 @@ const cetele: Lesson = {
     {
       k: 'example',
       text: 'On kişiye en sevdikleri meyve soruldu: elma, muz, elma, armut, muz, elma, elma, muz, armut, elma. Çeteleyi yap.',
-      lines: ['Üç satır aç: elma, muz, armut.', 'Cevapları sırayla oku; her biri için ilgili satıra bir çizgi at.', 'Elma 5 kez geçti.', 'Muz 3 kez geçti.', 'Armut 2 kez geçti.', 'Kontrol: $5 + 3 + 2 = 10$ cevap. Doğru.'],
+      viz: {
+        t: 'dyn',
+        param: { label: 'Okunan cevap', min: 1, max: 10, value: 1 },
+        play: true,
+        view: (v) => {
+          const names = ['Elma', 'Muz', 'Armut'];
+          const cs = names.map((f) => FRUITS.slice(0, v).filter((x) => x === f).length);
+          return {
+            t: 'table',
+            rows: names.map((f, i) => (FRUITS[v - 1] === f ? [{ s: f, tone: 'acc' as const }, { s: tally(cs[i]), tone: 'acc' as const }] : [f, tally(cs[i])])),
+          };
+        },
+        caption: (v) => (v === 10 ? '10. cevap: elma. Hepsi okundu: $5 + 3 + 2 = 10$.' : `${v}. cevap: ${FRUITS[v - 1].toLowerCase()}. Okunacak ${10 - v} cevap kaldı.`),
+      },
+      lines: ['Üç satır aç: elma, muz, armut.', 'Cevapları sırayla oku; her biri için ilgili satıra bir çizgi at.', 'Elma 5, muz 3, armut 2 kez geçti.', 'Kontrol: $5 + 3 + 2 = 10$ cevap. Doğru.'],
     },
     {
       k: 'explain',
@@ -79,11 +108,22 @@ const cetele: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Her cevaba **yalnız bir** çizgi at. Bir cevabı atlarsan veya iki kez yazarsan sonuç yanlış çıkar.\n\nSon kontrol: sıklıkların toplamı, sorduğun kişi sayısına eşit olmalı.',
+      text: 'Her cevaba **yalnız bir** çizgi at. Bir cevabı atlarsan veya iki kez yazarsan sonuç yanlış çıkar.\n\nSon kontrol: sıklıkların toplamı, sorduğun kişi sayısına eşit olmalı. 10 kişiye sorduk; sürgüyü kaydır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sayılan muz', min: 1, max: 6, value: 4 },
+        view: (v) => ({
+          t: 'table',
+          head: ['Elma', 'Muz', 'Armut', 'Toplam'],
+          rows: [['5', { s: String(v), tone: 'warn' }, '2', { s: String(7 + v), tone: 7 + v === 10 ? 'ok' : 'err' }]],
+        }),
+        caption: (v) => (v === 3 ? 'Toplam 10, sorulan 10: sayım doğru.' : v > 3 ? `Toplam ${7 + v}, sorulan 10: ${v - 3} muz fazla sayılmış.` : `Toplam ${7 + v}, sorulan 10: ${3 - v} muz atlanmış.`),
+      },
     },
     {
       k: 'quiz',
       text: '20 kişiye sorulan spor tablosunda futbol 9, basketbol 6 kişi seçildi. Geri kalanlar voleybolu seçti. Voleybolun sıklığı kaçtır?',
+      viz: { t: 'table', head: ['Spor', 'Sıklık'], rows: [['Futbol', '9'], ['Basketbol', '6'], ['Voleybol', { s: '?', tone: 'warn' }], ['**Toplam**', '20']] },
       options: ['$15$', '$5$', '$6$', '$35$'],
       answer: 1,
       why: 'Toplam 20 olmalı. $9 + 6 = 15$ kişi futbol ve basketbolu seçti. Kalan: $20 - 15 = 5$.',
@@ -99,11 +139,13 @@ const cetele: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: 'Sınıf seçiminde oy sayarken, yoldan geçen arabaları sayarken, maçta sayıları işaretlerken çetele tutulur.\n\nSıklık tablosu da markette hangi ürünün çok satıldığını gösterir.',
+      viz: { t: 'table', head: ['Geçen araç', 'Çetele', 'Sıklık'], rows: [['Otomobil', tally(12), '12'], ['Otobüs', tally(4), '4'], ['Kamyon', tally(6), '6']] },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Veri, topladığımız bilgidir.\n- Çetelede 5 çizgi bir demettir.\n- Sıklık, bir cevabın kaç kez geldiğidir.\n\nKarıştırma: **çetele** çizgiyle sayar, **sıklık tablosu** sayıyı yazar.',
+      viz: { t: 'table', head: ['Cevap', 'Çetele', 'Sıklık'], rows: [['Elma', tally(7), '7']] },
     },
   ],
   gens: [
@@ -207,6 +249,7 @@ const sutun: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Armut sayısı', min: 1, max: 12, value: 4 },
+        play: true,
         view: (v) => ({ t: 'chart', kind: 'bar', title: 'Sevilen meyve', data: [{ label: 'Elma', value: 6 }, { label: 'Armut', value: v }, { label: 'Muz', value: 9 }] }),
         caption: (v) => (v > 9 ? 'En uzun sütun armut: en çok seçilen armut.' : v === 9 ? 'Armut ve muz sütunları eşit.' : 'En uzun sütun muz: en çok seçilen muz.'),
       },
@@ -237,6 +280,7 @@ const sutun: Lesson = {
     {
       k: 'explain',
       text: 'Sıklık tablosundan sütun grafiği çizmek için:\n\n1. Eksenleri çiz.\n2. En büyük sayıya göre ölçek seç.\n3. Her cevap için sıklığı kadar yüksek bir sütun çiz.\n4. Başlık ve adları yaz.',
+      viz: { t: 'table', head: ['Spor', 'Sıklık'], rows: [['Futbol', '8'], ['Basketbol', '6'], ['Voleybol', '4'], ['Yüzme', '2']] },
       rule: 'Grafik çizerken sırayla: eksenler, ölçek, sütunlar, başlık.',
     },
     {
@@ -256,7 +300,36 @@ const sutun: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Grafikte sütunların hepsi aynı genişlikte olmalı. Ölçek $0$\'dan başlamalı ve aynı aralıkla artmalı.\n\nÖlçek bozulursa küçük fark büyük görünür ve grafik yanıltır.',
+      text: 'Grafikte sütunların hepsi aynı genişlikte olmalı. Ölçek $0$\'dan başlamalı ve aynı aralıkla artmalı.\n\nÖlçek bozulursa küçük fark büyük görünür ve grafik yanıltır. Sürgüyü kaydır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eksenin başladığı sayı', min: 0, max: 46, step: 2, value: 0 },
+        view: (v) => ({
+          t: 'plot',
+          // the x axis carries no numbers; the y axis shows only where it starts (v) and 50
+          x: [-0.6, 4],
+          y: [v, 52],
+          tick: 100,
+          xLabel: '',
+          yLabel: 'kişi',
+          hlines: [50],
+          areas: [
+            { f: () => 48, from: 0.6, to: 1.4, tone: 'acc' },
+            { f: () => 50, from: 2.6, to: 3.4, tone: 'info' },
+          ],
+          texts: [
+            { at: [-0.3, v], s: String(v), tone: 'warn' },
+            { at: [-0.3, 50], s: '50', tone: 'dim' },
+            { at: [1, (48 + v) / 2], s: 'A: 48' },
+            { at: [3, (50 + v) / 2], s: 'B: 50' },
+          ],
+        }),
+        caption: (v) => {
+          const k = (50 - v) / (48 - v);
+          if (k < 1.15) return `Eksen ${v} sayısından başlıyor: sütunlar eşite yakın.`;
+          return `Eksen ${v} sayısından başlıyor: B, A'nın ${k.toFixed(1).replace('.', ',')} katı gibi.`;
+        },
+      },
     },
     {
       k: 'input',
@@ -277,11 +350,13 @@ const sutun: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: 'Haberlerdeki, karnendeki ve telefonunun ekran süresi raporundaki grafikler sütun grafiğine benzer.\n\nSeçim sonuçları ve hava durumu da böyle gösterilir.',
+      viz: { t: 'chart', kind: 'bar', title: 'Ekran süresi', unit: 'dk', data: [{ label: 'Pzt', value: 40 }, { label: 'Sal', value: 25 }, { label: 'Çar', value: 55 }, { label: 'Per', value: 30 }, { label: 'Cum', value: 60 }] },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Sütun ne kadar uzunsa sayı o kadar büyüktür.\n- Önce ölçeğe bak.\n- Fark için büyükten küçüğü çıkar.\n\nKarıştırma: **yatay eksen** cevapları, **dikey eksen** sayıları gösterir.',
+      viz: { t: 'chart', kind: 'bar', title: 'Fark: 9 − 3 = 6', data: [{ label: 'Elma', value: 9, tone: 'acc' }, { label: 'Muz', value: 5, tone: 'dim' }, { label: 'Armut', value: 3, tone: 'info' }] },
     },
   ],
   gens: [
