@@ -1,7 +1,41 @@
 // İlkokul · Toplama ve çıkarma
-import type { Lesson } from '../types';
+import type { Geo, GridViz, Lesson } from '../types';
 import { numQ, mcq } from '../../core/q';
 import { tex } from '../../core/num';
+
+/** Kareli kâğıtta onluk ve birlik: her bütün onluk 10 karelik yeşil bir çubuk, her birlik tek turuncu kare.
+ *  Çubuklar üstten dizilir (`skip`: üstte boş bırakılan satır), birlikler çubukların altında onar onar sıralanır. */
+const onlukBirlik = (tens: number, ones: number, skip = 0): GridViz => {
+  const h = 4;
+  const cells: [number, number][] = [];
+  for (let i = 0; i < ones; i++) cells.push([i % 10, h - 1 - skip - tens - Math.floor(i / 10)]);
+  return {
+    t: 'grid',
+    w: 10,
+    h,
+    rects: Array.from({ length: tens }, (_, i) => ({ x: 0, y: h - 1 - skip - i, w: 10, h: 1, tone: 'ok' as const, label: '10' })),
+    cells,
+  };
+};
+
+/** İki sayı ve aralarında gidiş-dönüş okları: ters işlemin resmi. Üstteki ok gidiş, alttaki ok dönüş. */
+const gidisDonus = (a: string, b: string, go: string, back: string): Geo => ({
+  t: 'geo',
+  pts: { A: [0, 0], B: [6, 0], C: [1.3, 0.8], D: [4.7, 0.8], E: [4.7, -0.8], F: [1.3, -0.8] },
+  ellipses: [
+    { c: 'A', rx: 1.1, ry: 0.75, tone: 'acc', fill: 'acc' },
+    { c: 'B', rx: 1.1, ry: 0.75, tone: 'ok', fill: 'ok' },
+  ],
+  segs: [
+    { s: 'CD', arrow: true, label: go, tone: 'acc' },
+    { s: 'EF', arrow: true, label: back, tone: 'info' },
+  ],
+  texts: [
+    { at: [0, 0], s: a },
+    { at: [6, 0], s: b },
+  ],
+  hide: ['A', 'B', 'C', 'D', 'E', 'F'],
+});
 
 // ---------------------------------------------------------------- Toplama nedir?
 const toplama: Lesson = {
@@ -51,7 +85,7 @@ const toplama: Lesson = {
     {
       k: 'example',
       text: '$8 + 5$ işlemini 10\'a tamamlayarak yap.',
-      viz: { t: 'numline', min: 0, max: 15, labelEvery: 5, jumps: [{ from: 8, to: 10, label: '+2' }, { from: 10, to: 13, label: '+3', tone: 'info' }] },
+      viz: { t: 'numline', min: 0, max: 15, labelEvery: 5, marks: [{ x: 8, label: '8' }, { x: 13, label: '13', tone: 'ok' }], jumps: [{ from: 8, to: 10, label: '+2' }, { from: 10, to: 13, label: '+3', tone: 'info' }] },
       lines: ['8\'i 10\'a tamamlamak için 2 gerekir.', '5\'i ikiye böl: $5 = 2 + 3$', 'Önce $8 + 2 = 10$', 'Sonra $10 + 3 = 13$', 'Sonuç: $8 + 5 = 13$'],
     },
     {
@@ -59,7 +93,7 @@ const toplama: Lesson = {
       text: 'Sayıların yerini değiştir. Sürgüyü oynat: sayılar yer değiştirir, toplam hep 8 kalır.\n\nToplanan sayılara **toplanan**, sonuca **toplam** denir.',
       viz: {
         t: 'dyn',
-        param: { label: 'Soldaki sayı', min: 1, max: 7, value: 3 },
+        param: { label: 'Soldaki sayı', min: 1, max: 7, value: 3 }, play: true,
         view: (v) => ({ t: 'dots', groups: [v, 8 - v], labels: [String(v), String(8 - v)] }),
         caption: (v) => `$${v} + ${8 - v} = 8$`,
       },
@@ -87,12 +121,14 @@ const toplama: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 0, max: 16, labelEvery: 2, marks: [{ x: 15, label: '15', tone: 'ok' }], jumps: [{ from: 8, to: 10, label: '+2' }, { from: 10, to: 15, label: '+5', tone: 'info' }] },
       tag: 'kullanim',
       text: 'Market fişindeki toplam, maç skoru, cüzdandaki para: hepsi toplamadır.\n\n$8 + 7$ için önce $8 + 2 = 10$ yaparsan işlem hızlanır.',
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'table', head: ['Toplanan', 'Toplanan', 'Toplam'], rows: [['3', '5', '8'], ['5', '3', '8']] },
       text: '- Toplama, iki grubu birleştirmektir.\n- Toplananların yeri değişirse toplam değişmez.\n- Bir sayıya $0$ eklersen sayı değişmez.\n\nKarıştırma: **toplanan** giren sayılardır, **toplam** sonuçtur.',
     },
   ],
@@ -170,7 +206,7 @@ const eldeli: Lesson = {
       text: '$7 + 5 = 12$ olur. 12 birlik, 1 onluk ve 2 birliktir.\n\n10 birlik bir araya gelince 1 onluk olur. Bu onluğu onlar basamağına taşırız. Buna **elde** denir.\n\nSürgüyü oynat.',
       viz: {
         t: 'dyn',
-        param: { label: 'Eklenen birlik', min: 1, max: 9, value: 5 },
+        param: { label: 'Eklenen birlik', min: 1, max: 9, value: 5 }, play: true,
         view: (v) => ({ t: 'blocks', n: 7 + v }),
         caption: (v) => (7 + v >= 10 ? `$7 + ${v} = ${7 + v}$: 1 onluk ve ${7 + v - 10} birlik. Elde var.` : `$7 + ${v} = ${7 + v}$: 10 birlik olmadı. Elde yok.`),
       },
@@ -178,6 +214,7 @@ const eldeli: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'dots', groups: [8, 6], labels: ['8', '6'] },
       text: 'Birler basamağında $8 + 6 = 14$ çıktı. Kaç yazılır, kaç elde olur?',
       options: ['4 yazılır, 1 elde', '1 yazılır, 4 elde', '14 yazılır, elde yok', '4 yazılır, elde yok'],
       answer: 0,
@@ -191,6 +228,7 @@ const eldeli: Lesson = {
     },
     {
       k: 'input',
+      viz: { t: 'table', head: ['Onlar', 'Birler'], rows: [['3', '8'], ['+ 2', '4']] },
       text: '$38 + 24$ işlemini alt alta yap. Sonuç kaç?',
       answer: 62,
       hints: ['Birlerden başla: $8 + 4$.', '$8 + 4 = 12$. 2 yaz, 1 elde. Onlarda elde ile birlikte topla.'],
@@ -210,11 +248,13 @@ const eldeli: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['Onlar', 'Birler'], rows: [['2', '7'], ['+ 1', '5'], ['3', '2 (yanlış)']] },
       tag: 'dikkat',
       text: 'En sık hata: eldeyi **unutmak**.\n\n$27 + 15$ işleminde eldeyi unutursan $32$ bulursun. Doğru sonuç $42$\'dir.\n\nEldeyi yazmak için küçük bir yer ayır ve onu topla.',
     },
     {
       k: 'quiz',
+      viz: { t: 'table', head: ['Yüzler', 'Onlar', 'Birler'], rows: [['4', '5', '6'], ['+ 2', '8', '7']] },
       text: '$456 + 287$ işleminin sonucu kaçtır?',
       options: ['$633$', '$743$', '$733$', '$643$'],
       answer: 1,
@@ -229,11 +269,13 @@ const eldeli: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['Binler', 'Yüzler', 'Onlar', 'Birler'], rows: [['', '9', '9', '9'], ['+', '', '', '1'], ['1', '0', '0', '0']] },
       tag: 'kullanim',
       text: 'Arabalardaki eski kilometre sayaçları aynı düzenle çalışır: bir tekerlek 9\'dan 0\'a dönünce yandaki tekerlek bir ilerler.\n\nMarkette alışveriş toplamını da alt alta toplayarak bulabilirsin.',
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['Onlar', 'Birler'], rows: [['1 (elde)', ''], ['2', '7'], ['+ 1', '5'], ['4', '2']] },
       tag: 'ozet',
       text: '- Alt alta toplarken basamakları hizala.\n- Birlerden başla.\n- 10 veya fazlası olunca 1 elde yan basamağa gider.\n\nKarıştırma: elde toplamda **eklenir**, sonuca ayrıca yazılmaz.',
     },
@@ -378,23 +420,25 @@ const cikarma: Lesson = {
     {
       k: 'explain',
       text: 'Çıkarma "biri ötekinden kaç fazla?" sorusunu da yanıtlar.\n\nAli\'nin 7, Ece\'nin 4 bilyesi var. Eşleştirince 3 bilye artar. Aradaki **fark** 3\'tür.\n\n$$7 - 4 = 3$$',
-      viz: { t: 'dots', groups: [7, 4], labels: ['Ali', 'Ece'] },
+      viz: { t: 'grid', w: 7, h: 2, rects: [{ x: 0, y: 1, w: 7, h: 1, label: 'Ali 7' }, { x: 0, y: 0, w: 4, h: 1, tone: 'info', label: 'Ece 4' }, { x: 4, y: 0, w: 3, h: 1, tone: 'warn', label: 'fark 3' }] },
       rule: 'İki sayının farkını bulmak için büyükten küçüğü çıkar.',
     },
     {
       k: 'example',
       text: '$15 - 7$ işlemini 10\'dan geçerek yap.',
-      viz: { t: 'numline', min: 0, max: 15, labelEvery: 5, jumps: [{ from: 15, to: 10, label: '−5' }, { from: 10, to: 8, label: '−2', tone: 'info' }] },
+      viz: { t: 'numline', min: 0, max: 15, labelEvery: 5, marks: [{ x: 8, label: '8', tone: 'ok' }], jumps: [{ from: 15, to: 10, label: '−5' }, { from: 10, to: 8, label: '−2', tone: 'info' }] },
       lines: ['7\'yi ikiye böl: $7 = 5 + 2$', 'Önce $15 - 5 = 10$', 'Sonra $10 - 2 = 8$', 'Sonuç: $15 - 7 = 8$'],
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Çıkan', min: 0, max: 6, value: 3 }, play: true, view: (v) => ({ t: 'dots', groups: [6], perRow: 6, strike: v }), caption: (v) => (v === 0 ? '$6 - 0 = 6$: hiçbir şey çıkmadı, sayı aynı.' : v === 6 ? '$6 - 6 = 0$: hepsi çıktı, hiç kalmadı.' : `$6 - ${v} = ${6 - v}$`) },
       tag: 'dikkat',
       text: 'Çıkarmada sıra önemlidir. 2 bilyen varsa 5 bilye veremezsin. Bu yüzden büyük sayıdan küçük sayı çıkarılır.\n\nBir sayıdan $0$ çıkarırsan sayı değişmez: $6 - 0 = 6$.\n\nBir sayıdan kendisini çıkarırsan $0$ kalır: $6 - 6 = 0$.',
       rule: 'Büyük sayıdan küçük sayı çıkarılır. $6 - 0 = 6$ ve $6 - 6 = 0$.',
     },
     {
       k: 'quiz',
+      viz: { t: 'grid', w: 14, h: 2, rects: [{ x: 0, y: 1, w: 14, h: 1, label: 'Ece 14' }, { x: 0, y: 0, w: 9, h: 1, tone: 'info', label: 'Can 9' }] },
       text: 'Ece\'nin 14, Can\'ın 9 kalemi var. Ece\'nin kaç kalemi fazla?',
       options: ['$23$', '$6$', '$5$', '$9$'],
       answer: 2,
@@ -414,6 +458,7 @@ const cikarma: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dots', groups: [8], perRow: 4, strike: 3, labels: ['8 − 3 = 5'] },
       tag: 'ozet',
       text: '- Çıkarma, bir miktardan parça ayırmaktır.\n- Eksilen $-$ çıkan $=$ fark.\n- Fark, biri ötekinden kaç fazla olduğunu da söyler.\n\nKarıştırma: **eksilen** büyük olandır, **çıkan** alınan parçadır.',
     },
@@ -516,11 +561,17 @@ const onlukBozma: Lesson = {
     {
       k: 'explain',
       text: '1 onluk, 10 birliğe çevrilebilir. Buna **onluk bozmak** denir.\n\n$32$: 3 onluk 2 birlik. Bir onluk bozunca 2 onluk 12 birlik olur. Sayı değişmedi.',
-      viz: { t: 'table', head: ['', 'Onluk', 'Birlik'], rows: [['Önce', '3', '2'], ['Sonra', '2', '12']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Bozulan onluk', min: 0, max: 3, value: 1 },
+        view: (v) => onlukBirlik(3 - v, 2 + 10 * v),
+        caption: (v) => `${3 - v} onluk, ${2 + 10 * v} birlik. Sayı hâlâ $32$.`,
+      },
       rule: '1 onluk = 10 birlik. Birler yetmezse 1 onluk bozulur.',
     },
     {
       k: 'quiz',
+      viz: { t: 'blocks', n: 45 },
       text: '$45$ sayısında 1 onluk bozulursa kaç onluk ve kaç birlik olur?',
       options: ['4 onluk 15 birlik', '3 onluk 5 birlik', '3 onluk 15 birlik', '4 onluk 5 birlik'],
       answer: 2,
@@ -540,6 +591,7 @@ const onlukBozma: Lesson = {
     },
     {
       k: 'input',
+      viz: { t: 'table', head: ['Onlar', 'Birler'], rows: [['5', '4'], ['− 2', '8']] },
       text: '$54 - 28$ işlemini alt alta yap. Sonuç kaç?',
       answer: 26,
       hints: ['Birler: 4\'ten 8 çıkmaz. Bir onluk boz.', 'Birler $14 - 8$ olur. Onlarda 5 onluk 4\'e düştü.'],
@@ -565,6 +617,7 @@ const onlukBozma: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'table', head: ['Yüzler', 'Onlar', 'Birler'], rows: [['4', '0', '0'], ['− 2', '5', '6']] },
       text: '$400 - 256$ işleminin sonucu kaçtır?',
       options: ['$256$', '$156$', '$144$', '$244$'],
       answer: 2,
@@ -579,11 +632,29 @@ const onlukBozma: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 30, max: 50, labelEvery: 5, marks: [{ x: 37, label: '37 TL', tone: 'info' }, { x: 50, label: '50 TL', tone: 'ok' }], jumps: [{ from: 37, to: 50, label: '13 TL', tone: 'warn' }] },
       tag: 'kullanim',
       text: 'Para üstü hesabı onluk bozmaktır: 50 TL verip 37 TL\'lik alışveriş yaparsan para üstü $50 - 37 = 13$ TL olur.\n\nBanknot bozmak da aynı fikirdir: 1 onluk, 10 birliğe çevrilir.',
     },
     {
       k: 'explain',
+      // 32 − 15, adım adım: onluk boz, birlerden 5 çıkar, onlardan 1 çıkar
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 7, value: 0 },
+        play: true,
+        view: (v) => (v === 0 ? onlukBirlik(3, 2) : v <= 6 ? onlukBirlik(2, 13 - v) : onlukBirlik(1, 7, 1)),
+        caption: (v) =>
+          v === 0
+            ? '$32$: 3 onluk, 2 birlik. Birlerde 2\'den 5 çıkmaz.'
+            : v === 1
+              ? '1 onluk bozuldu: 2 onluk, 12 birlik.'
+              : v <= 5
+                ? `Birlerden ${v - 1} çıktı: ${13 - v} birlik kaldı.`
+                : v === 6
+                  ? 'Birler: $12 - 5 = 7$'
+                  : 'Onlar: $2 - 1 = 1$. Sonuç: $32 - 15 = 17$',
+      },
       tag: 'ozet',
       text: '- Birlerden başla.\n- Birler yetmezse 1 onluk boz: 1 onluk = 10 birlik.\n- Sıfırlı sayıda önce soldaki yüzlüğü boz.\n\nKarıştırma: bozunca soldaki basamak **1 azalır**, sağdaki basamak **10 artar**.',
     },
@@ -694,14 +765,30 @@ const iliski: Lesson = {
       text: 'Toplama ile çıkarma birbirinin **ters işlemidir**. Biri ileri gider, öteki aynı kadar geri getirir.\n\nSürgüyü oynat: ileri gidip aynı kadar geri dönersen başladığın yere varırsın.',
       viz: {
         t: 'dyn',
-        param: { label: 'Adım sayısı', min: 1, max: 8, value: 3 },
-        view: (v) => ({ t: 'numline', min: 0, max: 10, marks: [{ x: 2, label: '2' }], jumps: [{ from: 2, to: 2 + v, label: `+${v}` }, { from: 2 + v, to: 2, label: `−${v}`, tone: 'info' }] }),
-        caption: (v) => `$2 + ${v} - ${v} = 2$`,
+        // 3'ten 5 adım ileri (8'e), sonra 5 adım geri (yine 3'e). Aynı anda tek ok çizilir; iki ok üst üste binmez.
+        param: { label: 'Adım', min: 0, max: 10, value: 10 }, play: true,
+        view: (v) => {
+          const fwd = Math.min(v, 5);
+          const back = Math.max(v - 5, 0);
+          return {
+            t: 'numline',
+            min: 0,
+            max: 10,
+            marks: [
+              { x: 3, label: '3' },
+              ...(fwd > 0 ? [{ x: 3 + fwd, label: String(3 + fwd), tone: 'ok' as const }] : []),
+              ...(back > 0 && back < 5 ? [{ x: 8 - back, label: String(8 - back), tone: 'info' as const }] : []),
+            ],
+            jumps: back > 0 ? [{ from: 8, to: 8 - back, label: `−${back}`, tone: 'info' as const }] : fwd > 0 ? [{ from: 3, to: 3 + fwd, label: `+${fwd}` }] : [],
+          };
+        },
+        caption: (v) => (v === 0 ? 'Başlangıç: $3$' : v <= 5 ? `İleri ${v} adım: $3 + ${v} = ${3 + v}$` : v < 10 ? `Geri ${v - 5} adım: $8 - ${v - 5} = ${13 - v}$` : 'İleri 5, geri 5: $3 + 5 - 5 = 3$'),
       },
       rule: 'Toplama ile çıkarma ters işlemlerdir: $3 + 5 - 5 = 3$',
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 0, max: 10, jumps: [{ from: 6, to: 10, label: '+4' }] },
       text: '$6 + 4 = 10$ olduğuna göre $10 - 4$ kaçtır?',
       options: ['$14$', '$4$', '$6$', '$10$'],
       answer: 2,
@@ -727,11 +814,13 @@ const iliski: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'balance', left: '□ − 6', right: '9' },
       text: 'Eksilen kayıpsa toplayarak bul: $\\square - 6 = 9$ için $9 + 6 = 15$.\n\nÇıkan kayıpsa çıkararak bul: $10 - \\square = 4$ için $10 - 4 = 6$.',
       rule: 'Kayıp eksilen = fark $+$ çıkan. Kayıp çıkan = eksilen $-$ fark.',
     },
     {
       k: 'quiz',
+      viz: { t: 'balance', left: '□ − 5', right: '12' },
       text: '$\\square - 5 = 12$ ise kutuya hangi sayı gelir?',
       options: ['$7$', '$17$', '$12$', '$5$'],
       answer: 1,
@@ -739,11 +828,13 @@ const iliski: Lesson = {
     },
     {
       k: 'explain',
+      viz: gidisDonus('47', '72', '+25', '−25'),
       text: 'Bir işlemi bitirince **sağlama** yap: ters işlemle başa dönmeyi dene.\n\n$47 + 25 = 72$ ise $72 - 25$ sayısı $47$ etmeli.\n\n$63 - 28 = 35$ ise $35 + 28$ sayısı $63$ etmeli.',
       rule: 'Sağlama: toplamadan toplananı çıkar; farka çıkanı ekle. Başladığın sayıya dönmelisin.',
     },
     {
       k: 'input',
+      viz: { t: 'table', head: ['Onlar', 'Birler'], rows: [['3', '5'], ['+ 2', '8']] },
       text: 'Ece $63 - 28 = 35$ buldu. Sağlama için $35 + 28$ işlemini yap. Sonuç kaç?',
       answer: 63,
       hints: ['Birlerden başla: $5 + 8$.', '$5 + 8 = 13$. 3 yaz, 1 elde. Onlar: $3 + 2 + 1$.'],
@@ -763,6 +854,7 @@ const iliski: Lesson = {
     },
     {
       k: 'explain',
+      viz: gidisDonus('3', '8', '+5', '−5'),
       tag: 'ozet',
       text: '- Toplama ile çıkarma ters işlemlerdir.\n- Üç sayıyla iki toplama, iki çıkarma yazılır.\n- Kayıp sayıyı ters işlemle bulursun; sağlamayla kontrol edersin.\n\nKarıştırma: kayıp **toplanan** için çıkar, kayıp **eksilen** için topla.',
     },
@@ -842,11 +934,13 @@ const problem: Lesson = {
   steps: [
     {
       k: 'explain',
+      viz: { t: 'numline', min: 0, max: 30, step: 5, labelEvery: 1, marks: [{ x: 18, label: 'kitap 18', tone: 'info' }, { x: 25, label: 'para 25', tone: 'ok' }] },
       tag: 'neden',
       text: 'Ece\'nin 25 TL\'si var. 18 TL\'lik bir kitap almak istiyor. Parası yeter mi, kaç TL artar?\n\nBunu bulmak için önce bir plan gerekir.',
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['1', '2', '3', '4'], rows: [['Anla', 'Planla', 'Çöz', 'Kontrol et']] },
       text: 'Bir **problem**, sorusu olan kısa bir öyküdür. Çözerken dört adım izle:\n\n1. **Anla**: Ne verilmiş, ne soruluyor?\n2. **Planla**: Hangi işlemi yapacaksın?\n3. **Çöz**: İşlemi yap.\n4. **Kontrol et**: Sonuç mantıklı mı?',
       rule: 'Problem adımları: anla, planla, çöz, kontrol et.',
     },
@@ -862,6 +956,7 @@ const problem: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'dots', groups: [12], perRow: 6, labels: ['12 bilye'] },
       text: 'Ali\'nin 12 bilyesi var. 5 tanesini kaybetti. Kaç bilyesi kaldı?',
       options: ['$17$', '$7$', '$5$', '$8$'],
       answer: 1,
@@ -869,11 +964,13 @@ const problem: Lesson = {
     },
     {
       k: 'example',
+      viz: { t: 'chart', kind: 'bar', data: [{ label: 'Kız', value: 27 }, { label: 'Erkek', value: 19 }], unit: 'öğrenci' },
       text: 'Sınıfta 27 kız ve 19 erkek öğrenci var. Sınıfta kaç öğrenci var?',
       lines: ['Anla: kız 27, erkek 19. Soru: hepsi kaç?', 'Planla: "hepsi" için topla.', 'Çöz: $27 + 19 = 46$', 'Kontrol: 46, 27\'den büyük. Mantıklı.', 'Cevap: 46 öğrenci'],
     },
     {
       k: 'input',
+      viz: { t: 'chart', kind: 'bar', data: [{ label: 'Ece', value: 35 }, { label: 'Can', value: 28 }], unit: 'kalem' },
       text: 'Ece\'nin 35, Can\'ın 28 kalemi var. Ece\'nin kaç kalemi fazla?',
       answer: 7,
       hints: ['"Kaç fazla" için büyükten küçüğü çıkar.', '$35 - 28$ işlemini yap. Birler yetmez, onluk boz.'],
@@ -881,21 +978,25 @@ const problem: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 20, max: 40, labelEvery: 5, marks: [{ x: 28, label: '28' }, { x: 35, label: '35', tone: 'ok' }], jumps: [{ from: 28, to: 35, label: '+7' }] },
       tag: 'dikkat',
       text: '"Fazla" sözü seni yanıltmasın.\n\nEce\'nin 28 kalemi var. Can\'ın Ece\'den 7 fazla kalemi var. Can\'ın kalemi: $28 + 7 = 35$. Burada "fazla" topla demektir.\n\n"Kaç fazla?" diye sorulursa fark bulunur: çıkarılır.',
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Kalemin fiyatı (TL)', min: 1, max: 13, value: 8 }, play: true, view: (v) => ({ t: 'numline', min: 0, max: 25, step: 1, labelEvery: 5, marks: [{ x: 13, label: '13', tone: 'info' }], jumps: [{ from: 25, to: 13, label: '−12', tone: 'info' }, { from: 13, to: 13 - v, label: `−${v}`, tone: 'warn' }] }), caption: (v) => `Önce $12$ TL, sonra $${v}$ TL gitti. Kalan: $25 - 12 - ${v} = ${13 - v}$ TL.` },
       text: 'Bazı problemlerde tek işlem yetmez. Önce bir **ara sonuç** bul, sonra onunla asıl soruyu çöz.\n\nHer adıma bir cümle yaz: "Önce şunu buldum. Sonra şunu buldum."',
       rule: 'İki adımlı problemde önce ara sonucu bul, sonra asıl soruyu çöz.',
     },
     {
       k: 'example',
+      viz: { t: 'numline', min: 0, max: 25, labelEvery: 5, marks: [{ x: 13, label: '13', tone: 'info' }], jumps: [{ from: 25, to: 13, label: '−12', tone: 'info' }, { from: 13, to: 5, label: '−8', tone: 'warn' }] },
       text: 'Ali\'nin 25 TL\'si var. 12 TL\'lik defter ile 8 TL\'lik kalem aldı. Kaç TL\'si kaldı?',
       lines: ['Anla: para 25 TL. İki şey aldı. Soru: kalan.', '1. adım, harcanan para: $12 + 8 = 20$', '2. adım, kalan para: $25 - 20 = 5$', 'Kontrol: $20 + 5 = 25$. Doğru.', 'Cevap: 5 TL'],
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 20, max: 45, labelEvery: 5, marks: [{ x: 34, label: '34 yolcu' }] },
       text: 'Bir otobüste 34 yolcu vardı. Durakta 9 yolcu indi, 15 yolcu bindi. Otobüste kaç yolcu oldu?',
       options: ['$25$', '$58$', '$10$', '$40$'],
       answer: 3,
