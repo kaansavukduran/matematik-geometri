@@ -1,5 +1,5 @@
 // İleri · Algoritmalar
-import type { Lesson, Rng, Visual } from '../types';
+import type { Geo, Lesson, Rng, Visual } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { comb, tex } from '../../core/num';
 
@@ -92,6 +92,22 @@ function distinct(r: Rng, k: number, lo: number, hi: number): number[] {
 
 const listTex = (xs: number[]) => `$[${xs.join(', ')}]$`;
 
+/** every comparison of a full bubble sort (all n − 1 passes): the list after it */
+function bubbleTrace(xs: number[]): { list: number[]; pass: number; a: number; b: number; swap: boolean }[] {
+  const a = [...xs];
+  const out: { list: number[]; pass: number; a: number; b: number; swap: boolean }[] = [];
+  for (let p = 1; p < a.length; p++) {
+    for (let i = 0; i + p < a.length; i++) {
+      const x = a[i];
+      const y = a[i + 1];
+      const swap = x > y;
+      if (swap) [a[i], a[i + 1]] = [y, x];
+      out.push({ list: [...a], pass: p, a: x, b: y, swap });
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- Algoritma nedir?
 const EUC = euclid(252, 198);
 
@@ -107,6 +123,23 @@ const algoritma: Lesson = {
     {
       k: 'explain',
       text: 'Bir **algoritma**, bir işi bitiren adım listesidir. Üç şartı vardır:\n\n- Bir **girdi** alır (örnek: iki sayı).\n- Her adım kesindir; yoruma yer bırakmaz.\n- **Sonlu** sayıda adımdan sonra durur ve bir **çıktı** verir.',
+      viz: {
+        t: 'geo',
+        pts: {
+          G1: [0, 4.6], G2: [7, 4.6], G3: [7, 5.8], G4: [0, 5.8],
+          H1: [0, 2.3], H2: [7, 2.3], H3: [7, 3.5], H4: [0, 3.5],
+          J1: [0, 0], J2: [7, 0], J3: [7, 1.2], J4: [0, 1.2],
+          E1: [3.5, 4.6], E2: [3.5, 3.5], F1: [3.5, 2.3], F2: [3.5, 1.2],
+        },
+        polys: [{ p: 'G1G2G3G4', fill: 'ok', tone: 'ok' }, { p: 'H1H2H3H4', fill: 'acc', tone: 'acc' }, { p: 'J1J2J3J4', fill: 'warn', tone: 'warn' }],
+        segs: [{ s: 'E1E2', arrow: true }, { s: 'F1F2', arrow: true }],
+        texts: [
+          { at: [3.5, 5.2], s: 'girdi: 478 ve 356', tone: 'ok' },
+          { at: [3.5, 2.9], s: 'adımlar: sütun sütun topla', tone: 'acc' },
+          { at: [3.5, 0.6], s: 'çıktı: 834', tone: 'warn' },
+        ],
+        hide: ['G1', 'G2', 'G3', 'G4', 'H1', 'H2', 'H3', 'H4', 'J1', 'J2', 'J3', 'J4', 'E1', 'E2', 'F1', 'F2'],
+      },
       rule: 'Algoritma: girdi alan, kesin adımlarla ilerleyen, sonlu adımda durup çıktı veren tarif.',
     },
     {
@@ -160,17 +193,41 @@ const algoritma: Lesson = {
         'Doğal sayılar sonsuza kadar küçülemez. En çok $b$ adımda kalan $0$ olur.',
         'Kalan $0$ olunca algoritma durur. Demek ki adım sayısı sonludur.',
       ],
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        title: 'EBOB(252, 198): her adımdaki bölen',
+        data: EUC.map((s, i) => ({ label: `${i + 1}. adım`, value: s.b })),
+      },
     },
     {
       k: 'explain',
       tag: 'neden',
       text: 'Durması yetmez; doğru sonuç da vermeli. $a = q \\cdot b + r$ olsun.\n\n$d$ hem $a$\'yı hem $b$\'yi bölerse $r = a - q b$\'yi de böler. Tersine, $b$ ile $r$\'yi bölen $a$\'yı da böler. Ortak bölenler aynı kalır; EBOB da aynı kalır.',
+      viz: {
+        t: 'table',
+        head: ['Çift', 'Ortak bölenler', 'EBOB'],
+        rows: [
+          ['$252, 198$', '$1, 2, 3, 6, 9, 18$', '$18$'],
+          ['$198, 54$', '$1, 2, 3, 6, 9, 18$', '$18$'],
+          ['$54, 36$', '$1, 2, 3, 6, 9, 18$', '$18$'],
+          ['$36, 18$', '$1, 2, 3, 6, 9, 18$', '$18$'],
+        ],
+      },
       rule: '$a = q \\cdot b + r$ ise $\\text{EBOB}(a, b) = \\text{EBOB}(b, r)$. Öklid algoritması bu yüzden doğrudur.',
     },
     {
       k: 'input',
       text: 'Öklid algoritmasıyla $\\text{EBOB}(144, 60)$ değerini bul.',
       answer: 12,
+      viz: {
+        t: 'table',
+        head: ['Bölünen', 'Bölen', 'Bölüm', 'Kalan'],
+        rows: [
+          ['$144$', '$60$', '?', '?'],
+          ['…', '…', '…', '…'],
+        ],
+      },
       hints: ['İlk bölme: $144 = 2 \\cdot 60 + 24$', 'Şimdi $60$\'ı $24$\'e böl; kalan $0$ olana kadar devam et.'],
       solution: '$144 = 2 \\cdot 60 + 24$, $60 = 2 \\cdot 24 + 12$, $24 = 2 \\cdot 12 + 0$. Kalan $0$; son bölen $12$. EBOB $= 12$.',
     },
@@ -178,10 +235,26 @@ const algoritma: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Kesin adımlar yetmez; algoritma **durmalı**. "$x = 10$ ile başla; $x = 0$ olana kadar $x$\'ten $3$ çıkar" tarifi hiç durmaz:\n\n$$10, \\; 7, \\; 4, \\; 1, \\; -2, \\; -5, \\; \\dots$$\n\nSayı $0$\'ın üstünden atlar. Durma şartı her girdi için sağlanmalı.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 7, value: 0 },
+        view: (v) => ({
+          t: 'numline',
+          min: -12,
+          max: 12,
+          labelEvery: 2,
+          marks: [{ x: 0, label: '0', tone: 'warn' }, { x: 10 - 3 * v, label: String(10 - 3 * v), tone: 'acc' }],
+          jumps: Array.from({ length: v }, (_, i) => ({ from: 10 - 3 * i, to: 7 - 3 * i, label: '−3', tone: 'acc' as const })),
+        }),
+        caption: (v) =>
+          v === 0 ? 'Başlangıç: $x = 10$. Durma şartı: $x = 0$.' : `${v}. adım: $x = ${10 - 3 * v}$. ${10 - 3 * v > 0 ? '$0$ değil; devam.' : '$0$\'ı geçti; $x$ hep küçülür, hiç $0$ olmaz.'}`,
+        play: true,
+      },
     },
     {
       k: 'quiz',
       text: 'Bir tarif: "Pozitif bir $n$ al. $n \\ne 1$ olduğu sürece $n$ çiftse $n$\'yi $2$\'ye böl; tekse dur ve $n$\'yi yaz." $n = 48$ için çıktı nedir?',
+      viz: { t: 'numline', min: 0, max: 50, step: 2, labelEvery: 4, marks: [{ x: 48, label: '48', tone: 'ok' }], jumps: [{ from: 48, to: 24, label: 'yarısı' }] },
       options: ['$1$', '$6$', '$24$', '$3$', '$48$'],
       answer: 3,
       why: '$48 \\to 24 \\to 12 \\to 6 \\to 3$. $3$ tektir; tarif durur ve $3$ yazar. $1$ diyen, tek sayıda durmayı unutmuştur.',
@@ -274,6 +347,19 @@ const algoritma: Lesson = {
 
 // ---------------------------------------------------------------- İkili arama
 const BS_PATH = bsPath(100, 70);
+const LIN = [42, 7, 91, 15, 63, 28, 80, 54];
+
+/** bisection for x² = 2 on [1, 2]: the interval after v halvings */
+function bisect(v: number): [number, number] {
+  let lo = 1;
+  let hi = 2;
+  for (let i = 0; i < v; i++) {
+    const m = (lo + hi) / 2;
+    if (m * m < 2) lo = m;
+    else hi = m;
+  }
+  return [lo, hi];
+}
 
 const ikiliArama: Lesson = {
   id: 'ileri-ikili-arama',
@@ -289,7 +375,7 @@ const ikiliArama: Lesson = {
       text: 'İyi strateji: kalan aralığın **ortasını** sor. Yanıt ne olursa olsun, aralığın yarısı elenir.\n\nBuna **ikili arama** denir. Tutulan sayı $70$ olsun. Sürgüyle soruları izle.',
       viz: {
         t: 'dyn',
-        param: { label: 'Soru', min: 1, max: BS_PATH.length, value: 1 },
+        param: { label: 'Soru', min: 0, max: BS_PATH.length, value: 0 },
         view: (v) => {
           let lo = 1;
           let hi = 100;
@@ -298,9 +384,11 @@ const ikiliArama: Lesson = {
             if (70 < m) hi = m - 1;
             else lo = m + 1;
           }
+          if (v === 0) return { t: 'numline', min: 0, max: 100, step: 10, ranges: [{ from: 1, to: 100, tone: 'info' }] };
           return { t: 'numline', min: 0, max: 100, step: 10, ranges: [{ from: lo, to: hi, tone: 'info' }], marks: [{ x: BS_PATH[v - 1], label: String(BS_PATH[v - 1]), tone: v === BS_PATH.length ? 'ok' : 'warn' }] };
         },
-        caption: (v) => (v < BS_PATH.length ? `${v}. soru: "$${BS_PATH[v - 1]}$ mi?" Yanıt: "${70 < BS_PATH[v - 1] ? 'küçük' : 'büyük'}".` : `${v}. soru: "$70$ mi?" Yanıt: "bildin". Toplam $${v}$ soru.`),
+        play: true,
+        caption: (v) => (v === 0 ? 'Başlangıç: aday aralığı $1$–$100$, yani $100$ aday.' : v < BS_PATH.length ? `${v}. soru: "$${BS_PATH[v - 1]}$ mi?" Yanıt: "${70 < BS_PATH[v - 1] ? 'küçük' : 'büyük'}".` : `${v}. soru: "$70$ mi?" Yanıt: "bildin". Toplam $${v}$ soru.`),
       },
     },
     {
@@ -317,21 +405,33 @@ const ikiliArama: Lesson = {
     {
       k: 'quiz',
       text: 'Aynı oyun $1$ ile $1000$ arasında oynanıyor. Ortayı sorarak sayıyı her durumda en çok kaç soruda bulursun?',
+      viz: { t: 'numline', min: 0, max: 1000, step: 100, ranges: [{ from: 1, to: 1000, tone: 'info' }], marks: [{ x: 500, label: '500?', tone: 'warn' }] },
       options: ['$500$', '$9$', '$10$', '$100$', '$11$'],
       answer: 2,
       why: '$1000 \\to 500 \\to 250 \\to 125 \\to 62 \\to 31 \\to 15 \\to 7 \\to 3 \\to 1$: 9 soru, son aday için 1 soru daha. Toplam $10$. Ayrıca $2^{10} = 1024 > 1000$.',
     },
     {
       k: 'example',
-      text: 'İspat: $k$ soruyla en çok $2^k - 1$ elemanlı bir sıralı listede arama yapılabilir. ($k$ üzerine tümevarım.)',
+      text: 'İspat ($k$ üzerine tümevarım): $k$ soru, en çok $2^k - 1$ elemanlı sıralı listeye yeter.',
       lines: [
         '$k = 1$: tek soru, tek eleman. $2^1 - 1 = 1$. Doğru.',
         'Varsay: $k - 1$ soru, $2^{k-1} - 1$ elemana yetiyor.',
-        'Ortadaki elemanı sor. Solunda ve sağında en çok $2^{k-1} - 1$ eleman bırak.',
-        'Yanıt "küçük" ya da "büyük" ise kalan yarıda $k - 1$ soru yeter.',
+        'Ortadakini sor; iki yanda en çok $2^{k-1} - 1$ eleman.',
+        'Yanıt "küçük" veya "büyük": kalan yarıya $k - 1$ soru yeter.',
         'Toplam eleman: $2(2^{k-1} - 1) + 1 = 2^k - 1$',
-        'Sonuç: $n$ elemana yetecek en küçük $k$, $2^k > n$ olan ilk $k$\'dir.',
+        'Sonuç: $n$ elemana yeten en küçük $k$: $2^k > n$.',
       ],
+      viz: {
+        t: 'tree',
+        root: {
+          label: '4',
+          tone: 'acc',
+          kids: [
+            { label: '2', edge: 'küçük', kids: [{ label: '1', edge: 'küçük' }, { label: '3', edge: 'büyük' }] },
+            { label: '6', edge: 'büyük', kids: [{ label: '5', edge: 'küçük' }, { label: '7', edge: 'büyük' }] },
+          ],
+        },
+      },
     },
     {
       k: 'explain',
@@ -358,7 +458,14 @@ const ikiliArama: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'İkili arama yalnız **sıralı** listede çalışır. Sırasız listede ortadaki elemana bakmak, aranan elemanın hangi yarıda olduğunu söylemez.\n\nO zaman elemanlara tek tek bakmak gerekir: **doğrusal arama**. En kötü durumda $n$ adım.',
+      text: 'İkili arama yalnız **sıralı** listede çalışır. Sırasız listede ortadaki elemana bakmak, aranan elemanın hangi yarıda olduğunu söylemez.\n\nO zaman elemanlara tek tek bakmak gerekir: **doğrusal arama**. En kötü durumda $n$ adım. Tahtada $54$ aranıyor.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Bakış', min: 1, max: LIN.length, value: 1 },
+        view: (v) => ({ t: 'table', head: LIN.map((x) => `$${x}$`), rows: [LIN.map((_, i) => (i < v ? '✓' : ''))] }),
+        caption: (v) => (v < LIN.length ? `${v}. bakış: $${LIN[v - 1]} \\ne 54$. Ötekiler hakkında bilgi yok; devam.` : `${v}. bakış: $54$ bulundu. Sonuncuydu: $${LIN.length}$ bakış.`),
+        play: true,
+      },
       rule: 'İkili arama yalnız sıralı listede çalışır. Sırasız listede en kötü durumda $n$ elemanın hepsine bakılır.',
     },
     {
@@ -378,12 +485,43 @@ const ikiliArama: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- Veritabanları sıralı bir dizin tutar; milyonlarca kayıttan birini yaklaşık 20 adımda bulur.\n- Yazılımcılar hatayı getiren sürümü ikili aramayla bulur (git bisect).\n- Bir denklemin kökü, aralığı yarıya bölerek aranır: ikiye bölme yöntemi.',
+      text: '- Veritabanı, sıralı dizinle milyonlarca kayıttan birini yaklaşık 20 adımda bulur.\n- Yazılımcılar hatayı getiren sürümü ikili aramayla bulur (git bisect).\n- Bir denklemin kökü, aralığı yarıya bölerek aranır: ikiye bölme yöntemi. Tahtada $x^2 = 2$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Bölme', min: 0, max: 7, value: 0 },
+        view: (k) => {
+          const [lo, hi] = bisect(k);
+          return {
+            t: 'plot',
+            x: [0.9, 2.1],
+            y: [-1.2, 2.2],
+            fns: [{ f: (x) => x * x - 2, label: 'y = x² − 2', tone: 'acc' }],
+            segs: [{ a: [lo, 0], b: [hi, 0], tone: 'info' }],
+            vlines: [lo, hi],
+            pts: [{ x: Math.SQRT2, y: 0, label: '√2', tone: 'warn' }],
+          };
+        },
+        caption: (k) => {
+          const [lo, hi] = bisect(k);
+          const d = (x: number) => x.toFixed(4).replace('.', '{,}');
+          return `${k === 0 ? 'Başlangıç' : `${k}. bölme`}: √2 ∈ $[${d(lo)}; \\, ${d(hi)}]$`;
+        },
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- İkili arama: ortaya bak, yarıyı ele.\n- $n$ elemanda en çok $2^k > n$ olan en küçük $k$ adım, yani yaklaşık $\\log_2 n$.\n- $k$ adım en çok $2^k - 1$ elemana yeter.\n\nKarıştırma: ikili arama **sıralı** liste ister; sırasız listede doğrusal arama gerekir.',
+      viz: {
+        t: 'table',
+        head: ['', 'Doğrusal', 'İkili'],
+        rows: [
+          ['Liste', 'sırasız olabilir', 'sıralı olmalı'],
+          ['En kötü', '$n$ bakış', '$\\lfloor \\log_2 n \\rfloor + 1$'],
+          ['$n = 10^6$', '$10^6$', '$20$'],
+        ],
+      },
     },
   ],
   gens: [
@@ -426,6 +564,9 @@ const ikiliArama: Lesson = {
 };
 
 // ---------------------------------------------------------------- Sıralama
+const BUB0 = [5, 1, 4, 2, 8];
+const BUB = bubbleTrace(BUB0);
+
 const sirala: Lesson = {
   id: 'ileri-siralama',
   goal: 'Kabarcık sıralamasını ve birleştirerek sıralamayı adım adım yürütebilir, karşılaştırma sayılarını hesaplayıp karşılaştırabilirsin.',
@@ -437,22 +578,27 @@ const sirala: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Kabarcık sıralaması**: soldan başla, yan yana iki sayıyı karşılaştır. Soldaki büyükse yerlerini değiştir. Sona kadar böyle git: bu bir **tur**dur.\n\n$[5, 1, 4, 2, 8]$ için ilk tur:',
+      text: '**Kabarcık sıralaması**: soldan başla, yan yana iki sayıyı karşılaştır. Soldaki büyükse yerlerini değiştir. Sona kadar böyle git: bu bir **tur**dur.\n\n$[5, 1, 4, 2, 8]$ listesini oynat: ilk $4$ karşılaştırma ilk turdur.',
       viz: {
-        t: 'table',
-        head: ['Karşılaştırılan', 'Sonuç', 'Liste'],
-        rows: [
-          ['$5, 1$', 'değiştir', '$[1, 5, 4, 2, 8]$'],
-          ['$5, 4$', 'değiştir', '$[1, 4, 5, 2, 8]$'],
-          ['$5, 2$', 'değiştir', '$[1, 4, 2, 5, 8]$'],
-          ['$5, 8$', 'kalsın', '$[1, 4, 2, 5, 8]$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Karşılaştırma', min: 0, max: BUB.length, value: 0 },
+        view: (v) => {
+          const list = v === 0 ? BUB0 : BUB[v - 1].list;
+          return { t: 'chart', kind: 'bar', title: v === 0 ? 'Başlangıç' : `Tur ${BUB[v - 1].pass}`, data: list.map((x) => ({ label: String(x), value: x })) };
+        },
+        caption: (v) => {
+          if (v === 0) return 'Başlangıç. Tam sıralama: $4 + 3 + 2 + 1 = 10$ karşılaştırma.';
+          const c = BUB[v - 1];
+          return `${v}. karşılaştırma: $${c.a}, ${c.b}$ ${c.swap ? 'değiştir' : 'kalsın'}.`;
+        },
+        play: true,
       },
       rule: 'Kabarcık sıralaması: yan yana iki sayıyı karşılaştır, sıra bozuksa yer değiştir; turları liste sıralanana kadar tekrarla.',
     },
     {
       k: 'quiz',
       text: '$[4, 3, 2, 1]$ listesine kabarcık sıralamasının **ilk turu** uygulanıyor. Tur bitince liste ne olur?',
+      viz: { t: 'chart', kind: 'bar', title: 'Başlangıç: [4, 3, 2, 1]', data: [4, 3, 2, 1].map((x) => ({ label: String(x), value: x })) },
       options: ['$[1, 2, 3, 4]$', '$[3, 4, 2, 1]$', '$[3, 2, 1, 4]$', '$[1, 4, 3, 2]$', '$[4, 3, 2, 1]$'],
       answer: 2,
       why: '$4$ her karşılaştırmada büyük çıkar ve sona kadar taşınır: $[3, 4, 2, 1] \\to [3, 2, 4, 1] \\to [3, 2, 1, 4]$. Tek tur listeyi sıralamaz.',
@@ -489,6 +635,7 @@ const sirala: Lesson = {
     {
       k: 'input',
       text: 'Sıralı $[2, 5, 8]$ ve $[1, 3, 4]$ listeleri birleştiriliyor. Kaç karşılaştırma yapılır?',
+      viz: { t: 'table', head: ['Sol liste', 'Sağ liste'], rows: [['$2$', '$1$'], ['$5$', '$3$'], ['$8$', '$4$']] },
       answer: 4,
       hints: ['Başları karşılaştır: $2$ – $1$. Küçük olan $1$ alınır.', 'Sağ liste bittiği an dur; kalanlar karşılaştırmasız eklenir.'],
       solution: '$2$–$1$: $1$. $2$–$3$: $2$. $5$–$3$: $3$. $5$–$4$: $4$. Sağ liste bitti; $5, 8$ karşılaştırmasız eklenir. Toplam $4$ karşılaştırma.',
@@ -533,7 +680,18 @@ const sirala: Lesson = {
       tag: 'tarih',
       when: '1945',
       who: 'John von Neumann',
-      text: 'Birleştirerek sıralamayı John von Neumann, ilk elektronik bilgisayarlar tasarlanırken 1945\'te önerdi.\n\nBüyük bir işi aynı türden küçük işlere bölmek, sonra parçaları birleştirmek: buna **böl ve yönet** denir.',
+      text: 'Birleştirerek sıralamayı John von Neumann, ilk elektronik bilgisayarlar tasarlanırken 1945\'te önerdi.\n\nBüyük bir işi aynı türden küçük işlere bölmek, sonra parçaları birleştirmek: buna **böl ve yönet** denir. Tahtada her kutu: önce parça, ok sonrası sıralı hâli.',
+      viz: {
+        t: 'tree',
+        root: {
+          label: '5 1 4 2 → 1 2 4 5',
+          tone: 'acc',
+          kids: [
+            { label: '5 1 → 1 5', kids: [{ label: '5' }, { label: '1' }] },
+            { label: '4 2 → 2 4', kids: [{ label: '4' }, { label: '2' }] },
+          ],
+        },
+      },
     },
     {
       k: 'explain',
@@ -544,6 +702,14 @@ const sirala: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Kabarcık: yan yana karşılaştır; en çok $\\frac{n(n-1)}{2}$ karşılaştırma.\n- Birleştirme: böl, sırala, birleştir; en çok yaklaşık $n \\log_2 n$.\n- Büyük $n$\'de fark dev olur.\n\nKarıştırma: **bir tur** listeyi sıralamaz; yalnız en büyüğü sona taşır.',
+      viz: {
+        t: 'table',
+        head: ['', 'Kabarcık', 'Birleştirme'],
+        rows: [
+          ['En çok', '$\\frac{n(n-1)}{2}$', '$\\approx n \\log_2 n$'],
+          ['$n = 1000$', '$499\\,500$', '$\\approx 9966$'],
+        ],
+      },
     },
   ],
   gens: [
@@ -641,10 +807,36 @@ const karmasiklik: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'İki program $1000$ sayıyı $1$ saniyede sıralıyor. Sayılar $1$ milyon olunca biri yarım saat kadar, öteki $12$ gün kadar sürüyor.\n\nDemek ki hızı ölçmek için saniye yetmez. Asıl soru: girdi büyüyünce **adım sayısı nasıl büyür?**',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        title: '1 milyon sayıyı sıralama süresi',
+        unit: 'dakika',
+        data: [
+          { label: 'Birinci', value: 33 },
+          { label: 'İkinci', value: 16667 },
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Adım sayısı $n$\'ye bağlı bir fonksiyondur: $f(n) = 3n^2 + 5n + 2$ gibi. $n$ büyüyünce $n^2$ terimi her şeyi ezer; katsayı $3$ da makineden makineye değişir.\n\nBu yüzden yalnız büyüme biçimini yazarız: $f(n) = O(n^2)$, "$f$, büyük O $n$ kare".',
+      viz: {
+        t: 'dyn',
+        param: { label: 'n', min: 1, max: 40, value: 1 },
+        view: (n) => ({
+          t: 'chart',
+          kind: 'bar',
+          title: `f(${n}) = ${3 * n * n + 5 * n + 2}`,
+          data: [
+            { label: '3n²', value: 3 * n * n },
+            { label: '5n', value: 5 * n },
+            { label: '2', value: 2 },
+          ],
+        }),
+        caption: (n) => `$n = ${n}$: $3n^2$ payı: yüzde $${Math.round((300 * n * n) / (3 * n * n + 5 * n + 2))}$.`,
+        play: true,
+      },
       rule: '$f(n) = O(g(n))$: bir $c$ sayısı ve bir $n_0$ vardır; her $n \\ge n_0$ için $f(n) \\le c \\cdot g(n)$.',
     },
     {
@@ -655,9 +847,9 @@ const karmasiklik: Lesson = {
         head: ['$n$', '$\\log_2 n$', '$n \\log_2 n$', '$n^2$', '$2^n$'],
         rows: [
           ['$10$', '$3{,}3$', '$33$', '$100$', '$1024$'],
-          ['$20$', '$4{,}3$', '$86$', '$400$', '$\\approx 10^6$'],
-          ['$50$', '$5{,}6$', '$282$', '$2500$', '$\\approx 1{,}1 \\cdot 10^{15}$'],
-          ['$100$', '$6{,}6$', '$664$', '$10\\,000$', '$\\approx 1{,}3 \\cdot 10^{30}$'],
+          ['$20$', '$4{,}3$', '$86$', '$400$', '${\\approx 10^6}$'],
+          ['$50$', '$5{,}6$', '$282$', '$2500$', '${\\approx 10^{15}}$'],
+          ['$100$', '$6{,}6$', '$664$', '$10\\,000$', '${\\approx 10^{30}}$'],
         ],
       },
     },
@@ -695,6 +887,18 @@ const karmasiklik: Lesson = {
         'Topla: $3n^2 + 5n + 2 \\le 3n^2 + 5n^2 + 2n^2 = 10n^2$',
         '$c = 10$ ve $n_0 = 1$ işe yarar. İspat bitti.',
       ],
+      viz: {
+        t: 'plot',
+        x: [0, 4],
+        y: [0, 170],
+        fns: [
+          { f: (x) => 3 * x * x + 5 * x + 2, label: '3n² + 5n + 2', tone: 'acc' },
+          { f: (x) => 10 * x * x, label: '10n²', tone: 'info', dash: true },
+        ],
+        pts: [{ x: 1, y: 10, label: 'n₀ = 1', tone: 'ok' }],
+        vlines: [1],
+        xLabel: 'n',
+      },
     },
     {
       k: 'input',
@@ -717,7 +921,19 @@ const karmasiklik: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Büyük O bir **üst sınırdır** ve sabitleri gizler. Küçük $n$\'de $O(n^2)$ bir yöntem, katsayısı büyük $O(n \\log n)$ bir yöntemden hızlı olabilir.\n\nBüyük O, $n$ **büyüdüğünde** kimin kazanacağını söyler.',
+      text: 'Büyük O bir **üst sınırdır** ve sabitleri gizler. Küçük $n$\'de $O(n^2)$ bir yöntem, katsayısı büyük $O(n \\log n)$ bir yöntemden hızlı olabilir.\n\nBüyük O, $n$ **büyüdüğünde** kimin kazanacağını söyler. Tahtada $n^2$ ile $20\\, n \\log_2 n$.',
+      viz: {
+        t: 'plot',
+        x: [0, 240],
+        y: [0, 60000],
+        fns: [
+          { f: (x) => x * x, label: 'n²', tone: 'warn' },
+          { f: (x) => 20 * x * Math.log2(x), label: '20 n log n', tone: 'info', from: 1 },
+        ],
+        vlines: [143],
+        xLabel: 'n',
+        yLabel: 'adım',
+      },
     },
     {
       k: 'quiz',
@@ -742,6 +958,17 @@ const karmasiklik: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Büyük O, adım sayısının $n$ ile büyüme biçimidir; sabitler ve küçük terimler atılır.\n- Sıra: $\\log n < n < n \\log n < n^2 < n^3 < 2^n$.\n- $2^n$: $n$\'ye $1$ eklemek süreyi ikiye katlar.\n\nKarıştırma: büyük O **büyüme hızını** söyler, saniyeyi söylemez.',
+      viz: {
+        t: 'table',
+        head: ['Sınıf', '$n$ ikiye katlanınca adım'],
+        rows: [
+          ['$O(\\log n)$', 'sabit kadar artar'],
+          ['$O(n)$', '$2$ katı'],
+          ['$O(n^2)$', '$4$ katı'],
+          ['$O(n^3)$', '$8$ katı'],
+          ['$O(2^n)$', 'karesi alınır'],
+        ],
+      },
     },
   ],
   gens: [
@@ -852,19 +1079,52 @@ const fibs = (n: number): number[] => {
   return f;
 };
 
-const HANOI: Visual = {
-  t: 'geo',
-  pts: {
-    K1: [0, 0], K2: [0, 2.4], L1: [4, 0], L2: [4, 2.4], M1: [8, 0], M2: [8, 2.4], Z1: [-2, 0], Z2: [10, 0],
-    P1: [-1.6, 0], P2: [1.6, 0], P3: [1.6, 0.5], P4: [-1.6, 0.5],
-    Q1: [-1.15, 0.5], Q2: [1.15, 0.5], Q3: [1.15, 1], Q4: [-1.15, 1],
-    R1: [-0.7, 1], R2: [0.7, 1], R3: [0.7, 1.5], R4: [-0.7, 1.5],
-  },
-  segs: [{ s: 'K1K2', tone: 'dim' }, { s: 'L1L2', tone: 'dim' }, { s: 'M1M2', tone: 'dim' }, { s: 'Z1Z2', tone: 'dim' }],
-  polys: [{ p: 'P1P2P3P4', fill: 'info' }, { p: 'Q1Q2Q3Q4', fill: 'ok' }, { p: 'R1R2R3R4', fill: 'warn' }],
-  texts: [{ at: [0, -0.6], s: 'A' }, { at: [4, -0.6], s: 'B' }, { at: [8, -0.6], s: 'C' }],
-  hide: ['K1', 'K2', 'L1', 'L2', 'M1', 'M2', 'Z1', 'Z2', 'P1', 'P2', 'P3', 'P4', 'Q1', 'Q2', 'Q3', 'Q4', 'R1', 'R2', 'R3', 'R4'],
-};
+const DISK_TONE = ['warn', 'ok', 'info', 'vio'] as const;
+
+/** Hanoi towers: pegs[i] lists the disks on peg A, B, C from the bottom up (1 = the smallest disk) */
+function hanoiGeo(pegs: number[][], n: number): Geo {
+  const h = 0.7;
+  const top = h * n + 0.7;
+  const pts: Record<string, [number, number]> = { K1: [0, 0], K2: [0, top], L1: [4, 0], L2: [4, top], M1: [8, 0], M2: [8, top], Z1: [-1.9, 0], Z2: [9.9, 0] };
+  const polys: { p: string; fill: (typeof DISK_TONE)[number]; tone: (typeof DISK_TONE)[number] }[] = [];
+  pegs.forEach((peg, i) =>
+    peg.forEach((d, j) => {
+      const x = 4 * i;
+      const w = 0.35 + 0.38 * d;
+      const y = j * h;
+      pts[`W${d}1`] = [x - w, y];
+      pts[`W${d}2`] = [x + w, y];
+      pts[`W${d}3`] = [x + w, y + h];
+      pts[`W${d}4`] = [x - w, y + h];
+      polys.push({ p: `W${d}1W${d}2W${d}3W${d}4`, fill: DISK_TONE[d - 1], tone: DISK_TONE[d - 1] });
+    }),
+  );
+  return {
+    t: 'geo',
+    pts,
+    segs: [{ s: 'K1K2', tone: 'dim' }, { s: 'L1L2', tone: 'dim' }, { s: 'M1M2', tone: 'dim' }, { s: 'Z1Z2', tone: 'dim' }],
+    polys,
+    texts: [{ at: [0, -0.6], s: 'A' }, { at: [4, -0.6], s: 'B' }, { at: [8, -0.6], s: 'C' }],
+    hide: Object.keys(pts),
+  };
+}
+
+/** the moves of the shortest Hanoi solution: [disk, from, to] */
+function hanoiMoves(n: number, from = 0, to = 2, via = 1): [number, number, number][] {
+  if (n === 0) return [];
+  return [...hanoiMoves(n - 1, from, via, to), [n, from, to], ...hanoiMoves(n - 1, via, to, from)];
+}
+
+const H3 = hanoiMoves(3);
+/** the pegs after the first v moves of the 3-disk solution */
+function hanoiState(v: number): number[][] {
+  const pegs = [[3, 2, 1], [], []];
+  for (const [, f, t] of H3.slice(0, v)) pegs[t].push(pegs[f].pop()!);
+  return pegs;
+}
+const PEG = ['A', 'B', 'C'];
+
+const HANOI = hanoiGeo([[3, 2, 1], [], []], 3);
 
 const ozyineleme: Lesson = {
   id: 'ileri-ozyineleme',
@@ -874,6 +1134,17 @@ const ozyineleme: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$5! = 5 \\cdot 4 \\cdot 3 \\cdot 2 \\cdot 1$. ($n!$: "$n$ faktöriyel", $1$\'den $n$\'ye kadar sayıların çarpımı.)\n\nDikkat et: $5! = 5 \\cdot 4!$. Büyük problemi, aynı türden **daha küçük** bir probleme bağladık. $4!$ de $3!$\'e bağlanır, ve böyle gider.',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$n! = n \\cdot (n-1)!$'],
+        rows: [
+          ['$1$', '$1$'],
+          ['$2$', '$2 \\cdot 1 = 2$'],
+          ['$3$', '$3 \\cdot 2 = 6$'],
+          ['$4$', '$4 \\cdot 6 = 24$'],
+          ['$5$', '$5 \\cdot 24 = 120$'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -899,6 +1170,18 @@ const ozyineleme: Lesson = {
     {
       k: 'explain',
       text: '$n$ diski $A$\'dan $C$\'ye taşımak için:\n\n1. Üstteki $n - 1$ diski $B$\'ye taşı (aynı yolla).\n2. En büyük diski $C$\'ye taşı.\n3. $n - 1$ diski $B$\'den $C$\'ye taşı.\n\n$h(n)$ hamle sayısı olsun: $h(n) = 2h(n - 1) + 1$ ve $h(1) = 1$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Hamle', min: 0, max: H3.length, value: 0 },
+        view: (v) => hanoiGeo(hanoiState(v), 3),
+        caption: (v) => {
+          if (v === 0) return 'Başlangıç: $3$ disk $A$\'da.';
+          const [d, f, t] = H3[v - 1];
+          const part = v <= 3 ? '1. aşama: üstteki $2$ disk $B$\'ye' : v === 4 ? '2. aşama: en büyük disk $C$\'ye' : '3. aşama: $2$ disk $B$\'den $C$\'ye';
+          return `${v}. hamle: $${d}$ numaralı disk $${PEG[f]} \\to ${PEG[t]}$. ${part}.`;
+        },
+        play: true,
+      },
       rule: 'Hanoi: $h(1) = 1$ ve $h(n) = 2h(n-1) + 1$.',
     },
     {
@@ -911,18 +1194,25 @@ const ozyineleme: Lesson = {
         'Adım: $h(n) = 2h(n - 1) + 1 = 2(2^{n-1} - 1) + 1$',
         'Sadeleştir: $2^n - 2 + 1 = 2^n - 1$. Tümevarım tamam.',
       ],
+      viz: { t: 'chart', kind: 'bar', title: 'h(n) = 2ⁿ − 1', data: [1, 2, 3, 4, 5].map((n) => ({ label: `n = ${n}`, value: 2 ** n - 1 })) },
     },
     {
       k: 'input',
       text: '$10$ diskli Hanoi kulesi en az kaç hamlede çözülür?',
       answer: 1023,
+      viz: {
+        t: 'table',
+        head: ['Disk $n$', '$1$', '$2$', '$3$', '$4$', '$10$'],
+        rows: [['Hamle $h(n)$', '$1$', '$3$', '$7$', '$15$', '?']],
+      },
       hints: ['$h(n) = 2^n - 1$', '$2^{10} = 1024$'],
       solution: '$h(10) = 2^{10} - 1 = 1024 - 1 = 1023$ hamle.',
     },
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Daha azı neden olmaz? En büyük disk en az bir kez oynar. Oynamadan önce öteki $n - 1$ disk üçüncü çubukta toplanmış olmalı: en az $h(n-1)$ hamle.\n\nSon oynadıktan sonra onlar yine üstüne taşınmalı: en az $h(n-1)$ hamle daha. Toplam en az $2h(n-1) + 1$.',
+      text: 'Daha azı neden olmaz? En büyük disk en az bir kez oynar. Oynamadan önce öteki $n - 1$ disk üçüncü çubukta toplanmış olmalı: en az $h(n-1)$ hamle.\n\nSon oynadıktan sonra onlar yine üstüne taşınmalı: en az $h(n-1)$ hamle daha. Toplam en az $2h(n-1) + 1$.\n\nTahtada en büyük disk oynamadan hemen önceki an.',
+      viz: hanoiGeo([[3], [2, 1], []], 3),
       rule: 'Hanoi\'de $2^n - 1$ hamle hem yeter hem gereklidir: daha az hamleyle çözülemez.',
     },
     {
@@ -932,13 +1222,23 @@ const ozyineleme: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'n', min: 5, max: 40, step: 5, value: 10 },
-        view: (n) => ({ t: 'formula', tex: `F_{${n}} = ${tex(fibs(n)[n])}`, note: `Çağrı sayısı: $2F_{${n}} - 1 = ${tex(2 * fibs(n)[n] - 1)}$` }),
-        caption: (n) => `Sonuçları bir tabloda saklarsan $F_{${n}}$ için yalnız $${n}$ hesap yeter.`,
+        view: (n) => ({
+          t: 'chart',
+          kind: 'bar',
+          unit: 'çağrı',
+          title: `F(${n}) için`,
+          data: [
+            { label: 'Doğrudan', value: 2 * fibs(n)[n] - 1 },
+            { label: 'Tablolu', value: n },
+          ],
+        }),
+        caption: (n) => `Doğrudan: $2F_{${n}} - 1 = ${tex(2 * fibs(n)[n] - 1)}$ çağrı. Sonuçları tabloda saklarsan: $${n}$ hesap.`,
       },
     },
     {
       k: 'quiz',
       text: '$4$ diskli Hanoi en az hamleyle çözülüyor. **En küçük** disk kaç kez hareket eder?',
+      viz: hanoiGeo([[4, 3, 2, 1], [], []], 4),
       options: ['$4$', '$1$', '$15$', '$8$', '$7$'],
       answer: 3,
       why: '$n$ diskte en küçük disk iki alt problemin her birinde oynar: $s(n) = 2s(n-1)$, $s(1) = 1$. Yani $s(4) = 2^3 = 8$. Toplam $15$ hamlenin yarısından fazlası onundur.',
@@ -1038,8 +1338,59 @@ const G5: Graph = { pts: { A: [0, 1], B: [2, 2.2], C: [2, -0.2], D: [4, 2.2], E:
 const G6: Graph = { pts: { A: [0, 2], B: [2, 4], C: [2, 0], D: [4, 4], E: [4, 0], F: [6, 2] }, edges: [['A', 'B'], ['A', 'C'], ['B', 'C'], ['B', 'D'], ['C', 'D'], ['C', 'E'], ['D', 'E'], ['D', 'F'], ['E', 'F']], target: 'F' };
 const MAP_W = [4, 2, 1, 5, 8, 10, 2, 6, 3];
 
-function graphViz(g: Graph, w: number[]): Visual {
-  return { t: 'geo', pts: g.pts, segs: g.edges.map(([a, b], i) => ({ s: a + b, label: String(w[i]), tone: 'dim' as const })) };
+function graphViz(g: Graph, w: number[], hl = -1): Visual {
+  return { t: 'geo', pts: g.pts, segs: g.edges.map(([a, b], i) => ({ s: a + b, label: String(w[i]), tone: i === hl ? ('warn' as const) : ('dim' as const) })) };
+}
+
+type DFrame = { dist: Record<string, number>; fin: string[]; cur: string; parent: Record<string, string>; phase: 'start' | 'pick' | 'update'; changed: string[] };
+
+/** Dijkstra from A on the map, frame by frame: start, then for each round "pick the vertex" and "update its neighbours" */
+function dijkstraFrames(g: Graph, w: number[]): DFrame[] {
+  const names = Object.keys(g.pts);
+  const dist: Record<string, number> = {};
+  names.forEach((n) => (dist[n] = Infinity));
+  dist.A = 0;
+  const parent: Record<string, string> = {};
+  const fin: string[] = [];
+  const frames: DFrame[] = [{ dist: { ...dist }, fin: [], cur: '', parent: {}, phase: 'start', changed: [] }];
+  while (fin.length < names.length) {
+    let u = '';
+    for (const n of names) if (!fin.includes(n) && (u === '' || dist[n] < dist[u])) u = n;
+    fin.push(u);
+    frames.push({ dist: { ...dist }, fin: [...fin], cur: u, parent: { ...parent }, phase: 'pick', changed: [] });
+    const changed: string[] = [];
+    g.edges.forEach(([a, b], i) => {
+      const o = a === u ? b : b === u ? a : '';
+      if (o && !fin.includes(o) && dist[u] + w[i] < dist[o]) {
+        dist[o] = dist[u] + w[i];
+        parent[o] = u;
+        changed.push(o);
+      }
+    });
+    if (fin.length < names.length) frames.push({ dist: { ...dist }, fin: [...fin], cur: u, parent: { ...parent }, phase: 'update', changed });
+  }
+  return frames;
+}
+
+/** where the distance label of each map vertex is written (away from the edges) */
+const LBL: Record<string, [number, number]> = { A: [-0.75, 2], B: [2, 4.45], C: [2, -0.45], D: [4, 4.45], E: [4, -0.45], F: [6.75, 2] };
+
+/** the map with the labels of one Dijkstra frame: finalized vertices and their tree edges in acc */
+function dijkstraViz(f: DFrame): Geo {
+  const names = Object.keys(G6.pts);
+  const tree = (a: string, b: string) => (f.fin.includes(b) && f.parent[b] === a) || (f.fin.includes(a) && f.parent[a] === b);
+  return {
+    t: 'geo',
+    pts: G6.pts,
+    segs: G6.edges.map(([a, b], i) => ({ s: a + b, label: String(MAP_W[i]), tone: tree(a, b) ? ('acc' as const) : ('dim' as const) })),
+    circles: names.map((n) => ({ c: n, r: 0.13, fill: n === f.cur ? ('warn' as const) : f.fin.includes(n) ? ('acc' as const) : ('dim' as const), tone: n === f.cur ? ('warn' as const) : f.fin.includes(n) ? ('acc' as const) : ('dim' as const) })),
+    texts: names.map((n) => ({
+      at: LBL[n],
+      s: `${n}: ${f.dist[n] === Infinity ? '∞' : f.dist[n]}`,
+      tone: n === f.cur ? ('warn' as const) : f.fin.includes(n) ? ('acc' as const) : f.changed.includes(n) ? ('info' as const) : ('fg' as const),
+    })),
+    hide: names,
+  };
 }
 
 /** Dijkstra from A: the order in which the vertices become final, with their distances */
@@ -1080,6 +1431,8 @@ function pathLengths(g: Graph, w: number[]): number[] {
   return out;
 }
 
+const DF = dijkstraFrames(G6, MAP_W);
+
 const enKisa: Lesson = {
   id: 'ileri-en-kisa-yol',
   goal: 'Ağırlıklı bir çizgede Dijkstra algoritmasını tablo ile adım adım yürütebilir, neden doğru çalıştığını ve ne zaman bozulduğunu açıklayabilirsin.',
@@ -1088,6 +1441,17 @@ const enKisa: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Harita uygulamasına "eve git" diyorsun. Bir saniyede rota geliyor. Bütün yolları tek tek mi denedi?\n\nKüçük bir $10 \\times 10$ ızgarada bile yalnız sağa ve yukarı giden $\\binom{20}{10} = 184\\,756$ farklı yol var. Hepsini denemek çözüm değil.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [10, 10], P1: [6, 0], P2: [6, 4], P3: [10, 4], Q1: [0, 7], Q2: [5, 7], Q3: [5, 10] },
+        segs: [
+          { s: 'AP1', tone: 'acc' }, { s: 'P1P2', tone: 'acc' }, { s: 'P2P3', tone: 'acc' }, { s: 'P3B', tone: 'acc' },
+          { s: 'AQ1', tone: 'info' }, { s: 'Q1Q2', tone: 'info' }, { s: 'Q2Q3', tone: 'info' }, { s: 'Q3B', tone: 'info' },
+        ],
+        hide: ['P1', 'P2', 'P3', 'Q1', 'Q2', 'Q3'],
+        axes: true,
+        note: 'İki yol; ikisi de 10 sağ, 10 yukarı.',
+      },
     },
     {
       k: 'explain',
@@ -1097,12 +1461,13 @@ const enKisa: Lesson = {
     {
       k: 'explain',
       text: '**Dijkstra algoritması**: her köşeye bir geçici uzaklık yaz. Başta $A$ için $0$, ötekiler için $\\infty$ (sonsuz).\n\nHer turda kesinleşmemiş köşelerden uzaklığı **en küçük** olanı kesinleştir. Sonra onun komşularını güncelle: daha kısa bir yol bulunduysa yeni değeri yaz.',
+      viz: dijkstraViz(DF[0]),
       rule: 'Dijkstra: her turda geçici uzaklığı en küçük köşeyi kesinleştir, komşularının uzaklığını $d(u) + w$ ile güncelle.',
     },
     {
       k: 'quiz',
       text: 'Haritada $A$ kesinleşti; $B$\'ye $4$, $C$\'ye $2$ yazıldı. Sonraki turda hangi köşe kesinleşir?',
-      viz: graphViz(G6, MAP_W),
+      viz: dijkstraViz({ ...DF[2], cur: '', changed: [] }),
       options: ['$B$', '$D$', '$F$', '$C$', '$E$'],
       answer: 3,
       why: 'Geçici uzaklıklar: $B = 4$, $C = 2$, ötekiler $\\infty$. En küçüğü $C$. $C$\'ye $2$\'den kısa bir yol olamaz: başka her yol en az $4$ ile başlar.',
@@ -1122,10 +1487,10 @@ const enKisa: Lesson = {
         ],
       },
       lines: [
-        '$C$ kesinleşti: $B$ için $2 + 1 = 3 < 4$, güncelle. $D = 10$, $E = 12$.',
-        '$B$ kesinleşti ($3$): $D$ için $3 + 5 = 8 < 10$, güncelle.',
-        '$D$ kesinleşti ($8$): $E$ için $8 + 2 = 10 < 12$; $F = 8 + 6 = 14$.',
-        '$E$ kesinleşti ($10$): $F$ için $10 + 3 = 13 < 14$, güncelle.',
+        '$C$ kesinleşti ($2$): $B = 2 + 1 = 3 < 4$; $D = 10$, $E = 12$.',
+        '$B$ kesinleşti ($3$): $D = 3 + 5 = 8 < 10$.',
+        '$D$ kesinleşti ($8$): $E = 8 + 2 = 10 < 12$; $F = 14$.',
+        '$E$ kesinleşti ($10$): $F = 10 + 3 = 13 < 14$.',
         'Son tur: $F$ kesinleşir. En kısa uzaklık $13$.',
         'Yol: $A \\to C \\to B \\to D \\to E \\to F$, yani $2 + 1 + 5 + 2 + 3 = 13$.',
       ],
@@ -1134,12 +1499,22 @@ const enKisa: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Kesinleşen değer neden doğru? $u$ en küçük geçici uzaklıklı köşe olsun. $u$\'ya giden her yol, kesinleşmiş bölgeden ilk çıkışında bir $v$ köşesine girer. O ana kadar uzunluk en az $d(v) \\ge d(u)$ olur.\n\nKalan kenarlar negatif değil. Yol $d(u)$\'dan kısa olamaz.',
+      viz: {
+        t: 'geo',
+        pts: { O: [1, 0], A: [0, 0], X: [2.6, 0.7], v: [4.6, 1.3], u: [5.2, -1.2] },
+        ellipses: [{ c: 'O', rx: 2.2, ry: 1.5, fill: 'acc', tone: 'acc', dash: true }],
+        segs: [{ s: 'AX', tone: 'dim', dash: true }, { s: 'Xv', tone: 'info', arrow: true }, { s: 'vu', label: '≥ 0', tone: 'warn', dash: true, arrow: true }],
+        texts: [{ at: [1, -1.95], s: 'kesinleşmiş bölge', tone: 'acc' }, { at: [4.6, 2], s: 'd(v) ≥ d(u)', tone: 'info' }],
+        hide: ['O', 'X'],
+        note: 'Şekil ölçekli değildir.',
+      },
       rule: 'Kenar ağırlıkları negatif değilse Dijkstra\'nın kesinleştirdiği her uzaklık gerçek en kısa uzaklıktır.',
     },
     {
       k: 'input',
       text: 'Aynı haritada $C$–$E$ yolu kısaltıldı: ağırlığı $10$ yerine $4$ oldu. $A$\'dan $F$\'ye en kısa uzaklık şimdi kaçtır?',
       answer: 9,
+      viz: graphViz(G6, [4, 2, 1, 5, 8, 4, 2, 6, 3], 5),
       hints: ['$E$\'ye şimdi $C$ üzerinden $2 + 4$ ile ulaşılıyor.', '$E$\'den $F$\'ye $3$. Eski yolu da karşılaştır.'],
       solution: '$E$: $2 + 4 = 6$ (eski $10$\'dan kısa). $F$: $6 + 3 = 9$. $D$ üzerinden $8 + 6 = 14$. En kısa uzaklık $9$: $A \\to C \\to E \\to F$.',
     },
@@ -1165,7 +1540,19 @@ const enKisa: Lesson = {
       tag: 'tarih',
       when: '1959',
       who: 'Edsger Dijkstra',
-      text: 'Hollandalı bilgisayar bilimci Edsger Dijkstra, bir haritada iki nokta arasındaki en kısa yolu bulan yöntemini 1959\'da yayımladı.\n\nYöntem kâğıt kalemle yürütülecek kadar sadedir; bugün milyonlarca köşeli haritalarda çalışır.',
+      text: 'Hollandalı bilgisayar bilimci Edsger Dijkstra, en kısa yol yöntemini 1959\'da yayımladı. Yöntem kâğıt kalemle yürütülecek kadar sadedir; bugün milyonlarca köşeli haritada çalışır. Tahtada oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: DF.length - 1, value: 0 },
+        view: (v) => dijkstraViz(DF[v]),
+        caption: (v) => {
+          const f = DF[v];
+          if (f.phase === 'start') return 'Başlangıç: $A = 0$, ötekiler $\\infty$.';
+          if (f.phase === 'pick') return `$${f.cur}$ kesinleşti: $${f.dist[f.cur]}$.`;
+          return f.changed.length ? `Güncellenen: ${f.changed.map((n) => `$${n} = ${f.dist[n]}$`).join(', ')}.` : 'Kısalan yol yok.';
+        },
+        play: true,
+      },
     },
     {
       k: 'explain',
