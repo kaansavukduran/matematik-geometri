@@ -1,5 +1,5 @@
 // Üniversite · Mantık ve hesaplanabilirlik
-import type { Lesson } from '../types';
+import type { Cell, Lesson, TableViz } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { comb, tex } from '../../core/num';
 
@@ -110,6 +110,24 @@ const INF: Inf[][] = [
 const valid = (i: Inf) => ROWS.every(([p, q, r]) => i.ok(p, q, r));
 const infTex = (i: Inf) => `$${i.prem.join(',\\; ')} \\;\\models\\; ${i.concl}$`;
 
+/** the lines of the proof p → q, q → r ⊢ p → r */
+const PROOF1: [string, string, string][] = [
+  ['1', '$p \\rightarrow q$', 'öncül'],
+  ['2', '$q \\rightarrow r$', 'öncül'],
+  ['3', '$p$', 'varsay'],
+  ['4', '$q$', '1, 3'],
+  ['5', '$r$', '2, 4'],
+  ['6', '$p \\rightarrow r$', '3–5'],
+];
+const PROOF1_CAP = [
+  'İlk öncül yazılır.',
+  'İkinci öncül yazılır.',
+  '$p$ varsayılır: kutu açılır. Kutunun içi yalnız bu varsayım altında geçerlidir.',
+  '$\\rightarrow$-eleme: $p$ ve $p \\rightarrow q$ elde, $q$ yazılır.',
+  '$\\rightarrow$-eleme: $q$ ve $q \\rightarrow r$ elde, $r$ yazılır. Varsayımdan $r$\'ye ulaştık.',
+  '$\\rightarrow$-giriş: kutu kapanır; $p \\rightarrow r$ artık hiçbir varsayıma dayanmaz.',
+];
+
 const onermeler: Lesson = {
   id: 'uni-onermeler-hesabi',
   goal: 'Önermeler mantığında sözdizimi ile anlamı ayırır, bir çıkarımın geçerliliğini doğruluk tablosuyla denetler ve doğal çıkarım kurallarıyla kısa ispatlar yazabilirsin.',
@@ -118,10 +136,23 @@ const onermeler: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '"Yağmur yağarsa yer ıslanır. Yer ıslak. Öyleyse yağmur yağdı." Bu çıkarım doğru mu? Yer başka nedenle de ıslanmış olabilir.\n\nBir çıkarımın geçerli olup olmadığını konuya bakmadan, yalnız **biçimine** bakarak denetlemek istiyoruz.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], I: [-1.3, -0.2], X: [2.3, -0.3] },
+        ellipses: [{ c: 'O', rx: 4, ry: 2.2, tone: 'info' }, { c: 'I', rx: 1.8, ry: 1.2, fill: 'acc', tone: 'acc' }],
+        texts: [{ at: [-1.3, -0.2], s: 'yağmur', tone: 'acc' }, { at: [0, 1.65], s: 'yer ıslak', tone: 'info' }, { at: [2.3, -0.85], s: 'hortum', tone: 'warn' }],
+        hide: ['O', 'I'],
+        noName: ['X'],
+        ptTone: { X: 'warn' },
+      },
     },
     {
       k: 'explain',
-      text: '**Sözdizimi**: $p, q, r, \\dots$ önerme değişkenleridir. Bağlaçlar: $\\neg$ (değil), $\\wedge$ (ve), $\\vee$ (veya), $\\rightarrow$ (ise), $\\leftrightarrow$ (ancak ve ancak).\n\n**Formül** yinelemeli tanımlanır: her değişken bir formüldür; $A$ ve $B$ formülse $\\neg A$, $(A \\wedge B)$, $(A \\vee B)$, $(A \\rightarrow B)$ da formüldür.',
+      text: '**Sözdizimi**: $p, q, r, \\dots$ önerme değişkenleridir. Bağlaçlar: $\\neg$ (değil), $\\wedge$ (ve), $\\vee$ (veya), $\\rightarrow$ (ise), $\\leftrightarrow$ (ancak ve ancak).\n\n**Formül** yinelemeli tanımlanır: her değişken bir formüldür; $A$ ve $B$ formülse $\\neg A$, $(A \\wedge B)$, $(A \\vee B)$, $(A \\rightarrow B)$ da formüldür. Tahtada $(p \\vee q) \\wedge \\neg r$ formülünün ağacı.',
+      viz: {
+        t: 'tree',
+        root: { label: '∧', tone: 'fg', kids: [{ label: '∨', tone: 'fg', kids: [{ label: 'p' }, { label: 'q' }] }, { label: '¬', tone: 'fg', kids: [{ label: 'r' }] }] },
+      },
       rule: 'Formül: değişkenlerden bağlaçlarla kurulan dizgi. Sözdizimi biçimi, anlam (semantik) doğruluğu inceler.',
     },
     {
@@ -132,7 +163,7 @@ const onermeler: Lesson = {
         head: ['$p$', '$q$', '$p \\wedge q$', '$p \\vee q$', '$p \\rightarrow q$'],
         rows: [
           ['$1$', '$1$', '$1$', '$1$', '$1$'],
-          ['$1$', '$0$', '$0$', '$1$', '$0$'],
+          ['$1$', '$0$', '$0$', '$1$', { s: '$0$', tone: 'err' }],
           ['$0$', '$1$', '$0$', '$1$', '$1$'],
           ['$0$', '$0$', '$0$', '$0$', '$1$'],
         ],
@@ -142,6 +173,7 @@ const onermeler: Lesson = {
     {
       k: 'quiz',
       text: '$v(p) = 1$, $v(q) = 0$, $v(r) = 1$ olsun. Hangi formülün değeri $0$\'dır?',
+      viz: { t: 'table', head: ['$p$', '$q$', '$r$'], rows: [[{ s: '$1$', tone: 'ok' }, { s: '$0$', tone: 'ok' }, { s: '$1$', tone: 'ok' }]] },
       options: ['$p \\vee q$', '$q \\rightarrow r$', '$(p \\vee q) \\rightarrow (q \\wedge r)$', '$\\neg q \\wedge r$', '$q \\rightarrow \\neg p$'],
       answer: 2,
       why: '$p \\vee q = 1$, $q \\wedge r = 0$; $1 \\rightarrow 0 = 0$. Öteki formüllerde ya öncül $0$ (yanlış öncül her şeyi gerektirir) ya da iki yan $1$.',
@@ -160,18 +192,49 @@ const onermeler: Lesson = {
     {
       k: 'input',
       text: '$p, q, r$ için $8$ değerlendirme var. $(p \\vee q) \\wedge \\neg r$ formülünü kaç tanesi doğru yapar?',
+      viz: {
+        t: 'table',
+        rows: [
+          ...[0, 1, 2].map((k): Cell[] => [{ s: `$${'pqr'[k]}$`, tone: 'fg' }, ...ROWS.map((row) => `$${b01(row[k])}$`)]),
+          [{ s: 'formül', tone: 'fg' }, ...ROWS.map((): Cell => ({ s: '?', tone: 'warn' }))],
+        ],
+      },
       answer: 3,
       hints: ['$\\neg r = 1$ için $r = 0$ olmalı.', '$(p, q)$ çiftlerinden kaçı $p \\vee q = 1$ verir?'],
       solution: '$r = 0$ zorunlu. $p \\vee q$, dört $(p, q)$ çiftinden üçünde $1$\'dir. Yanıt: $3$.',
     },
     {
       k: 'explain',
-      text: '**Doğal çıkarım** satır satır ispat yazar; $\\Gamma \\vdash B$ ("$\\Gamma$\'dan $B$ türetilir") diye okunur. Birkaç kural:\n\n- $\\rightarrow$-eleme: $A$ ve $A \\rightarrow B$\'den $B$.\n- $\\rightarrow$-giriş: $A$\'yı varsayıp $B$\'ye ulaşırsan varsayımı kapat, $A \\rightarrow B$ yaz.\n- $\\wedge$-giriş ve eleme.\n\n**Teorem**: $\\Gamma \\vdash B \\iff \\Gamma \\models B$.',
+      text: '**Doğal çıkarım** satır satır ispat yazar; $\\Gamma \\vdash B$ ("$\\Gamma$\'dan $B$ türetilir") diye okunur. Tahtada birkaç kural var. $\\rightarrow$-girişte $A$\'yı varsayıp $B$\'ye ulaşınca varsayımı kapatırsın.\n\n**Teorem**: $\\Gamma \\vdash B \\iff \\Gamma \\models B$.',
+      viz: {
+        t: 'table',
+        head: ['Kural', 'Elindeki', 'Yazdığın'],
+        rows: [
+          ['$\\rightarrow$-eleme', '$A$ ve $A \\rightarrow B$', { s: '$B$', tone: 'ok' }],
+          ['$\\rightarrow$-giriş', '$A$ varsay … $B$', { s: '$A \\rightarrow B$', tone: 'ok' }],
+          ['$\\wedge$-giriş', '$A$ ve $B$', { s: '$A \\wedge B$', tone: 'ok' }],
+          ['$\\wedge$-eleme', '$A \\wedge B$', { s: '$A$', tone: 'ok' }],
+        ],
+      },
       rule: 'Sağlamlık ve tamlık: $\\Gamma \\vdash B$ ancak ve ancak $\\Gamma \\models B$. İspat (sözdizimi) ile doğruluk (anlam) çakışır.',
     },
     {
       k: 'example',
-      text: '$p \\rightarrow q,\\; q \\rightarrow r \\;\\vdash\\; p \\rightarrow r$ ispatı.',
+      text: '$p \\rightarrow q,\\; q \\rightarrow r \\;\\vdash\\; p \\rightarrow r$ ispatı. Oynat: ispat satır satır kurulur; mavi hücreler varsayım kutusudur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Satır', min: 1, max: 6, value: 1 },
+        play: true,
+        view: (k) => ({
+          t: 'table',
+          head: PROOF1.map(([n]) => n),
+          rows: [
+            PROOF1.map(([, f], i): Cell => (i >= k ? '' : i === k - 1 ? { s: f, tone: 'acc' } : i >= 2 && i <= 4 ? { s: f, tone: k === 6 ? 'dim' : 'info' } : f)),
+            PROOF1.map(([, , g], i) => (i < k ? g : '')),
+          ],
+        }),
+        caption: (k) => PROOF1_CAP[k - 1],
+      },
       lines: [
         '1. $p \\rightarrow q$ (öncül)',
         '2. $q \\rightarrow r$ (öncül)',
@@ -184,7 +247,17 @@ const onermeler: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: '$q$ ve $p \\rightarrow q$\'dan $p$ çıkmaz: $v(p) = 0$, $v(q) = 1$ satırı karşı örnektir. Girişteki yağmur çıkarımı bu hatadır.\n\nAyrıca $\\rightarrow$ bir bağlaçtır, $\\models$ ise formüller hakkında bir iddiadır. Biri formülün içinde, öteki dışında durur.',
+      viz: {
+        t: 'table',
+        head: ['$p$', '$q$', '$p \\rightarrow q$'],
+        rows: [
+          ['$1$', '$1$', '$1$'],
+          ['$1$', '$0$', '$0$'],
+          [{ s: '$0$', tone: 'err' }, { s: '$1$', tone: 'err' }, { s: '$1$', tone: 'err' }],
+          ['$0$', '$0$', '$1$'],
+        ],
+      },
+      text: '$q$ ve $p \\rightarrow q$\'dan $p$ çıkmaz: kırmızı satırda ($v(p) = 0$, $v(q) = 1$) iki öncül doğru, $p$ yanlış. Girişteki yağmur çıkarımı bu hatadır.\n\nAyrıca $\\rightarrow$ bir bağlaçtır, $\\models$ ise formüller hakkında bir iddiadır. Biri formülün içinde, öteki dışında durur.',
     },
     {
       k: 'quiz',
@@ -337,34 +410,61 @@ const birinciDerece: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '"Her insan ölümlüdür. Sokrates bir insandır. Öyleyse Sokrates ölümlüdür."\n\nÖnermeler mantığında bu üç cümle birbirinden bağımsız $p, q, r$ olur; çıkarım geçersiz görünür. Cümlelerin **içine** bakan bir dil gerekir: nesneler, özellikler, "her", "bazı".',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], I: [-1.2, -0.2], S: [-1.2, -0.6] },
+        ellipses: [{ c: 'O', rx: 4, ry: 2.2, tone: 'info' }, { c: 'I', rx: 2, ry: 1.3, fill: 'acc', tone: 'acc' }],
+        texts: [{ at: [-1.2, 0.5], s: 'insanlar', tone: 'acc' }, { at: [0, 1.65], s: 'ölümlüler', tone: 'info' }, { at: [-1.2, -1.0], s: 'Sokrates', tone: 'warn' }],
+        hide: ['O', 'I'],
+        noName: ['S'],
+        ptTone: { S: 'warn' },
+      },
     },
     {
       k: 'explain',
-      text: '**Birinci dereceden dil**: değişkenler ($x, y, \\dots$), sabitler ($0$), fonksiyon simgeleri ($+$), **yüklemler** ($P(x)$, $x < y$), bağlaçlar ve niceleyiciler: $\\forall$ ("her"), $\\exists$ ("vardır").\n\n"Birinci derece": niceleyiciler yalnız nesneler üzerinde gezer, kümeler üzerinde gezmez.',
+      text: '**Birinci dereceden dil**: değişkenler ($x, y, \\dots$), sabitler ($0$), fonksiyon simgeleri ($+$), **yüklemler** ($P(x)$, $x < y$), bağlaçlar ve niceleyiciler: $\\forall$ ("her"), $\\exists$ ("vardır").\n\n"Birinci derece": niceleyiciler yalnız nesneler üzerinde gezer, kümeler üzerinde gezmez. Tahtada $\\forall x\\, \\exists y\\, (x < y)$ cümlesinin ağacı.',
+      viz: {
+        t: 'tree',
+        root: { label: '∀x', tone: 'info', kids: [{ label: '∃y', tone: 'info', kids: [{ label: '<', tone: 'fg', kids: [{ label: 'x' }, { label: 'y' }] }] }] },
+      },
       rule: 'Birinci dereceden dil: değişken, sabit, fonksiyon, yüklem, bağlaç ve nesneler üzerinde $\\forall$, $\\exists$.',
     },
     {
       k: 'explain',
       text: 'Bir **yapı** (model) $\\mathcal{M}$: boş olmayan bir **evren** $D$ ve her simgenin $D$ üzerindeki anlamı. $\\mathcal{M} \\models \\varphi$: $\\varphi$ cümlesi $\\mathcal{M}$\'de doğrudur.\n\n$(\\mathbb{N}, <)$ yapısında $\\forall x\\, \\exists y\\, (x < y)$ doğru, $\\exists y\\, \\forall x\\, (x < y)$ yanlıştır. Niceleyicilerin sırası anlamı değiştirir.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: 0, max: 9, value: 2 },
+        play: true,
+        view: (x) => ({ t: 'numline', min: 0, max: 11, marks: [{ x, label: 'x', tone: 'acc' }, { x: x + 1, label: 'y', tone: 'ok' }], jumps: [{ from: x, to: x + 1, label: '+1', tone: 'ok' }] }),
+        caption: (x) => `$x = ${x}$ için $y = ${x + 1}$ seçilir: $y$, $x$\'e göre değişir. Herkese yeten tek bir $y$ yoktur; $y < y$ olmaz.`,
+      },
       rule: '$\\forall x\\, \\exists y$ ile $\\exists y\\, \\forall x$ farklıdır: ikincide $y$, $x$\'ten önce ve herkes için bir kez seçilir.',
     },
     {
       k: 'quiz',
       text: '$(\\mathbb{Z}, <)$ yapısında hangisi doğrudur?',
+      viz: { t: 'numline', min: -5, max: 5, marks: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((x) => ({ x, tone: 'info' as const })) },
       options: ['$\\exists x\\, \\forall y\\, (x \\le y)$', '$\\forall x\\, \\exists y\\, (y < x)$', '$\\exists y\\, \\forall x\\, (x < y)$', '$\\forall x\\, \\forall y\\, (x < y)$', '$\\exists x\\, \\forall y\\, (y < x)$'],
       answer: 1,
       why: 'Her $x$ tam sayısı için $y = x - 1$ seçilir. $\\mathbb{Z}$\'de en küçük ya da en büyük eleman yoktur; "her $x, y$ için $x < y$" ise $x = y$ iken bozulur.',
     },
     {
       k: 'explain',
-      text: 'Aynı cümle farklı yapılarda farklı değer alır. $\\mathbb{Z}_n$ evreninde (mod $n$ kalanlar) şu cümleye bak:\n\n$$\\forall x\\, (x \\ne 0 \\rightarrow \\exists y\\, (x \\cdot y = 1))$$\n\nSürgü $n$\'yi değiştirir; noktalar $x \\cdot y \\equiv 1$ çiftleridir.',
+      text: 'Aynı cümle farklı yapılarda farklı değer alır. $\\mathbb{Z}_n$ evreninde (mod $n$ kalanlar) şu cümleye bak:\n\n$$\\forall x\\, (x \\ne 0 \\rightarrow \\exists y\\, (x \\cdot y = 1))$$\n\nSürgü $n$\'yi değiştirir; tabloda her $x$\'in tersi var mı, bak.',
       viz: {
         t: 'dyn',
         param: { label: 'n', min: 2, max: 12, value: 6 },
         view: (n) => {
-          const pts: { x: number; y: number; tone: 'ok' }[] = [];
-          for (let x = 1; x < n; x++) for (let y = 1; y < n; y++) if ((x * y) % n === 1) pts.push({ x, y, tone: 'ok' });
-          return { t: 'plot', x: [0, 12], y: [0, 12], tick: 1, pts, xLabel: 'x', yLabel: 'y' };
+          const xs = Array.from({ length: n - 1 }, (_, i) => i + 1);
+          const inv = (x: number) => xs.find((y) => (x * y) % n === 1);
+          return {
+            t: 'table',
+            rows: [
+              [{ s: '$x$', tone: 'fg' }, ...xs.map((x) => `$${x}$`)],
+              [{ s: '$y$', tone: 'fg' }, ...xs.map((x): Cell => (inv(x) ? { s: `$${inv(x)}$`, tone: 'ok' } : { s: '–', tone: 'err' }))],
+            ],
+          };
         },
         caption: (n) => {
           const miss: number[] = [];
@@ -379,7 +479,29 @@ const birinciDerece: Lesson = {
     },
     {
       k: 'example',
-      text: 'Değil alma: niceleyiciler yer değiştirir. $f$\'nin $a$\'da sürekli **olmadığını** yaz.',
+      text: 'Değil alma: niceleyiciler yer değiştirir. $f$\'nin $a$\'da sürekli **olmadığını** yaz. Tahtada $a = 0$\'da sıçrayan bir $f$ ve $\\varepsilon = 0,5$ şeridi var.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$k$ ($\\delta = 1/k$)', min: 1, max: 10, value: 1 },
+        play: true,
+        view: (k) => ({
+          t: 'plot',
+          x: [-1.2, 1.2],
+          y: [-0.6, 1.8],
+          fns: [
+            { f: () => 0, to: 0, tone: 'acc' },
+            { f: () => 1, from: 0, tone: 'acc' },
+          ],
+          area: { f: () => 1.5, g: () => 0.5, from: -1.2, to: 1.2, tone: 'ok' },
+          vlines: [-1 / k, 1 / k],
+          pts: [
+            { x: 0, y: 1, label: 'f(a)', tone: 'acc' },
+            { x: 0, y: 0, open: true, tone: 'acc' },
+            { x: -1 / (2 * k), y: 0, label: 'x', tone: 'err' },
+          ],
+        }),
+        caption: (k) => `$\\delta = \\tfrac{1}{${k}}$: $x = -\\tfrac{1}{${2 * k}}$ için $|x - a| < \\delta$ ama $|f(x) - f(a)| = 1 \\ge \\varepsilon$. Her $\\delta$ için böyle bir $x$ var.`,
+      },
       lines: [
         'Süreklilik: $\\forall \\varepsilon > 0\\; \\exists \\delta > 0\\; \\forall x\\; (|x - a| < \\delta \\rightarrow |f(x) - f(a)| < \\varepsilon)$.',
         'Kural: $\\neg \\forall x\\, \\varphi \\equiv \\exists x\\, \\neg \\varphi$ ve $\\neg \\exists x\\, \\varphi \\equiv \\forall x\\, \\neg \\varphi$.',
@@ -397,13 +519,25 @@ const birinciDerece: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Bir niceleyiciye bağlı olmayan değişkene **serbest** denir; serbest değişkeni olmayan formül **cümle**dir. $\\Gamma \\models \\varphi$: $\\Gamma$\'nın her modeli $\\varphi$\'nin de modelidir.\n\n**Gödel tamlık teoremi** (1929): $\\Gamma \\models \\varphi \\iff \\Gamma \\vdash \\varphi$. Her geçerli sonuç sonlu bir ispatla türetilebilir.',
+      text: 'Bir niceleyiciye bağlı olmayan değişkene **serbest** denir; serbest değişkeni olmayan formül **cümle**dir (tahtada $x$ bağlı, $y$ serbest). $\\Gamma \\models \\varphi$: $\\Gamma$\'nın her modeli $\\varphi$\'nin de modelidir.\n\n**Gödel tamlık teoremi** (1929): $\\Gamma \\models \\varphi \\iff \\Gamma \\vdash \\varphi$. Her geçerli sonuç sonlu bir ispatla türetilebilir.',
       rule: 'Gödel tamlık teoremi: birinci dereceden mantıkta $\\Gamma \\models \\varphi$ ancak ve ancak $\\Gamma \\vdash \\varphi$.',
+      viz: {
+        t: 'tree',
+        root: { label: '∀x', tone: 'ok', kids: [{ label: 'P', tone: 'fg', kids: [{ label: 'x', tone: 'ok' }, { label: 'y', tone: 'warn' }] }] },
+      },
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: '"Bazı öğrenciler geçti": $\\exists x\\, (\\ddot{O}(x) \\wedge G(x))$. $\\exists x\\, (\\ddot{O}(x) \\rightarrow G(x))$ yazma: öğrenci olmayan tek bir $x$ bile bu formülü doğru yapar.\n\nTersine "her öğrenci geçti" $\\forall x\\, (\\ddot{O}(x) \\rightarrow G(x))$ olur; $\\wedge$ ile "herkes öğrenci" demiş olursun.',
+      text: '"Bazı öğrenciler geçti": $\\exists x\\, (\\ddot{O}(x) \\wedge G(x))$. $\\exists x\\, (\\ddot{O}(x) \\rightarrow G(x))$ yazma: öğrenci olmayan tek bir $x$ bile bu formülü doğru yapar (tahtada $b$).\n\nTersine "her öğrenci geçti" $\\forall x\\, (\\ddot{O}(x) \\rightarrow G(x))$ olur; $\\wedge$ ile "herkes öğrenci" demiş olursun.',
+      viz: {
+        t: 'table',
+        head: ['$x$', '$\\ddot{O}(x)$', '$G(x)$', '$\\ddot{O} \\wedge G$', '$\\ddot{O} \\rightarrow G$'],
+        rows: [
+          ['$a$', '$1$', '$0$', '$0$', '$0$'],
+          ['$b$', '$0$', '$0$', '$0$', { s: '$1$', tone: 'err' }],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -545,6 +679,14 @@ const NOT: Table = { 'q0,0': ['1', 'q0', 1], 'q0,1': ['0', 'q0', 1], 'q0,_': ['_
 
 const cell = (c: string) => (c === '_' ? '␣' : `$${c}$`);
 const incTrace = runTM(INC, '10111', 4).trace;
+/** a tape with blanks at both ends; the head (0-based in `input`) is coloured and the state is written under it */
+const tapeViz = (input: string, head: number, state = 'q_0'): TableViz => {
+  const cs = ['_', ...input.split(''), '_'];
+  return {
+    t: 'table',
+    rows: [cs.map((c, i): Cell => (i === head + 1 ? { s: cell(c), tone: 'acc' } : cell(c))), cs.map((_, i) => (i === head + 1 ? `$\\uparrow ${state}$` : ''))],
+  };
+};
 const bin = (x: number) => x.toString(2);
 
 const turing: Lesson = {
@@ -559,6 +701,7 @@ const turing: Lesson = {
     {
       k: 'explain',
       text: 'Bir **Turing makinesi**:\n\n- iki yöne sonsuz, hücrelere bölünmüş bir şerit ve bir hücreyi okuyup yazan bir kafa,\n- sonlu bir **durum** kümesi $Q$: başlangıç $q_0$, durma $q_H$,\n- bir **geçiş fonksiyonu** $\\delta(q, a) = (b, q\', d)$: $q$ durumunda $a$ okununca $b$ yaz, $q\'$ durumuna geç, $d$ yönünde bir hücre kay.',
+      viz: tapeViz('1011', 3),
       rule: 'Turing makinesi: şerit, kafa, sonlu durum kümesi ve $\\delta(q, a) = (b, q\', d)$ geçiş fonksiyonu.',
     },
     {
@@ -583,9 +726,11 @@ const turing: Lesson = {
         param: { label: 'Adım', min: 0, max: incTrace.length - 1, value: 0 },
         view: (t) => {
           const c = incTrace[t];
-          return { t: 'table', rows: [c.tape.map(cell), c.tape.map((_, i) => (i === c.head ? `$${c.state === 'qH' ? 'q_H' : 'q_0'}$` : ''))] };
+          const st = c.state === 'qH' ? 'q_H' : 'q_0';
+          return { t: 'table', rows: [c.tape.map((x, i): Cell => (i === c.head ? { s: cell(x), tone: c.state === 'qH' ? 'ok' : 'acc' } : cell(x))), c.tape.map((_, i) => (i === c.head ? `$\\uparrow ${st}$` : ''))] };
         },
-        caption: (t) => (t === incTrace.length - 1 ? 'Makine durdu: şeritte $11000 = 24$ yazıyor.' : `${t}. adımdan sonra durum $q_0$: kafa bir $1$ okursa onu $0$ yapıp sola kayar.`),
+        play: true,
+        caption: (t) => (t === incTrace.length - 1 ? 'Makine durdu: şeritte $11000 = 24$ yazıyor.' : t === 0 ? 'Başlangıç: kafa en sağdaki $1$\'de, durum $q_0$.' : `${t}. adım: $1$ yerine $0$ yazıldı, kafa sola kaydı. Durum yine $q_0$.`),
       },
       lines: [
         'Başlangıç: kafa en sağdaki $1$\'de, durum $q_0$.',
@@ -598,6 +743,7 @@ const turing: Lesson = {
     {
       k: 'quiz',
       text: 'Aynı makine $111$ üzerinde çalışınca şeritte ne yazar?',
+      viz: tapeViz('111', 2),
       options: ['$000$', '$1110$', '$110$', '$1000$', '$0001$'],
       answer: 3,
       why: 'Üç $1$ sırayla $0$ olur; kafa soldaki boş hücreye varır ve oraya $1$ yazar: $1000 = 8 = 7 + 1$. $000$, boş hücre kuralını unutmaktır.',
@@ -605,6 +751,7 @@ const turing: Lesson = {
     {
       k: 'input',
       text: 'Şeritte $101$ yazıyor. Makineyi art arda üç kez çalıştırıyorsun (her seferinde kafa en sağdan başlar). Sonuç onluk tabanda kaçtır?',
+      viz: tapeViz('101', 2),
       answer: 8,
       hints: ['Her çalışma sayıya $1$ ekler.', '$101 = 5$.'],
       solution: '$101 \\to 110 \\to 111 \\to 1000$. Onluk: $5 + 3 = 8$.',
@@ -612,11 +759,31 @@ const turing: Lesson = {
     {
       k: 'explain',
       text: '**Church–Turing tezi**: algoritmayla hesaplanabilen her fonksiyon bir Turing makinesiyle hesaplanabilir.\n\nBu bir teorem değildir; "algoritma" kesin tanımlı değildir. Ama bilinen her hesap modeli aynı fonksiyonları hesaplar. Ayrıca **evrensel** bir makine vardır: başka bir makinenin tablosunu okuyup onu taklit eder.',
+      viz: {
+        t: 'table',
+        head: ['Model', 'Kim', 'Sınıf'],
+        rows: [
+          ['Turing makinesi', 'Turing, 1936', { s: 'aynı', tone: 'ok' }],
+          ['λ-hesabı', 'Church, 1936', { s: 'aynı', tone: 'ok' }],
+          ['özyineleme', 'Gödel, Kleene', { s: 'aynı', tone: 'ok' }],
+          ['Python, C', 'bugün', { s: 'aynı', tone: 'ok' }],
+        ],
+      },
       rule: 'Church–Turing tezi: sezgisel olarak hesaplanabilir = Turing makinesiyle hesaplanabilir. Tez, ispatlanmış bir teorem değildir.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 12, value: 0 },
+        play: true,
+        view: (t) => {
+          const idx = [t - 2, t - 1, t, t + 1, t + 2, t + 3];
+          return { t: 'table', head: idx.map((i) => `${i}`), rows: [idx.map((i): Cell => (i === t ? { s: '␣', tone: 'acc' } : '␣')), idx.map((i) => (i === t ? '$\\uparrow q_0$' : ''))] };
+        },
+        caption: (t) => `${t === 0 ? 'Başlangıçta' : `${t}. adımdan sonra`} kafa ${t}. hücrede, durum yine $q_0$. Kural hep "sağa kay" der; $q_H$ hiç gelmez.`,
+      },
       text: 'Makine durmayabilir: $q_0$ durumunda her simgede sağa kayan bir makine sonsuza dek çalışır. Bu yüzden bir makine **kısmi** bir fonksiyon hesaplar: bazı girdilerde çıktı yoktur.\n\nŞerit sonsuzdur, ama her an yalnız sonlu sayıda hücre doludur.',
     },
     {
@@ -642,6 +809,22 @@ const turing: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Makine: şerit, kafa, sonlu durumlar, $\\delta(q, a) = (b, q\', d)$.\n- Çalıştırma: her adımda tablodaki tek satır uygulanır.\n- Church–Turing tezi: algoritma = Turing makinesi.\n\nKarıştırma: durum kümesi sonludur, şerit sınırsızdır. Makinenin durması garanti değildir.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [5, 0], P: [0.7, 0], Q: [4.3, 0], L: [0, 1.1], F: [0.236, 0.659], G: [-0.236, 0.659] },
+        circles: [{ c: 'A', r: 0.7, tone: 'acc' }, { c: 'B', r: 0.7, tone: 'ok' }],
+        segs: [{ s: 'PQ', arrow: true, tone: 'fg' }],
+        arcs: [{ c: 'L', from: 'F', to: 'G', tone: 'fg' }],
+        texts: [
+          { at: [0, 0], s: 'q₀', tone: 'acc' },
+          { at: [5, 0], s: 'qH', tone: 'ok' },
+          { at: [0, 1.95], s: '1 → 0, ←', tone: 'info' },
+          { at: [2.5, 0.4], s: '0 → 1, →', tone: 'info' },
+          { at: [2.5, -0.45], s: '␣ → 1, →', tone: 'info' },
+        ],
+        hide: ['A', 'B', 'P', 'Q', 'L', 'F', 'G'],
+        note: '+1 makinesinin durum şeması',
+      },
     },
   ],
   gens: [
@@ -767,15 +950,26 @@ const turing: Lesson = {
 };
 
 // ---------------------------------------------------------------- Durma problemi
-const HALT6 = [
-  [1, 0, 1, 1, 0, 1],
-  [0, 0, 1, 0, 1, 1],
-  [1, 1, 1, 0, 0, 0],
-  [0, 1, 0, 0, 1, 1],
-  [1, 1, 0, 1, 1, 0],
-  [0, 0, 1, 1, 0, 0],
+const HALT5 = [
+  [1, 0, 1, 1, 0],
+  [0, 0, 1, 0, 1],
+  [1, 1, 1, 0, 0],
+  [0, 1, 0, 0, 1],
+  [1, 1, 0, 1, 1],
 ];
 const hs = (x: number) => (x ? 'D' : '∞');
+const HALT4 = [
+  ['D', '∞', 'D', 'D'],
+  ['∞', '∞', 'D', '∞'],
+  ['D', 'D', 'D', '∞'],
+  ['∞', 'D', '∞', '∞'],
+];
+/** the 4 × 4 halting table; the diagonal is coloured; `dRow` is the row of the machine D */
+const halt4 = (dRow: string[]): TableViz => ({
+  t: 'table',
+  head: ['', '$\\langle M_1 \\rangle$', '$\\langle M_2 \\rangle$', '$\\langle M_3 \\rangle$', '$\\langle M_4 \\rangle$'],
+  rows: [...HALT4.map((row, i): Cell[] => [`$M_${i + 1}$`, ...row.map((x, j): Cell => (i === j ? { s: x, tone: 'warn' } : x))]), ['$D$', ...dRow.map((x): Cell => ({ s: x, tone: 'acc' }))]],
+});
 
 const durma: Lesson = {
   id: 'uni-durma-problemi',
@@ -785,30 +979,40 @@ const durma: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir programın donup kalacağını önceden söyleyen bir araç çok değerli olurdu. Herhangi bir programı ve girdisini alıp "durur" ya da "durmaz" diyen bir program yazılabilir mi?\n\nTuring 1936\'da yanıtın **hayır** olduğunu ispatladı.',
+      viz: {
+        t: 'tree',
+        root: { label: 'program + girdi', tone: 'fg', kids: [{ label: 'denetleyici?', tone: 'warn', kids: [{ label: 'durur', tone: 'ok' }, { label: 'durmaz', tone: 'err' }] }] },
+      },
     },
     {
       k: 'explain',
       text: '$\\langle M \\rangle$: $M$ makinesinin tablosunun dizgi olarak yazılışı. $H(M, w) = 1$, eğer $M$ girdi $w$ üzerinde durursa; yoksa $0$.\n\nBir problem için her girdide duran ve doğru evet/hayır yanıtı veren bir makine varsa, problem **karar verilebilir**dir. $H$ karar verilebilir mi?',
+      viz: {
+        t: 'table',
+        head: ['$M$', '$w$', '$H(M, w)$'],
+        rows: [
+          ['$+1$ makinesi', '$101$', { s: '$1$', tone: 'ok' }],
+          ['hep sağa kayan makine', '␣', { s: '$0$', tone: 'err' }],
+        ],
+      },
       rule: 'Karar verilebilir problem: her girdide duran ve doğru evet/hayır yanıtını veren bir Turing makinesi olan problem.',
     },
     {
       k: 'explain',
       text: 'Makineler sayılabilir: $M_1, M_2, \\dots$ Tablo: $M_i$, $\\langle M_j \\rangle$ girdisinde durur mu? (D: durur, ∞: durmaz.)\n\nKöşegenin **tersini** yapan bir $D$ makinesi düşün: $M_i$, $\\langle M_i \\rangle$ üzerinde durursa $D$ döngüye girer; durmazsa $D$ durur.',
-      viz: {
-        t: 'table',
-        head: ['', '$\\langle M_1 \\rangle$', '$\\langle M_2 \\rangle$', '$\\langle M_3 \\rangle$', '$\\langle M_4 \\rangle$'],
-        rows: [
-          ['$M_1$', '**D**', '∞', 'D', 'D'],
-          ['$M_2$', '∞', '**∞**', 'D', '∞'],
-          ['$M_3$', 'D', 'D', '**D**', '∞'],
-          ['$M_4$', '∞', 'D', '∞', '**∞**'],
-          ['$D$', '∞', 'D', '∞', 'D'],
-        ],
-      },
+      viz: halt4(HALT4.map((row, i) => (row[i] === 'D' ? '∞' : 'D'))),
     },
     {
       k: 'quiz',
       text: 'Tabloya göre $D$ makinesi $\\langle M_2 \\rangle$ girdisinde ne yapar?',
+      viz: {
+        t: 'table',
+        head: ['', '$\\langle M_1 \\rangle$', '$\\langle M_2 \\rangle$', '$\\langle M_3 \\rangle$', '$\\langle M_4 \\rangle$'],
+        rows: [
+          ['köşegen', ...HALT4.map((row, i): Cell => ({ s: row[i], tone: 'warn' }))],
+          ['$D$', '?', '?', '?', '?'],
+        ],
+      },
       options: ['Sonsuza dek çalışır', '$M_2$ ile aynı şeyi yapar', 'Durur', 'Hata verir', '$M_3$ gibi davranır'],
       answer: 2,
       why: 'Köşegen hücresi: $M_2$, $\\langle M_2 \\rangle$ üzerinde durmaz (∞). $D$ tersini yapar: durur. Böylece $D$, $M_2$\'den en az bu hücrede ayrılır.',
@@ -831,21 +1035,31 @@ const durma: Lesson = {
       text: 'Köşegen neden işe yarar? $D$ her $M_k$ ile $k$. sütunda ayrılır, bu yüzden listede hiçbir satıra eşit olamaz. Bu, Cantor\'un köşegen yönteminin aynısıdır.\n\nSürgüyle bir satır seç.',
       viz: {
         t: 'dyn',
-        param: { label: 'k', min: 1, max: 6, value: 2 },
+        param: { label: '$k$', min: 1, max: 5, value: 2 },
+        play: true,
         view: (k) => ({
           t: 'table',
-          head: ['', ...HALT6.map((_, j) => `$\\langle M_${j + 1} \\rangle$`)],
+          head: ['', ...HALT5.map((_, j) => `$\\langle M_${j + 1} \\rangle$`)],
           rows: [
-            ...HALT6.map((row, i) => [`$M_${i + 1}$`, ...row.map((x, j) => (i === k - 1 && j === k - 1 ? `**${hs(x)}**` : i === j ? hs(x) : i === k - 1 ? hs(x) : '·'))]),
-            ['$D$', ...HALT6.map((row, j) => (j === k - 1 ? `**${hs(1 - HALT6[j][j])}**` : hs(1 - HALT6[j][j])))],
+            ['köşegen', ...HALT5.map((row, j): Cell => ({ s: hs(row[j]), tone: 'warn' }))],
+            [{ s: `$M_${k}$`, tone: 'info' }, ...HALT5[k - 1].map((x, j): Cell => (j === k - 1 ? { s: hs(x), tone: 'warn' } : hs(x)))],
+            ['$D$', ...HALT5.map((_, j): Cell => (j === k - 1 ? { s: hs(1 - HALT5[j][j]), tone: 'err' } : { s: hs(1 - HALT5[j][j]), tone: 'acc' }))],
           ],
         }),
-        caption: (k) => `$M_${k}$, $\\langle M_${k} \\rangle$ üzerinde ${HALT6[k - 1][k - 1] ? 'durur' : 'durmaz'}; $D$ ise ${HALT6[k - 1][k - 1] ? 'durmaz' : 'durur'}. Öyleyse $D \\ne M_${k}$.`,
+        caption: (k) => `Köşegende $M_${k}$ ${HALT5[k - 1][k - 1] ? 'durur' : 'durmaz'}, $D$ ${HALT5[k - 1][k - 1] ? 'durmaz' : 'durur'}: $D \\ne M_${k}$.`,
       },
     },
     {
       k: 'input',
       text: 'Tablonun köşegeninde ilk beş hücre sırayla D, ∞, ∞, D, ∞ olsun. $D$ makinesi $\\langle M_1 \\rangle, \\dots, \\langle M_5 \\rangle$ girdilerinin kaçında durur?',
+      viz: {
+        t: 'table',
+        head: ['', '$1$', '$2$', '$3$', '$4$', '$5$'],
+        rows: [
+          ['köşegen', ...['D', '∞', '∞', 'D', '∞'].map((x): Cell => ({ s: x, tone: 'warn' }))],
+          ['$D$', '?', '?', '?', '?', '?'],
+        ],
+      },
       answer: 3,
       hints: ['$D$ köşegenin tersini yapar.'],
       solution: 'Köşegende ∞ olan her yerde $D$ durur: $2$., $3$. ve $5$. girdiler. Yanıt: $3$.',
@@ -853,6 +1067,10 @@ const durma: Lesson = {
     {
       k: 'explain',
       text: '**İndirgeme**: $H$\'yi bir $P$ problemine çeviren bir algoritma varsa, $P$ de karar verilemez. Yoksa $P$\'nin çözümü $H$\'yi çözerdi.\n\n**Rice teoremi**: bir programın hesapladığı fonksiyonla ilgili, her programa uymayan ve bazı programlara uyan her özellik karar verilemez.',
+      viz: {
+        t: 'tree',
+        root: { label: 'H sorusu: (M, w)', tone: 'fg', kids: [{ label: 'P sorusu', edge: 'çevir', tone: 'info', kids: [{ label: 'H yanıtı', edge: 'P çözücüsü', tone: 'err' }] }] },
+      },
       rule: 'Rice teoremi: programın davranışıyla ilgili önemsiz olmayan her özellik karar verilemez.',
     },
     {
@@ -860,6 +1078,20 @@ const durma: Lesson = {
       tag: 'dikkat',
       text: '"Karar verilemez", "yanıtı bilinmiyor" demek değildir. Tek tek her program ya durur ya durmaz. Olmayan şey, **bütün** programlar için çalışan tek bir yöntemdir.\n\n$H$ **yarı karar verilebilir**dir: makineyi çalıştırır, durursa "evet" dersin. "Hayır" demek için ne kadar bekleyeceğini bilemezsin.',
       rule: 'Durma problemi yarı karar verilebilirdir (evet yanıtları doğrulanır) ama karar verilebilir değildir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Beklenen adım', min: 0, max: 20, value: 0 },
+        play: true,
+        view: (t) => ({
+          t: 'table',
+          head: ['', 'Attığı adım', 'Durum'],
+          rows: [
+            ['$M_1$', `$${Math.min(t, 13)}$`, t >= 13 ? { s: 'durdu: evet', tone: 'ok' } : { s: 'çalışıyor', tone: 'acc' }],
+            ['$M_2$', `$${t}$`, { s: 'çalışıyor', tone: 'acc' }],
+          ],
+        }),
+        caption: (t) => (t < 13 ? `$${t}$ adım: iki makine de çalışıyor. Hangisinin duracağını henüz bilemezsin.` : `$M_1$ $13$. adımda durdu: "evet" dersin. $M_2$ $${t}$ adımdır çalışıyor; "hayır" demek için ne kadar bekleyeceğini bilemezsin.`),
+      },
     },
     {
       k: 'quiz',
@@ -884,6 +1116,17 @@ const durma: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $H$ karar verilemez: köşegeni ters çeviren $D$, $\\langle D \\rangle$ üzerinde çelişki verir.\n- İndirgeme ve Rice teoremiyle başka problemler de karar verilemez olur.\n- $H$ yarı karar verilebilirdir.\n\nKarıştırma: "genel bir algoritma yok" ile "bu programın yanıtı bilinemez" farklı iddialardır.',
+      viz: {
+        t: 'tree',
+        root: {
+          label: 'D, ⟨D⟩ girdisinde',
+          tone: 'fg',
+          kids: [
+            { label: 'durur', tone: 'info', kids: [{ label: 'H = 1', tone: 'fg', kids: [{ label: 'döngü ✗', tone: 'err' }] }] },
+            { label: 'durmaz', tone: 'info', kids: [{ label: 'H = 0', tone: 'fg', kids: [{ label: 'durur ✗', tone: 'err' }] }] },
+          ],
+        },
+      },
     },
   ],
   gens: [
@@ -990,6 +1233,25 @@ const CHPOOL: CH[][] = [
   ],
 ];
 
+/** a short proof and the checker's verdict for each line */
+const PROOF2: [string, string][] = [
+  ['1', '$p \\wedge q$'],
+  ['2', '$q$'],
+  ['3', '$p$'],
+  ['4', '$q \\wedge p$'],
+];
+const PROOF2_CAP = [
+  'Denetim başlamadı. Denetçi ispatı aramaz; yazılmış satırlara bakar.',
+  '1. satır öncüller listesinde var. Geçti.',
+  '2. satır ($\\wedge$-eleme): 1. satırın sağ parçası $q$. Geçti.',
+  '3. satır ($\\wedge$-eleme): 1. satırın sol parçası $p$. Geçti.',
+  '4. satır ($\\wedge$-giriş): $q$ ve $p$ yukarıda var. Bütün satırlar geçti: ispat geçerli.',
+];
+/** the vertices of K6 on a hexagon */
+const K6: Record<string, [number, number]> = { A: [2, 0], B: [1, 1.73], C: [-1, 1.73], D: [-2, 0], E: [-1, -1.73], F: [1, -1.73] };
+const K6E = ['AB', 'AC', 'AD', 'AE', 'AF', 'BC', 'BD', 'BE', 'BF', 'CD', 'CE', 'CF', 'DE', 'DF', 'EF'];
+const K6RED = new Set(['AB', 'AD', 'BE', 'CD', 'CF', 'DF', 'AE']);
+
 const ispatAsistani: Lesson = {
   id: 'uni-ispat-asistani',
   goal: 'İspat denetlemenin mekanik, ispat bulmanın zor olduğunu açıklar; Curry–Howard eşlemesiyle basit ispatları program olarak okur ve bilgisayarla yapılan büyük ispatları tanırsın.',
@@ -998,10 +1260,32 @@ const ispatAsistani: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Dört renk teoreminin 1976\'daki ispatı yaklaşık $1900$ durumu bilgisayarla denetledi; hiçbir insan hepsini elle kontrol edemedi.\n\nBir ispata nasıl güveniriz? Bir bilgisayar ispatın **her adımını** denetleyebilir mi?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [4, 0], C: [2, 3.46], D: [2, 1.15] },
+        segs: ['AB', 'BC', 'CA', 'AD', 'BD', 'CD'],
+        ptTone: { A: 'acc', B: 'info', C: 'ok', D: 'warn' },
+        noName: ['A', 'B', 'C', 'D'],
+        note: 'Her ülke bir nokta, komşular bir çizgi: bu haritaya 4 renk gerekir.',
+      },
     },
     {
       k: 'explain',
-      text: 'Biçimsel bir ispat sonlu bir formül dizisidir: her satır bir aksiyom, bir öncül ya da önceki satırlardan bir kuralla elde edilmiş olmalıdır.\n\nBu koşulu denetlemek **mekaniktir** ve her zaman biter. Oysa verilen bir önermenin ispatını **bulmak** genelde karar verilemez.',
+      text: 'Biçimsel bir ispat sonlu bir formül dizisidir: her satır bir aksiyom, bir öncül ya da önceki satırlardan bir kuralla elde edilmiş olmalıdır.\n\nBu koşulu denetlemek **mekaniktir** ve her zaman biter. Oysa verilen bir önermenin ispatını **bulmak** genelde karar verilemez. Oynat: denetçi satır satır ilerler.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Denetlenen satır', min: 0, max: 4, value: 0 },
+        play: true,
+        view: (k) => ({
+          t: 'table',
+          head: ['Satır', ...PROOF2.map(([n]) => n)],
+          rows: [
+            ['Formül', ...PROOF2.map(([, f], i): Cell => (i === k - 1 ? { s: f, tone: 'acc' } : f))],
+            ['Denetim', ...PROOF2.map((_, i): Cell => (i < k ? { s: '✓', tone: 'ok' } : ''))],
+          ],
+        }),
+        caption: (k) => PROOF2_CAP[k],
+      },
       rule: 'İspat denetleme karar verilebilirdir. Birinci dereceden mantıkta ispat arama yalnız yarı karar verilebilirdir.',
     },
     {
@@ -1029,6 +1313,10 @@ const ispatAsistani: Lesson = {
     {
       k: 'example',
       text: '$p \\wedge q \\rightarrow q \\wedge p$ ispatını program olarak yaz.',
+      viz: {
+        t: 'tree',
+        root: { label: '⟨h.2, h.1⟩ : q ∧ p', tone: 'ok', kids: [{ label: 'h.2 : q', tone: 'fg', kids: [{ label: 'h : p ∧ q' }] }, { label: 'h.1 : p', tone: 'fg', kids: [{ label: 'h : p ∧ q' }] }] },
+      },
       lines: [
         'Hedef bir fonksiyon tipidir: girdi $p \\wedge q$ ispatı, çıktı $q \\wedge p$ ispatı.',
         'Girdiye $h$ de: $h : p \\wedge q$ ($\\rightarrow$-giriş).',
@@ -1043,13 +1331,14 @@ const ispatAsistani: Lesson = {
       text: 'Denetlemek ucuz, aramak pahalıdır. Her adımda $10$ kural seçeneği olsun. Sürgü ispatın uzunluğunu ($L$) değiştirir; dikey eksen basamak sayısıdır (logaritma).',
       viz: {
         t: 'dyn',
-        param: { label: 'L', min: 5, max: 40, value: 10 },
+        param: { label: '$L$', min: 5, max: 40, value: 10 },
+        play: true,
         view: (L) => ({
           t: 'plot',
           x: [1, 40],
           y: [0, 40],
           fns: [
-            { f: (x: number) => x, label: 'arama: 10^L aday', tone: 'err', to: L },
+            { f: (x: number) => x, label: 'arama: 10ᴸ aday', tone: 'err', to: L },
             { f: (x: number) => Math.log10(x), label: 'denetim: L adım', tone: 'ok', to: L },
           ],
           vlines: [L],
@@ -1061,10 +1350,24 @@ const ispatAsistani: Lesson = {
     {
       k: 'explain',
       text: 'Dört renk ispatı uzun süre tartışıldı: bilgisayar programının kendisi doğru muydu? Gonthier 2005\'te ispatın tamamını Coq\'ta yazdı; artık yalnız küçük çekirdeğe güvenmek yetiyor.\n\nKepler sanısı (en sıkı küre dizilişi) da 2014\'te Flyspeck projesiyle biçimsel olarak doğrulandı.',
+      viz: {
+        t: 'table',
+        head: ['', '1976', '2005'],
+        rows: [
+          ['Kim', 'Appel, Haken', 'Gonthier, Werner'],
+          ['Güvenilen', { s: 'özel bir program', tone: 'warn' }, { s: 'Coq çekirdeği', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'input',
-      text: '$R(3, 3) \\le 6$ iddiasını bir bilgisayar, $K_6$\'nın bütün kırmızı-mavi kenar boyamalarını tek tek deneyerek doğruluyor. Kaç boyama denetler?',
+      text: '$R(3, 3) \\le 6$ iddiasını bir bilgisayar, $K_6$\'nın bütün kırmızı-mavi kenar boyamalarını tek tek deneyerek doğruluyor. Kaç boyama denetler? Tahtada boyamalardan biri.',
+      viz: {
+        t: 'geo',
+        pts: K6,
+        segs: K6E.map((e) => ({ s: e, tone: K6RED.has(e) ? ('err' as const) : ('info' as const) })),
+        noName: ['A', 'B', 'C', 'D', 'E', 'F'],
+      },
       answer: 32768,
       hints: ['$K_6$\'nın kenar sayısı $\\binom{6}{2}$.', 'Her kenar için $2$ seçenek.'],
       solution: '$\\binom{6}{2} = 15$ kenar, $2^{15} = 32\\,768$ boyama. Simetrileri kullanan bir program bu sayıyı çok azaltır.',
@@ -1072,6 +1375,14 @@ const ispatAsistani: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: {
+        t: 'table',
+        head: ['', 'Formül'],
+        rows: [
+          ['İstenen: "bazı öğrenciler geçti"', { s: '$\\exists x\\, (\\ddot{O}(x) \\wedge G(x))$', tone: 'ok' }],
+          ['Yanlış yazılan', { s: '$\\exists x\\, (\\ddot{O}(x) \\rightarrow G(x))$', tone: 'err' }],
+        ],
+      },
       text: 'Asistan, **yazdığın** önermeyi ispatlar. Önermeyi yanlış biçimselleştirirsen (örneğin bir koşulu unutursan) ispat geçer ama istediğin şeyi göstermez.\n\nAyrıca asistanlar Gödel\'i aşamaz: aritmetiğin bazı doğru önermeleri hiçbir tutarlı sistemde ispatlanamaz.',
     },
     {
