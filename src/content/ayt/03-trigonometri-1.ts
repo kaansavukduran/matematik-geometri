@@ -572,7 +572,7 @@ const dikUcgen: Lesson = {
       return fracQ({
         text: `$${picked.map((a, i) => coefTex(cs[i], i === 0) + a.t).join('')}$ işleminin sonucu kaçtır?`,
         ans,
-        wrong: [absSum, noCoef, add(ans, [1, 2]), add(ans, [-1, 2])],
+        wrong: [absSum, noCoef, add(ans, [1, 2]), add(ans, [-1, 2]), add(ans, [1, 1]), add(ans, [3, 2]), add(ans, [1, 4])],
         sol: [...picked.map((a) => `$${a.t} = ${fr(a.v[0], a.v[1])}$`), `Katsayılarla topla: $${fr(ans[0], ans[1])}$`],
       });
     },
@@ -1587,7 +1587,7 @@ const grafik: Lesson = {
           return mcq({
             text: `$f(x) = \\sin(${m === 1 ? '' : m}x) + \\cos(${n === 1 ? '' : n}x)$ fonksiyonunun esas periyodu kaçtır?`,
             right,
-            wrong: others(right, [piTex(2, Math.max(m, n)), piTex(2, m * n), piTex(2, m + n), piTex(1, g), piTex(2, Math.min(m, n)), piTex(4, g)].map($)),
+            wrong: others(right, [piTex(2, Math.max(m, n)), piTex(2, m * n), piTex(2, m + n), piTex(1, g), piTex(2, Math.min(m, n)), piTex(4, g), piTex(3, g), piTex(1, m * n)].map($)),
             sol: [`$\\sin(${m}x)$ periyodu $${piTex(2, m)}$, $\\cos(${n}x)$ periyodu $${piTex(2, n)}$.`, 'Toplamın periyodu, iki periyodun ikisinin de tam katı olan en küçük sayıdır (EKOK).', `$${piTex(2, m)}$ ile $${piTex(2, n)}$ sayılarının EKOK değeri: $${piTex(2, g)}$`],
           });
         }
