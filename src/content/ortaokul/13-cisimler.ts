@@ -1,5 +1,5 @@
 // Ortaokul · Geometrik cisimler
-import type { Lesson, Visual } from '../types';
+import type { Geo, Lesson, Tone, Visual } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { tex } from '../../core/num';
 
@@ -15,6 +15,116 @@ const piQ = (o: { text: string; viz?: Visual; ans: number; wrong: number[]; sol:
   }
   return mcq({ text: o.text, viz: o.viz, right: `$${o.ans}\\pi$`, wrong: w.slice(0, 4).map((x) => `$${x}\\pi$`), sol: o.sol });
 };
+
+// ---------------------------------------------------------------- drawing helpers
+type P2 = [number, number];
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+/** oblique view: x along the width, y along the depth (to the back), z up */
+const ob = (x: number, y: number, z: number): P2 => [r3(x + 0.55 * y), r3(z + 0.4 * y)];
+
+/** a point store for geo drawings: every point gets a hidden helper name */
+function pen() {
+  const pts: Record<string, P2> = {};
+  let n = 0;
+  const pt = (p: P2) => {
+    const k = `Q${++n}`;
+    pts[k] = p;
+    return k;
+  };
+  return { pts, pt, hide: () => Object.keys(pts) };
+}
+
+/** an a × b × c box; the lowest `fill` layers are unit cubes; the box keeps the size of a `top`-high box */
+function cubeBox(a: number, b: number, c: number, fill: number, top: number, lab: { w?: string; d?: string; h?: string }): Geo {
+  const { pts, pt, hide } = pen();
+  const P = (x: number, y: number, z: number) => pt(ob(x, y, z));
+  const polys: Geo['polys'] = [];
+  const segs: Geo['segs'] = [];
+  // the empty box: dashed outline
+  polys.push({ p: P(0, 0, 0) + P(a, 0, 0) + P(a, 0, c) + P(0, 0, c), tone: 'dim', dash: true });
+  polys.push({ p: P(0, 0, c) + P(a, 0, c) + P(a, b, c) + P(0, b, c), tone: 'dim', dash: true });
+  polys.push({ p: P(a, 0, 0) + P(a, b, 0) + P(a, b, c) + P(a, 0, c), tone: 'dim', dash: true });
+  if (fill > 0) {
+    polys.push({ p: P(0, 0, 0) + P(a, 0, 0) + P(a, 0, fill) + P(0, 0, fill), fill: 'acc', tone: 'acc' });
+    polys.push({ p: P(0, 0, fill) + P(a, 0, fill) + P(a, b, fill) + P(0, b, fill), fill: 'acc', tone: 'acc' });
+    polys.push({ p: P(a, 0, 0) + P(a, b, 0) + P(a, b, fill) + P(a, 0, fill), fill: 'acc', tone: 'acc' });
+    // a geo segment joins only two points: every grid line is drawn face by face
+    const bent = (p: string, q: string, r: string) => segs.push({ s: p + q, tone: 'acc' }, { s: q + r, tone: 'acc' });
+    for (let i = 1; i < a; i++) bent(P(i, 0, 0), P(i, 0, fill), P(i, b, fill));
+    for (let j = 1; j < b; j++) bent(P(0, j, fill), P(a, j, fill), P(a, j, 0));
+    for (let k = 1; k < fill; k++) bent(P(0, 0, k), P(a, 0, k), P(a, b, k));
+  }
+  if (lab.w) segs.push({ s: P(0, 0, 0) + P(a, 0, 0), label: lab.w });
+  if (lab.d) segs.push({ s: P(a, 0, 0) + P(a, b, 0), label: lab.d });
+  if (lab.h) segs.push({ s: P(0, 0, fill > 0 ? fill : c) + P(0, 0, 0), label: lab.h });
+  P(0, 0, top);
+  P(a, b, top);
+  return { t: 'geo', pts, polys, segs, hide: hide() };
+}
+
+/** the lower (visible) half of each ellipse [cx, cy, rx, ry, tone] as short segments; the back half stays as drawn (dashed) */
+function frontArcs(g: Geo, arcs: [number, number, number, number, Tone][]): Geo {
+  let n = 0;
+  const segs = [...(g.segs ?? [])];
+  const hide = [...(g.hide ?? [])];
+  for (const [cx, cy, rx, ry, tone] of arcs) {
+    let prev = '';
+    for (let i = 0; i <= 16; i++) {
+      const t = Math.PI + (i / 16) * Math.PI;
+      const k = `Y${++n}`;
+      g.pts[k] = [r3(cx + rx * Math.cos(t)), r3(cy + ry * Math.sin(t))];
+      hide.push(k);
+      if (prev) segs.push({ s: prev + k, tone });
+      prev = k;
+    }
+  }
+  return { ...g, segs, hide };
+}
+
+/** an upright cylinder (radius rr, height top0) filled with `fill0` layers of 1 unit; heights are drawn at 0.3 scale (a wide picture stays large on a phone) */
+function cylLayers(rr: number, fill0: number, top0: number, lab: { r: string; h: string }): Geo {
+  const hs = 0.3;
+  const fill = fill0 * hs;
+  const top = top0 * hs;
+  const ry = 0.2 * rr;
+  const { pts, pt, hide } = pen();
+  let body = '';
+  for (let i = 0; i <= 16; i++) {
+    const t = Math.PI + (i / 16) * Math.PI;
+    body += pt([r3(rr * Math.cos(t)), r3(ry * Math.sin(t))]);
+  }
+  body += pt([rr, fill]) + pt([-rr, fill]);
+  const O = pt([0, fill]);
+  const R = pt([rr, fill]);
+  const T = pt([0, top]);
+  const g: Geo = {
+    t: 'geo',
+    pts,
+    polys: [{ p: body, fill: 'acc', tone: 'acc' }],
+    ellipses: [{ c: O, rx: rr, ry, fill: 'acc', tone: 'acc' }, { c: T, rx: rr, ry, tone: 'dim', dash: true }],
+    segs: [
+      { s: pt([-rr, fill]) + pt([-rr, top]), tone: 'dim', dash: true },
+      { s: R + pt([rr, top]), tone: 'dim', dash: true },
+      { s: O + R, label: lab.r },
+      { s: pt([-rr, 0]) + pt([-rr, fill]), label: lab.h },
+    ],
+    hide: hide(),
+    note: 'Şekil ölçekli değildir.',
+  };
+  const layers: [number, number, number, number, Tone][] = [];
+  for (let k = 1; k < fill0; k++) layers.push([0, k * hs, rr, ry, 'acc']);
+  return frontArcs(g, layers);
+}
+
+/** the net of the 4 × 3 × 2 box, face by face: [x, y, w, h, tone, label, area] */
+const NET: [number, number, number, number, Tone, string, number][] = [
+  [3, 5, 4, 2, 'acc', 'ön 4×2', 8],
+  [3, 0, 4, 2, 'acc', 'arka 4×2', 8],
+  [3, 7, 4, 3, 'info', 'üst 4×3', 12],
+  [3, 2, 4, 3, 'info', 'alt 4×3', 12],
+  [0, 5, 3, 2, 'vio', 'sol 3×2', 6],
+  [7, 5, 3, 2, 'vio', 'sağ 3×2', 6],
+];
 
 // ---------------------------------------------------------------- Prizmalar: yüzey alanı ve hacim
 const prizma: Lesson = {
@@ -35,25 +145,23 @@ const prizma: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Kutuyu ayrıtlarından keserek düz kâğıda aç. Bu düz şekle **açınım** denir. Altı dikdörtgen çıkar; karşılıklı yüzler eştir. Yüzey alanı, açınımın alanıdır.',
+      text: 'Kutuyu ayrıtlarından keserek düz kâğıda aç. Bu düz şekle **açınım** denir. Altı dikdörtgen çıkar; karşılıklı yüzler eştir. Yüzey alanı, açınımın alanıdır. Oynat.',
       viz: {
-        t: 'grid',
-        w: 5,
-        h: 6,
-        rects: [
-          { x: 1, y: 1, w: 3, h: 2, label: '3×2', tone: 'info' },
-          { x: 1, y: 4, w: 3, h: 2, label: '3×2', tone: 'info' },
-          { x: 1, y: 0, w: 3, h: 1, label: '3×1', tone: 'ok' },
-          { x: 1, y: 3, w: 3, h: 1, label: '3×1', tone: 'ok' },
-          { x: 0, y: 1, w: 1, h: 2, label: '1×2', tone: 'warn' },
-          { x: 4, y: 1, w: 1, h: 2, label: '1×2', tone: 'warn' },
-        ],
+        t: 'dyn',
+        param: { label: 'Açılan yüz', min: 1, max: 6, step: 1, value: 6 },
+        view: (v) => ({ t: 'grid', w: 10, h: 10, rects: NET.slice(0, v).map(([x, y, w, h, tone, label]) => ({ x, y, w, h, tone, label })), note: '4 × 3 × 2 kutunun açınımı' }),
+        caption: (v) => {
+          const sum = NET.slice(0, v).reduce((t, f) => t + f[6], 0);
+          return v < 6 ? `$${v}$ yüz açıldı; alanları toplamı $${sum}$ birim kare.` : `Altı yüz: $2 \\cdot (8 + 12 + 6) = ${sum}$ birim kare. Bu, kutunun yüzey alanıdır.`;
+        },
+        play: true,
       },
       rule: 'Yüzey alanı, cismin açınımındaki bütün yüzlerin alanları toplamıdır.',
     },
     {
       k: 'quiz',
       text: 'Boyutları $3$ cm, $2$ cm ve $1$ cm olan kutunun açınımında alanı $3$ cm² olan kaç dikdörtgen vardır?',
+      viz: { t: 'solid', kind: 'prism', labels: { w: '3 cm', d: '2 cm', h: '1 cm' } },
       options: ['$1$', '$2$', '$3$', '$6$'],
       answer: 1,
       why: 'Alanı $3 \\cdot 1 = 3$ olan yüzler ön ve arka yüzlerdir: $2$ tane. Karşılıklı yüzler eş olduğu için dikdörtgenler hep çift gelir.',
@@ -61,7 +169,15 @@ const prizma: Lesson = {
     {
       k: 'explain',
       text: 'Boyutlar $a$, $b$, $c$ ise üç çift eş yüz vardır: alanları $ab$, $ac$ ve $bc$. Her birini iki kez say.\n\n$$S = 2(ab + ac + bc)$$\n\nKüpte $a = b = c$ olduğundan altı eş kare vardır: $S = 6a^2$.',
-      viz: { t: 'solid', kind: 'prism', labels: { w: 'a', d: 'b', h: 'c' } },
+      viz: {
+        t: 'geo',
+        pts: { A: ob(0, 0, 0), B: ob(4, 0, 0), C: ob(4, 0, 2), D: ob(0, 0, 2), E: ob(4, 3, 0), F: ob(4, 3, 2), G: ob(0, 3, 2), H: ob(0, 3, 0) },
+        polys: [{ p: 'ABCD', fill: 'acc', tone: 'acc' }, { p: 'DCFG', fill: 'info', tone: 'info' }, { p: 'BEFC', fill: 'vio', tone: 'vio' }],
+        segs: [{ s: 'AH', dash: true, tone: 'dim' }, { s: 'HE', dash: true, tone: 'dim' }, { s: 'HG', dash: true, tone: 'dim' }, { s: 'AB', label: 'a' }, { s: 'BE', label: 'b' }, { s: 'DA', label: 'c' }],
+        texts: [{ at: ob(2, 1.5, 2), s: 'ab', tone: 'info' }, { at: ob(2, 0, 1), s: 'ac', tone: 'acc' }, { at: ob(4, 1.5, 1), s: 'bc', tone: 'vio' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+        note: 'Görünmeyen üç yüz, bu üçünün eşidir.',
+      },
       rule: 'Dikdörtgenler prizmasının yüzey alanı $2(ab + ac + bc)$, küpün yüzey alanı $6a^2$ dir.',
     },
     {
@@ -72,12 +188,13 @@ const prizma: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Kutuyu $1$ cm ayrıtlı küplerle doldur. Tabana $3 \\cdot 2 = 6$ küp sığar; bu bir **kat**tır. Kutu $h$ kat yüksekliğindeyse toplam $6h$ küp sığar. Sürgüyü kaydır.\n\nBir küp $1$ cm³ yer kaplar.',
+      text: 'Kutuyu $1$ cm ayrıtlı küplerle doldur; bir küp $1$ cm³ yer kaplar. Tabana $3 \\cdot 2 = 6$ küp sığar; bu bir **kat**tır. $h$ kat varsa $6h$ küp sığar. Oynat.',
       viz: {
         t: 'dyn',
-        param: { label: 'Yükseklik', min: 1, max: 6, step: 1, value: 3, unit: ' cm' },
-        view: (v) => ({ t: 'solid', kind: 'prism', labels: { w: '3', d: '2', h: String(v) } }),
-        caption: (v) => `Taban $3 \\cdot 2 = 6$ küp. $${v}$ kat: $6 \\cdot ${v} = ${6 * v}$ küp, yani $${6 * v}$ cm³.`,
+        param: { label: 'Yükseklik', min: 1, max: 5, step: 1, value: 3, unit: ' cm' },
+        view: (v) => cubeBox(3, 2, 5, v, 5, { w: '3 cm', d: '2 cm', h: `${v} cm` }),
+        caption: (v) => `$${v}$ kat: $6 \\cdot ${v} = ${6 * v}$ küp, yani $${6 * v}$ cm³.`,
+        play: true,
       },
       rule: 'Dikdörtgenler prizmasının hacmi $V = a \\cdot b \\cdot c$ dir.',
     },
@@ -98,6 +215,14 @@ const prizma: Lesson = {
     {
       k: 'input',
       text: 'Tabanı dik kenarları $3$ cm ve $4$ cm olan dik üçgen, yüksekliği $6$ cm olan üçgen prizmanın hacmi kaç cm³ tür?',
+      viz: {
+        t: 'geo',
+        pts: { A: ob(0, 0, 0), B: ob(4, 0, 0), C: ob(0, 0, 3), D: ob(0, 6, 0), E: ob(4, 6, 0), F: ob(0, 6, 3) },
+        polys: [{ p: 'ABC', fill: 'acc', tone: 'acc' }],
+        segs: ['BE', 'CF', 'EF', { s: 'AD', dash: true, tone: 'dim' }, { s: 'DE', dash: true, tone: 'dim' }, { s: 'DF', dash: true, tone: 'dim' }, { s: 'AB', label: '4 cm' }, { s: 'AC', label: '3 cm' }, { s: 'EB', label: '6 cm' }],
+        rights: ['BAC'],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F'],
+      },
       answer: 36,
       unit: 'cm³',
       hints: ['Önce taban alanını bul: dik üçgenin alanı dik kenarların çarpımının yarısıdır.', 'Taban alanı $\\frac{3 \\cdot 4}{2} = 6$ cm². Şimdi yükseklikle çarp.'],
@@ -116,6 +241,22 @@ const prizma: Lesson = {
       when: '1635',
       who: 'Bonaventura Cavalieri',
       text: 'İtalyan matematikçi Cavalieri, 1635\'te şu ilkeyi yazdı: yüksekliği aynı olan iki cismin her yükseklikteki kesiti aynı alanlıysa hacimleri eşittir.\n\nBir kitap destesini yana kaydırırsan şekil eğilir, hacmi değişmez. Taban alanı çarpı yükseklik kuralı buna dayanır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kaydırma', min: 0, max: 8, step: 1, value: 0 },
+        view: (v) => {
+          const { pts, pt, hide } = pen();
+          const polys: Geo['polys'] = [{ p: pt([0, 0]) + pt([3, 0]) + pt([3, 3]) + pt([0, 3]), tone: 'dim', dash: true }];
+          for (let i = 0; i < 6; i++) {
+            const x = r3(i * v * 0.1);
+            polys.push({ p: pt([x, i * 0.5]) + pt([x + 3, i * 0.5]) + pt([x + 3, i * 0.5 + 0.5]) + pt([x, i * 0.5 + 0.5]), fill: i % 2 ? 'info' : 'acc', tone: 'fg' });
+          }
+          pt([7, 3]);
+          return { t: 'geo', pts, polys, hide: hide() };
+        },
+        caption: (v) => (v === 0 ? 'Düz deste: $6$ kitap üst üste.' : 'Deste eğildi; her kat yine aynı kitap, yükseklik aynı. Hacim değişmedi.'),
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -126,6 +267,15 @@ const prizma: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Yüzey alanı: açınımın alanı. Dikdörtgenler prizmasında $2(ab + ac + bc)$, küpte $6a^2$.\n- Hacim: taban alanı $\\cdot$ yükseklik.\n\nKarıştırma: **yüzey alanı** cm² ile, **hacim** cm³ ile ölçülür.',
+      viz: {
+        t: 'table',
+        head: ['Cisim', 'Yüzey alanı (cm²)', 'Hacim (cm³)'],
+        rows: [
+          ['Küp', '$6a^2$', '$a^3$'],
+          ['Dikdörtgenler prizması', '$2(ab + ac + bc)$', '$abc$'],
+          ['Her prizma', 'açınımın alanı', '$T \\cdot h$'],
+        ],
+      },
     },
   ],
   gens: [
@@ -254,20 +404,42 @@ const silindir: Lesson = {
       k: 'explain',
       text: 'Silindirin açınımı iki daire ve bir dikdörtgendir. Dikdörtgenin eni, dairenin çevresi kadardır: $2\\pi r$. Boyu yüksekliktir: $h$.\n\nEtiket kutuya tam sarılır; çevresi tabanın çevresine eşit olmak zorundadır.',
       viz: {
-        t: 'geo',
-        pts: { A: [0, 0], B: [6.28, 0], C: [6.28, 3], D: [0, 3], O: [3.14, 4], P: [3.14, -1] },
-        polys: ['ABCD'],
-        circles: [{ c: 'O', r: 1 }, { c: 'P', r: 1 }],
-        segs: [{ s: 'AB', label: '2πr' }, { s: 'AD', label: 'h' }],
-        hide: ['A', 'B', 'C', 'D', 'O', 'P'],
-        note: 'Şekil ölçekli değildir.',
+        t: 'dyn',
+        param: { label: 'Dönüş (onikide)', min: 0, max: 12, step: 1, value: 0 },
+        view: (v) => {
+          const x = r3((v / 12) * 2 * Math.PI);
+          const th = (v / 12) * 2 * Math.PI;
+          const g: Geo = {
+            t: 'geo',
+            pts: { A: [0, 0], B: [r3(2 * Math.PI), 0], C: [r3(2 * Math.PI), 2.4], D: [0, 2.4], O: [x, 3.4], K: [r3(x - Math.sin(th)), r3(3.4 - Math.cos(th))], P: [5.1, -1], X: [x, 0], Y: [x, 2.4], Z1: [-1.2, -2.1], Z2: [r3(2 * Math.PI + 1.2), 4.5] },
+            polys: [{ p: 'ABCD', tone: 'dim', dash: true }],
+            circles: [{ c: 'O', r: 1, fill: 'info', tone: 'info' }, { c: 'P', r: 1, fill: 'info', tone: 'info' }],
+            segs: [{ s: 'OK', tone: 'warn' }, { s: 'AD', label: 'h' }],
+            ptTone: { K: 'warn' },
+            hide: ['A', 'B', 'C', 'D', 'O', 'P', 'X', 'Y', 'Z1', 'Z2'],
+            noName: ['K'],
+          };
+          if (v > 0) g.polys!.push({ p: 'AXYD', fill: 'acc', tone: 'acc' });
+          if (v === 12) g.segs!.push({ s: 'AB', label: '2πr' });
+          return g;
+        },
+        caption: (v) => (v === 0 ? 'Taban dairesi etiketin üst kenarında yuvarlanacak. Oynat.' : v < 12 ? `Daire turun $\\frac{${v}}{12}$ kadarını döndü; o kadar etiket açıldı.` : 'Bir tam tur: etiketin eni dairenin çevresidir, $2\\pi r$.'),
+        play: true,
       },
       rule: 'Silindirin yan yüzünün açınımı: eni $2\\pi r$, boyu $h$ olan dikdörtgen.',
     },
     {
       k: 'explain',
       text: 'Yüzey alanı, açınımın alanıdır: iki daire ve bir dikdörtgen. Daire alanı $\\pi r^2$, dikdörtgen alanı $2\\pi r \\cdot h$.',
-      viz: { t: 'formula', tex: 'A = 2\\pi r^2 + 2\\pi r h', note: 'iki taban + yan yüz' },
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [6.28, 0], C: [6.28, 2.4], D: [0, 2.4], O: [1.3, 3.4], P: [5.1, -1] },
+        polys: [{ p: 'ABCD', fill: 'acc', tone: 'acc' }],
+        circles: [{ c: 'O', r: 1, fill: 'info', tone: 'info' }, { c: 'P', r: 1, fill: 'info', tone: 'info' }],
+        segs: [{ s: 'AB', label: '2πr' }, { s: 'AD', label: 'h' }],
+        texts: [{ at: [3.14, 1.2], s: '2πr · h', tone: 'acc' }, { at: [1.3, 3.4], s: 'πr²', tone: 'info' }, { at: [5.1, -1], s: 'πr²', tone: 'info' }],
+        hide: ['A', 'B', 'C', 'D', 'O', 'P'],
+      },
       rule: 'Silindirin yüzey alanı $A = 2\\pi r^2 + 2\\pi r h$ dir.',
     },
     {
@@ -279,24 +451,27 @@ const silindir: Lesson = {
     {
       k: 'quiz',
       text: 'Yarıçapı $2$ cm, yüksekliği $6$ cm olan silindirin yüzey alanı kaç cm² dir?',
+      viz: { t: 'solid', kind: 'cylinder', labels: { r: '2 cm', h: '6 cm' } },
       options: ['$32\\pi$', '$24\\pi$', '$28\\pi$', '$48\\pi$'],
       answer: 0,
       why: 'İki taban: $2 \\cdot 4\\pi = 8\\pi$. Yan yüz: $2\\pi \\cdot 2 \\cdot 6 = 24\\pi$. Toplam $32\\pi$. $24\\pi$ yalnız yan yüzdür; $28\\pi$ tek taban eklemekle bulunur.',
     },
     {
       k: 'explain',
-      text: 'Silindiri $1$ cm kalınlığında dairesel katlardan oluşan bir yığın düşün. Her katın alanı taban alanı $\\pi r^2$ dir. $h$ kat varsa:\n\n$$V = \\pi r^2 h$$\n\nBu, prizmadaki "taban alanı $\\times$ yükseklik" kuralıdır. Sürgüyü kaydır.',
+      text: 'Silindiri $1$ cm kalınlığında dairesel katlardan oluşan bir yığın düşün. Her katın alanı taban alanı $\\pi r^2$ dir. $h$ kat varsa $V = \\pi r^2 h$.\n\nBu, prizmadaki "taban alanı $\\times$ yükseklik" kuralıdır. Sürgüyü oynat.',
       viz: {
         t: 'dyn',
         param: { label: 'Yükseklik', min: 1, max: 8, step: 1, value: 4, unit: ' cm' },
-        view: (v) => ({ t: 'solid', kind: 'cylinder', labels: { r: '3', h: String(v) } }),
-        caption: (v) => `$r = 3$: taban alanı $9\\pi$. Yükseklik $${v}$: $V = 9\\pi \\cdot ${v} = ${9 * v}\\pi$ cm³.`,
+        view: (v) => cylLayers(4, v, 8, { r: '4 cm', h: `${v} cm` }),
+        caption: (v) => `Taban $\\pi \\cdot 4^2 = 16\\pi$, $${v}$ kat: $V = 16\\pi \\cdot ${v} = ${16 * v}\\pi$ cm³.`,
+        play: true,
       },
       rule: 'Silindirin hacmi $V = \\pi r^2 h$ dir.',
     },
     {
       k: 'input',
       text: 'Yarıçapı $2$ cm, yüksekliği $7$ cm olan silindirin hacmi kaç cm³ tür? ($\\pi = 3$ al.)',
+      viz: { t: 'solid', kind: 'cylinder', labels: { r: '2 cm', h: '7 cm' } },
       answer: 84,
       unit: 'cm³',
       hints: ['Önce taban alanını bul: $\\pi r^2$.', 'Taban alanı $3 \\cdot 2^2 = 12$ cm². Yükseklikle çarp.'],
@@ -305,6 +480,16 @@ const silindir: Lesson = {
     {
       k: 'quiz',
       text: 'Çapı $6$ cm, yüksekliği $5$ cm olan silindirin hacmi kaç cm³ tür?',
+      viz: frontArcs(
+        {
+          t: 'geo',
+          pts: { O: [0, 5], P: [0, 0], A: [-3, 5], B: [3, 5], C: [3, 0], D: [-3, 0] },
+          ellipses: [{ c: 'O', rx: 3, ry: 0.9, fill: 'info' }, { c: 'P', rx: 3, ry: 0.9, tone: 'dim', dash: true }],
+          segs: ['DA', { s: 'AB', label: '6 cm' }, { s: 'BC', label: '5 cm' }],
+          hide: ['O', 'P', 'A', 'B', 'C', 'D'],
+        },
+        [[0, 0, 3, 0.9, 'fg']],
+      ),
       options: ['$180\\pi$', '$45\\pi$', '$30\\pi$', '$90\\pi$'],
       answer: 1,
       why: 'Çap $6$ ise yarıçap $3$ tür. $V = \\pi \\cdot 3^2 \\cdot 5 = 45\\pi$. $180\\pi$, çapı yarıçap yerine koymakla bulunur ($\\pi \\cdot 36 \\cdot 5$).',
@@ -315,6 +500,15 @@ const silindir: Lesson = {
       when: 'MÖ 1650 dolayı',
       who: 'Ahmes, Mısır',
       text: 'Rhind Papirüsü\'nü Mısırlı yazıcı Ahmes kopyaladı. İçinde yuvarlak tahıl ambarlarının hacmini bulma kuralları vardır.\n\nKural: çapın dokuzda birini çıkar, kalanın karesini al, yükseklikle çarp. Bu, $\\pi$ için yaklaşık $3{,}16$ almak demektir.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [-4, -4], B: [4, -4], C: [4, 4], D: [-4, 4], E: [-4.5, 0], F: [4.5, 0] },
+        circles: [{ c: 'O', r: 4.5, fill: 'info', tone: 'info' }],
+        polys: [{ p: 'ABCD', fill: 'acc', tone: 'acc' }],
+        segs: [{ s: 'EF', label: 'çap 9', tone: 'info', dash: true }, { s: 'AB', label: '8' }],
+        hide: ['O', 'A', 'B', 'C', 'D', 'E', 'F'],
+        note: 'Daire ≈ 63,6; kare = 64 birim kare.',
+      },
     },
     {
       k: 'explain',
@@ -447,12 +641,26 @@ const piramit: Lesson = {
     {
       k: 'explain',
       text: 'Bir küpü bir köşesinden üç eş piramide ayırabilirsin. Her birinin tabanı küpün bir yüzü ($a^2$), yüksekliği $a$ dır. Üçü küpü doldurur: $3V = a^3$, yani $V = \\frac{1}{3} a^2 \\cdot a$.',
-      viz: { t: 'formula', tex: 'V_{piramit} = \\frac{1}{3} \\cdot T \\cdot h', note: 'T: taban alanı. Aynı tabanlı ve aynı yükseklikli prizmanın hacminin üçte biri' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Boşaltılan piramit', min: 0, max: 3, step: 1, value: 0 },
+        view: (v) => ({
+          t: 'geo',
+          pts: { A: [0, 0], B: [3, 0], T: [1.5, 3], K: [4.5, 0], L: [7.5, 0], M: [7.5, 3], N: [4.5, 3], P: [7.5, v], Q: [4.5, v] },
+          polys: [{ p: 'ABT', fill: 'acc', tone: 'acc' }, 'KLMN', ...(v > 0 ? [{ p: 'KLPQ', fill: 'info' as Tone, tone: 'info' as Tone }] : [])],
+          segs: [{ s: 'AB', label: 'a' }, { s: 'KL', label: 'a' }, { s: 'LM', label: 'a' }],
+          hide: ['A', 'B', 'T', 'K', 'L', 'M', 'N', 'P', 'Q'],
+          note: 'Önden görünüş: aynı taban, aynı yükseklik.',
+        }),
+        caption: (v) => (v === 0 ? 'Piramidi suyla doldur, küpe boşalt. Oynat.' : v < 3 ? `$${v}$ piramit dolusu su: küpün $\\frac{${v}}{3}$ ü doldu.` : 'Üç piramit dolusu su küpü tam doldurur: piramit küpün $\\frac{1}{3}$ üdür.'),
+        play: true,
+      },
       rule: 'Piramidin hacmi, aynı tabanlı ve aynı yükseklikli prizmanın üçte biridir: $V = \\frac{1}{3} \\cdot T \\cdot h$.',
     },
     {
       k: 'quiz',
       text: 'Tabanı kenarı $6$ cm olan kare, yüksekliği $5$ cm olan piramidin hacmi kaç cm³ tür?',
+      viz: { t: 'solid', kind: 'pyramid', labels: { w: '6 cm', d: '6 cm', h: '5 cm' } },
       options: ['$180$', '$60$', '$30$', '$90$'],
       answer: 1,
       why: 'Taban alanı $36$ cm². $V = \\frac{1}{3} \\cdot 36 \\cdot 5 = 60$ cm³. $180$, üçte birini unutmakla bulunur (prizmanın hacmi).',
@@ -460,7 +668,18 @@ const piramit: Lesson = {
     {
       k: 'explain',
       text: '**Koni**: tabanı daire, tek tepesi olan cisimdir. Yükseklik $h$, taban yarıçapı $r$, yan kenar uzunluğu $s$ (**ana doğru**). Dik üçgenden $s^2 = r^2 + h^2$.\n\nKoni de aynı tabanlı silindirin üçte biridir: $V = \\frac{1}{3}\\pi r^2 h$.',
-      viz: { t: 'solid', kind: 'cone', labels: { r: 'r', h: 'h', s: 's' } },
+      viz: frontArcs(
+        {
+          t: 'geo',
+          pts: { T: [0, 4], O: [0, 0], A: [3, 0], B: [-3, 0] },
+          ellipses: [{ c: 'O', rx: 3, ry: 0.75, fill: 'info', tone: 'dim', dash: true }],
+          polys: [{ p: 'TOA', fill: 'acc', tone: 'acc' }],
+          segs: ['TB', { s: 'TA', label: 's' }, { s: 'TO', label: 'h', dash: true }, { s: 'OA', label: 'r' }],
+          rights: ['TOA'],
+          hide: ['T', 'O', 'A', 'B'],
+        },
+        [[0, 0, 3, 0.75, 'fg']],
+      ),
       rule: 'Koninin hacmi $V = \\frac{1}{3}\\pi r^2 h$ dir; ana doğru $s^2 = r^2 + h^2$.',
     },
     {
@@ -472,6 +691,7 @@ const piramit: Lesson = {
     {
       k: 'input',
       text: 'Yarıçapı $6$ cm, yüksekliği $5$ cm olan koninin hacmi kaç cm³ tür? ($\\pi = 3$ al.)',
+      viz: { t: 'solid', kind: 'cone', labels: { r: '6 cm', h: '5 cm' } },
       answer: 180,
       unit: 'cm³',
       hints: ['Formül: $\\frac{1}{3}\\pi r^2 h$.', '$\\pi = 3$ ise $\\frac{1}{3} \\cdot 3 = 1$ olur. Geriye $r^2 h$ kalır.'],
@@ -480,23 +700,44 @@ const piramit: Lesson = {
     {
       k: 'explain',
       text: '**Küre**: bir merkezden eşit uzaklıktaki noktaların oluşturduğu yüzeydir; yarıçapı $r$. Arşimet, küre yüzeyinin aynı yarıçaplı **dört dairenin** alanına eşit olduğunu buldu.\n\n$$A = 4\\pi r^2$$',
-      viz: { t: 'solid', kind: 'sphere', labels: { r: 'r' } },
+      viz: frontArcs({
+        t: 'geo',
+        pts: { O: [0, 0], R: [1, 0], P1: [3.2, 1.1], P2: [5.4, 1.1], P3: [3.2, -1.1], P4: [5.4, -1.1] },
+        circles: [{ c: 'O', r: 1, fill: 'info', tone: 'info' }, { c: 'P1', r: 1, fill: 'acc', tone: 'acc' }, { c: 'P2', r: 1, fill: 'acc', tone: 'acc' }, { c: 'P3', r: 1, fill: 'acc', tone: 'acc' }, { c: 'P4', r: 1, fill: 'acc', tone: 'acc' }],
+        ellipses: [{ c: 'O', rx: 1, ry: 0.25, tone: 'dim', dash: true }],
+        segs: [{ s: 'OR', label: 'r' }],
+        texts: [{ at: [1.75, 0], s: '=' }, { at: [3.2, 1.1], s: 'πr²', tone: 'acc' }, { at: [5.4, 1.1], s: 'πr²', tone: 'acc' }, { at: [3.2, -1.1], s: 'πr²', tone: 'acc' }, { at: [5.4, -1.1], s: 'πr²', tone: 'acc' }],
+        hide: ['O', 'R', 'P1', 'P2', 'P3', 'P4'],
+        note: 'Küre yüzeyi = aynı yarıçaplı 4 daire',
+      }, [[0, 0, 1, 0.25, 'dim']]),
       rule: 'Kürenin yüzey alanı $A = 4\\pi r^2$ dir.',
     },
     {
       k: 'explain',
-      text: 'Küreyi saran silindirin (yarıçap $r$, yükseklik $2r$) hacmi $2\\pi r^3$. Arşimet: küre bunun $\\frac{2}{3}$\'üdür. Sürgüyü kaydır.\n\n$$V = \\frac{4}{3}\\pi r^3$$',
+      text: 'Küreyi saran silindirin (yarıçap $r$, yükseklik $2r$) hacmi $2\\pi r^3$. Arşimet: küre bunun $\\frac{2}{3}$\'üdür. Sürgüyü oynat.\n\n$$V = \\frac{4}{3}\\pi r^3$$',
       viz: {
         t: 'dyn',
-        param: { label: 'Yarıçap', min: 1, max: 6, step: 1, value: 3, unit: ' cm' },
-        view: (v) => ({ t: 'solid', kind: 'sphere', labels: { r: String(v) } }),
-        caption: (v) => `$r = ${v}$: $V = \\frac{4}{3}\\pi \\cdot ${v}^3$, $A = 4\\pi \\cdot ${v}^2 = ${4 * v * v}\\pi$ cm².`,
+        param: { label: 'Yarıçap', min: 1, max: 5, step: 1, value: 3, unit: ' cm' },
+        view: (v) => ({
+          t: 'chart',
+          kind: 'bar',
+          title: 'Hacim (π cm³), yükseklik 2r',
+          hideValues: true,
+          data: [
+            { label: 'Koni', value: r3((2 * v ** 3) / 3), tone: 'info' },
+            { label: 'Küre', value: r3((4 * v ** 3) / 3), tone: 'acc' },
+            { label: 'Silindir', value: 2 * v ** 3, tone: 'vio' },
+          ],
+        }),
+        caption: (v) => `$r = ${v}$: silindir $2\\pi \\cdot ${v}^3 = ${2 * v ** 3}\\pi$. Küre bunun $\\frac{2}{3}$\'ü, koni $\\frac{1}{3}$\'ü: $1 : 2 : 3$.`,
+        play: true,
       },
       rule: 'Kürenin hacmi $V = \\frac{4}{3}\\pi r^3$ tür.',
     },
     {
       k: 'quiz',
       text: 'Yarıçapı $6$ cm olan kürenin hacmi kaç cm³ tür?',
+      viz: { t: 'solid', kind: 'sphere', labels: { r: '6 cm' } },
       options: ['$144\\pi$', '$288\\pi$', '$864\\pi$', '$48\\pi$'],
       answer: 1,
       why: '$V = \\frac{4}{3}\\pi \\cdot 6^3 = \\frac{4}{3}\\pi \\cdot 216 = 288\\pi$. $144\\pi$ yüzey alanıdır ($4\\pi \\cdot 36$). $864\\pi$, $\\frac{1}{3}$ unutulunca çıkar.',
@@ -507,6 +748,15 @@ const piramit: Lesson = {
       when: 'MÖ 225 dolayı',
       who: 'Arşimet, Siraküza',
       text: 'Arşimet, "Küre ve Silindir Üzerine" kitabında kürenin hacmini ve yüzey alanını buldu. Küre, kendisini saran silindirin hacminin $\\frac{2}{3}$\'üdür.\n\nBunu en değerli buluşu saydığı, mezar taşına silindir içinde bir küre çizilmesini istediği anlatılır.',
+      viz: frontArcs({
+        t: 'geo',
+        pts: { O: [0, 0], U: [0, 2], W: [0, -2], A: [-2, -2], B: [2, -2], C: [2, 2], D: [-2, 2] },
+        circles: [{ c: 'O', r: 2, fill: 'acc', tone: 'acc' }],
+        ellipses: [{ c: 'U', rx: 2, ry: 0.5, fill: 'vio', tone: 'vio' }, { c: 'W', rx: 2, ry: 0.5, tone: 'vio', dash: true }, { c: 'O', rx: 2, ry: 0.5, tone: 'dim', dash: true }],
+        segs: [{ s: 'AD', tone: 'vio' }, { s: 'BC', tone: 'vio' }],
+        hide: ['O', 'U', 'W', 'A', 'B', 'C', 'D'],
+        note: 'Küre, saran silindirin hacminin ⅔ ü',
+      }, [[0, -2, 2, 0.5, 'vio'], [0, 0, 2, 0.5, 'acc']]),
     },
     {
       k: 'explain',
