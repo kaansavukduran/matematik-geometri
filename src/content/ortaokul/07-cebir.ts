@@ -1,5 +1,5 @@
 // Ortaokul · Cebire giriş
-import type { Lesson } from '../types';
+import type { Geo, Lesson, Visual } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { poly, sgn, tex } from '../../core/num';
 
@@ -8,6 +8,35 @@ function opts(right: string, pool: string[]): string[] {
   const out: string[] = [];
   for (const w of pool) if (w !== right && !out.includes(w)) out.push(w);
   return out;
+}
+
+/** an equation solved on the balance step by step: the slider (and the play button) walks through the steps */
+function balanceSteps(list: { l: string; r: string; say: string }[]): Visual {
+  const at = (v: number) => list[Math.min(list.length, Math.max(1, Math.round(v))) - 1];
+  return {
+    t: 'dyn',
+    param: { label: 'Adım', min: 1, max: list.length, value: 1 },
+    view: (v) => ({ t: 'balance', left: at(v).l, right: at(v).r, tilt: 0 }),
+    caption: (v) => at(v).say,
+    play: true,
+  };
+}
+
+/** matchstick squares in a row: the first square in one colour, the 3 new sticks of every next square in another */
+function sticks(n: number): Geo {
+  const pts: Record<string, [number, number]> = {};
+  for (let i = 0; i <= 6; i++) {
+    pts[`A${i}`] = [i, 0];
+    pts[`B${i}`] = [i, 1];
+  }
+  const segs: { s: string; tone: 'info' | 'acc' }[] = [
+    { s: 'A0B0', tone: 'info' },
+    { s: 'A0A1', tone: 'info' },
+    { s: 'B0B1', tone: 'info' },
+    { s: 'A1B1', tone: 'info' },
+  ];
+  for (let i = 1; i < n; i++) segs.push({ s: `A${i}A${i + 1}`, tone: 'acc' }, { s: `B${i}B${i + 1}`, tone: 'acc' }, { s: `A${i + 1}B${i + 1}`, tone: 'acc' });
+  return { t: 'geo', pts, segs, hide: Object.keys(pts) };
 }
 
 // ---------------------------------------------------------------- Değişken
@@ -36,6 +65,7 @@ const degisken: Lesson = {
       k: 'quiz',
       text: '$n = 4$ iken $n + 3$ ifadesinin değeri kaçtır?',
       options: ['$12$', '$43$', '$7$', '$1$'],
+      viz: { t: 'table', head: ['Giriş $n$', 'Kural', 'Çıkış'], rows: [['$4$', '$n + 3$', { s: '?', tone: 'warn' }]] },
       answer: 2,
       why: '$n$ yerine $4$ yaz: $4 + 3 = 7$. $12$ çarpmadan, $43$ iki sayıyı yan yana yazmaktan çıkar.',
     },
@@ -52,6 +82,7 @@ const degisken: Lesson = {
     {
       k: 'quiz',
       text: 'Bir sayının 2 katının 5 eksiği hangi ifadedir?',
+      viz: { t: 'table', head: ['Söz', 'İfade'], rows: [['Bir sayı', '$n$'], ['2 katı', { s: '?', tone: 'warn' }], ['5 eksiği', { s: '?', tone: 'warn' }]] },
       options: ['$n - 10$', '$2(n - 5)$', '$2n + 5$', '$2n - 5$'],
       answer: 3,
       why: 'Önce 2 katı: $2n$. Sonra 5 eksiği: $2n - 5$. $2(n - 5)$ ise "5 eksiğinin 2 katı" demektir.',
@@ -62,14 +93,29 @@ const degisken: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Kare sayısı', min: 1, max: 6, value: 3 },
-        view: (v) => ({ t: 'grid', w: 6, h: 1, rects: Array.from({ length: v }, (_, i) => ({ x: i, y: 0, w: 1, h: 1, tone: 'info' as const })) }),
+        view: (v) => sticks(v),
         caption: (v) => `$n = ${v}$ için $3 \\cdot ${v} + 1 = ${3 * v + 1}$ çöp`,
+        play: true,
       },
       rule: 'Örüntünün kuralı $n$ cinsinden yazılır: $n$ yerine sıra sayısı konur.',
     },
     {
       k: 'example',
       text: '$5, 8, 11, 14, \\dots$ örüntüsünün kuralını bul. 20. terim kaçtır?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Terim sırası $n$', min: 1, max: 20, value: 4 },
+        view: (v) => ({
+          t: 'plot',
+          x: [0, 21],
+          y: [0, 66],
+          pts: Array.from({ length: v }, (_, i) => ({ x: i + 1, y: 3 * (i + 1) + 2, label: i + 1 === v ? `${3 * v + 2}` : undefined, tone: (i + 1 === v ? 'acc' : 'info') as 'acc' | 'info' })),
+          xLabel: 'n',
+          yLabel: 'terim',
+        }),
+        caption: (v) => `${v}. terim: $3 \\cdot ${v} + 2 = ${3 * v + 2}$`,
+        play: true,
+      },
       lines: [
         'Terimler her adımda $3$ artıyor. Kural $3n + ?$ biçiminde.',
         '$n = 1$ için $3 \\cdot 1 = 3$. Terim $5$ olmalı: $2$ eksik.',
@@ -81,6 +127,7 @@ const degisken: Lesson = {
     {
       k: 'input',
       text: '$n = 6$ iken $4n - 5$ ifadesinin değeri kaçtır?',
+      viz: { t: 'table', head: ['$n$', '$4n$', '$4n - 5$'], rows: [['$6$', '?', { s: '?', tone: 'warn' }]] },
       answer: 19,
       hints: ['$n$ yerine $6$ yaz: $4 \\cdot 6 - 5$.', 'Önce çarpmayı yap.'],
       solution: '$4 \\cdot 6 - 5 = 24 - 5 = 19$',
@@ -105,10 +152,12 @@ const degisken: Lesson = {
       when: 'MS 250 dolayı',
       who: 'Diophantos, İskenderiye',
       text: 'Diophantos, Arithmetica adlı eserinde bilinmeyen sayı için kısa bir işaret kullandı. Problemleri denklem gibi yazdı ve çözdü.\n\nBu, sözle anlatılan cebirden sembollü cebire atılan ilk adımdır.',
+      viz: { t: 'table', head: ['Sözle', 'Sembolle'], rows: [['Bir sayının 3 katının 4 fazlası', '$3n + 4$'], ['Bir sayının yarısı', '$\\dfrac{n}{2}$']] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'plot', x: [0, 12], y: [0, 120], fns: [{ f: (x) => 8 * x + 20, label: 'ücret = 8n + 20', tone: 'acc' }], pts: [{ x: 0, y: 20, label: '20 TL', tone: 'ok' }, { x: 5, y: 60, label: '5 km: 60 TL', tone: 'acc' }], xLabel: 'km', yLabel: 'TL', legend: 'br' },
       text: 'Taksi ücreti: açılış 20 TL, her km için 8 TL ise $n$ km için $8n + 20$ TL. Hesap tablosunda bir hücreye başka bir hücrenin adını yazarsan o hücre bir değişkendir.\n\nAlan ve hız formülleri de harflerle yazılır.',
     },
     {
@@ -249,6 +298,7 @@ const cebirselIfade: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Manavda 3 elma ile 4 elma alırsan 7 elma olur. 3 elma ile 4 armut alırsan "7 elma" diyemezsin; ayrı kalırlar.\n\nCebirde de böyle: $3x + 4x = 7x$ olur ama $3x + 4y$ daha kısa yazılamaz.',
+      viz: { t: 'dots', groups: [3, 4], perRow: 4, labels: ['3 elma (3x)', '4 armut (4y)'], tones: ['acc', 'info'] },
     },
     {
       k: 'explain',
@@ -259,6 +309,7 @@ const cebirselIfade: Lesson = {
     {
       k: 'quiz',
       text: '$7y - 4$ ifadesinde $y$ teriminin katsayısı kaçtır?',
+      viz: { t: 'table', head: ['1. terim', '2. terim'], rows: [['$7y$', '$-4$']] },
       options: ['$-4$', '$7$', '$y$', '$3$'],
       answer: 1,
       why: 'Katsayı, $y$ ile çarpılan sayıdır: $7$. $-4$ sabit terimdir.',
@@ -271,17 +322,41 @@ const cebirselIfade: Lesson = {
         param: { label: 'x değeri', min: 1, max: 9, value: 2 },
         view: (v) => ({ t: 'table', head: ['İfade', `$x = ${v}$ için`], rows: [['$3x + 5x$', `${3 * v + 5 * v}`], ['$8x$', `${8 * v}`]] }),
         caption: (v) => `İki ifade de $${8 * v}$ eder.`,
+        play: true,
       },
       rule: 'Yalnız benzer terimler toplanır: $3x + 5x = 8x$. Katsayılar toplanır, harf aynı kalır.',
     },
     {
       k: 'example',
-      text: '$4x + 3 + 2x - 1$ ifadesini sadeleştir.',
+      text: '$4x + 3 + 2x - 1$ ifadesini sadeleştir. Tahtada her terim bir karo.',
+      viz: {
+        t: 'grid',
+        w: 10,
+        h: 3,
+        rects: [
+          ...[0, 1, 2, 3, 7, 8].map((x) => ({ x, y: 0, w: 1, h: 3, label: 'x', tone: 'info' as const })),
+          ...[4, 5, 6].map((x) => ({ x, y: 0, w: 1, h: 1, label: '1', tone: 'ok' as const })),
+          { x: 9, y: 0, w: 1, h: 1, label: '−1', tone: 'err' },
+        ],
+        note: 'Uzun karo: x. Küçük karo: 1. Kırmızı: eksi.',
+      },
       lines: ['Benzer terimleri bul: $4x$ ile $2x$; $3$ ile $-1$.', '$x$ terimleri: $4x + 2x = 6x$', 'Sabit terimler: $3 - 1 = 2$', 'Sonuç: $6x + 2$'],
     },
     {
       k: 'input',
       text: '$7x + 5 - 3x - 2$ sadeleşince $ax + b$ olur. $a + b$ kaçtır?',
+      viz: {
+        t: 'grid',
+        w: 10,
+        h: 4,
+        rects: [
+          ...[0, 1, 2, 3, 4, 5, 6].map((x) => ({ x, y: 1, w: 1, h: 3, label: 'x', tone: 'info' as const })),
+          ...[7, 8, 9].map((x) => ({ x, y: 1, w: 1, h: 3, label: '−x', tone: 'err' as const })),
+          ...[0, 1, 2, 3, 4].map((x) => ({ x, y: 0, w: 1, h: 1, label: '1', tone: 'ok' as const })),
+          ...[5, 6].map((x) => ({ x, y: 0, w: 1, h: 1, label: '−1', tone: 'err' as const })),
+        ],
+        note: 'Kırmızı karolar eksi terimlerdir.',
+      },
       answer: 7,
       hints: ['$x$ terimleri: $7x - 3x$.', 'Sabit terimler: $5 - 2$.'],
       solution: '$7x - 3x = 4x$ ve $5 - 2 = 3$. İfade $4x + 3$. $a + b = 4 + 3 = 7$.',
@@ -289,12 +364,19 @@ const cebirselIfade: Lesson = {
     {
       k: 'explain',
       text: 'Bir sayıyla çarpma: sayı parantezin içindeki **her** terimle çarpılır. Çünkü $3(x + 2)$, üç tane $(x + 2)$ demektir: $3x + 6$.\n\nAlan modeli: genişliği $x + 2$, yüksekliği $3$ olan dikdörtgen iki parçadır.',
-      viz: { t: 'grid', w: 6, h: 3, rects: [{ x: 0, y: 0, w: 4, h: 3, label: '3x', tone: 'info' }, { x: 4, y: 0, w: 2, h: 3, label: '6', tone: 'ok' }], note: 'Çizimde x = 4 alındı.' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'x değeri', min: 1, max: 6, value: 4 },
+        view: (v) => ({ t: 'grid', w: 8, h: 3, rects: [{ x: 0, y: 0, w: v, h: 3, label: '3x', tone: 'info' }, { x: v, y: 0, w: 2, h: 3, label: '6', tone: 'ok' }] }),
+        caption: (v) => `$x = ${v}$: alan $3 \\cdot ${v + 2} = ${3 * (v + 2)}$, parçalar $3 \\cdot ${v} + 6 = ${3 * v + 6}$`,
+        play: true,
+      },
       rule: 'Parantezle çarpma: $a(x + b) = ax + ab$.',
     },
     {
       k: 'quiz',
       text: '$4(2x - 3)$ ifadesi hangisine eşittir?',
+      viz: { t: 'table', head: ['$\\cdot$', '$2x$', '$-3$'], rows: [['$4$', { s: '?', tone: 'warn' }, { s: '?', tone: 'warn' }]] },
       options: ['$8x - 3$', '$6x - 7$', '$8x + 12$', '$8x - 12$'],
       answer: 3,
       why: '$4$, hem $2x$ ile hem $-3$ ile çarpılır: $8x - 12$. $8x - 3$, ikinci terimi çarpmayı unutmaktır.',
@@ -303,11 +385,13 @@ const cebirselIfade: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Parantezin önünde eksi varsa içteki her terimin işareti değişir. Çünkü eksi, $-1$ ile çarpmaktır: $-(x - 3) = -x + 3$.\n\n$5x - (2x - 1) = 5x - 2x + 1 = 3x + 1$',
+      viz: { t: 'table', head: ['Parantezin içi', '$-1$ ile çarpınca'], rows: [['$x$', '$-x$'], ['$-3$', '$+3$']] },
       rule: 'Parantez önündeki eksi, içteki her terimin işaretini değiştirir.',
     },
     {
       k: 'input',
       text: '$3(x + 4) - 2x$ ifadesinin $x = 5$ iken değeri kaçtır?',
+      viz: { t: 'grid', w: 9, h: 3, rects: [{ x: 0, y: 0, w: 5, h: 3, label: '3x', tone: 'info' }, { x: 5, y: 0, w: 4, h: 3, label: '12', tone: 'ok' }], note: 'Alan modeli: 3(x + 4), x = 5 iken.' },
       answer: 17,
       hints: ['Önce parantezi aç: $3x + 12$.', 'Sonra benzer terimleri topla ve $x = 5$ yaz.'],
       solution: '$3x + 12 - 2x = x + 12$. $x = 5$ için $17$.',
@@ -322,6 +406,22 @@ const cebirselIfade: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: {
+        t: 'dyn',
+        param: { label: 'GB', min: 0, max: 10, value: 4 },
+        view: (v) => ({
+          t: 'plot',
+          x: [0, 10],
+          y: [0, 110],
+          fns: [{ f: (x) => 2 * x + 30, label: '2x + 30', tone: 'dim', dash: true }, { f: (x) => 7 * x + 30, label: '7x + 30', tone: 'acc' }],
+          pts: [{ x: v, y: 7 * v + 30, label: `${7 * v + 30} TL`, tone: 'acc' }],
+          xLabel: 'GB',
+          yLabel: 'TL',
+          legend: 'br',
+        }),
+        caption: (v) => `$x = ${v}$: $2 \\cdot ${v} + 30 + 5 \\cdot ${v} = ${7 * v + 30}$ TL`,
+        play: true,
+      },
       text: 'Fatura: sabit ücret 30 TL, her GB için 2 TL ise $2x + 30$. Ek paket alırsan $2x + 30 + 5x$ olur, sadeleşince $7x + 30$.\n\nHesap tablosu ve programlar da ifadeleri böyle sadeleştirir.',
     },
     {
@@ -466,6 +566,7 @@ const denklemTerazi: Lesson = {
     {
       k: 'explain',
       text: '**Denklem**, bilinmeyen içeren bir eşitliktir. Eşittir işareti terazinin dengesi gibidir: iki taraf aynı değerdedir.\n\nDenklemi çözmek, bilinmeyenin değerini bulmaktır. Bu değere **çözüm** denir.',
+      viz: { t: 'table', head: ['Eşitlik', 'Ne zaman doğru?'], rows: [['$3 + 4 = 7$', 'her zaman'], ['$x + 3 = 7$', 'yalnız bir $x$ değerinde']] },
       rule: 'Denklem, bilinmeyen içeren eşitliktir. Eşitlik, iki tarafın aynı değerde olduğu bir dengedir.',
     },
     {
@@ -476,6 +577,7 @@ const denklemTerazi: Lesson = {
         param: { label: 'Kutu (kg)', min: 1, max: 8, value: 2 },
         view: (v) => ({ t: 'balance', left: `${v} + 3`, right: '7', tilt: tilt(v + 3, 7) }),
         caption: (v) => `Sol: $${v} + 3 = ${v + 3}$. Sağ: $7$.`,
+        play: true,
       },
     },
     {
@@ -489,7 +591,11 @@ const denklemTerazi: Lesson = {
     {
       k: 'explain',
       text: 'Terazi dengedeyken iki kefeden **aynı** ağırlığı alırsan denge bozulmaz. $x + 3 = 7$ için iki yandan $3$ çıkar: $x = 4$.\n\nEklemek için de aynı şey geçerlidir.',
-      viz: { t: 'balance', left: 'x', right: '4', tilt: 0 },
+      viz: balanceSteps([
+        { l: 'x + 3', r: '7', say: 'Başlangıç: $x + 3 = 7$, terazi dengede.' },
+        { l: 'x + 3 − 3', r: '7 − 3', say: 'İki kefeden de $3$ kg al. Denge sürer.' },
+        { l: 'x', r: '4', say: 'Kutu yalnız kaldı: $x = 4$.' },
+      ]),
       rule: 'Denklemin iki yanına aynı sayıyı ekleyebilir ya da iki yanından aynı sayıyı çıkarabilirsin.',
     },
     {
@@ -501,12 +607,17 @@ const denklemTerazi: Lesson = {
     {
       k: 'explain',
       text: 'Bir kefede 3 aynı kutu, öbüründe 12 kg var: $3x = 12$. Her kefeyi 3 eşit parçaya bölersen bir kutu 4 kg çıkar.\n\nİki yanı $0$ olmayan aynı sayıyla bölebilir ya da çarpabilirsin.',
-      viz: { t: 'balance', left: '3x', right: '12', tilt: 0 },
+      viz: balanceSteps([
+        { l: '3x', r: '12', say: 'Bir kefede 3 kutu, öbüründe $12$ kg.' },
+        { l: 'x + x + x', r: '4 + 4 + 4', say: 'İki kefeyi de 3 eşit parçaya böl.' },
+        { l: 'x', r: '4', say: 'Bir parça bir parçaya eşit: $x = 4$.' },
+      ]),
       rule: 'Denklemin iki yanını 0 olmayan aynı sayıyla çarpabilir veya bölebilirsin.',
     },
     {
       k: 'input',
       text: '$4x = 28$ denkleminde $x$ kaçtır?',
+      viz: { t: 'balance', left: '4x', right: '28', tilt: 0 },
       answer: 7,
       hints: ['İki yanı $4$\'e böl.'],
       solution: '$4x : 4 = 28 : 4$, yani $x = 7$.',
@@ -514,6 +625,7 @@ const denklemTerazi: Lesson = {
     {
       k: 'quiz',
       text: '$x - 4 = 9$ denkleminde $x$\'i yalnız bırakmak için hangi işlem dengeyi bozmaz?',
+      viz: { t: 'balance', left: 'x − 4', right: '9', tilt: 0 },
       options: ['Yalnız sol yana 4 eklemek', 'Sol yana 4 eklemek, sağdan 4 çıkarmak', 'İki yana da 4 eklemek', 'Yalnız sağ yandan 4 çıkarmak'],
       answer: 2,
       why: 'Denge, iki yana aynı işlem yapılınca korunur. Sol yandaki $-4$ yok olsun diye iki yana $4$ eklenir.',
@@ -527,6 +639,7 @@ const denklemTerazi: Lesson = {
     {
       k: 'input',
       text: '$x - 4 = 9$ denkleminde $x$ kaçtır?',
+      viz: { t: 'balance', left: 'x − 4', right: '9', tilt: 0 },
       answer: 13,
       hints: ['Sol yandaki $-4$\'ü yok etmek için iki yana aynı sayıyı ekle.'],
       solution: 'İki yana $4$ ekle: $x - 4 + 4 = 9 + 4$, yani $x = 13$.',
@@ -671,17 +784,25 @@ const denklemCozme: Lesson = {
         param: { label: 'x değeri', min: 0, max: 8, value: 2 },
         view: (v) => ({ t: 'balance', left: `2·${v} + 3`, right: '11', tilt: tilt(2 * v + 3, 11) }),
         caption: (v) => `Sol: $2 \\cdot ${v} + 3 = ${2 * v + 3}$. Sağ: $11$.`,
+        play: true,
       },
       rule: '$ax + b = c$: önce iki yandan $b$ çıkar, sonra iki yanı $a$\'ya böl.',
     },
     {
       k: 'example',
       text: '$3x - 5 = 16$ denklemini çöz.',
+      viz: balanceSteps([
+        { l: '3x − 5', r: '16', say: 'Başlangıç: $3x - 5 = 16$.' },
+        { l: '3x − 5 + 5', r: '16 + 5', say: 'İki yana $5$ ekle.' },
+        { l: '3x', r: '21', say: 'Sabit terim gitti: $3x = 21$.' },
+        { l: 'x', r: '7', say: 'İki yanı $3$\'e böl: $x = 7$.' },
+      ]),
       lines: ['Sabit terim $-5$. İki yana $5$ ekle: $3x = 21$', 'Katsayı $3$. İki yanı $3$\'e böl: $x = 7$', 'Denetle: $3 \\cdot 7 - 5 = 16$. Doğru.'],
     },
     {
       k: 'quiz',
       text: '$2x + 7 = 15$ denkleminin çözümü kaçtır?',
+      viz: { t: 'balance', left: '2x + 7', right: '15', tilt: 0 },
       options: ['$11$', '$4$', '$8$', '$22$'],
       answer: 1,
       why: 'İki yandan $7$ çıkar: $2x = 8$. İki yanı $2$\'ye böl: $x = 4$. $11$, $7$\'yi unutmaktan çıkar.',
@@ -689,6 +810,7 @@ const denklemCozme: Lesson = {
     {
       k: 'input',
       text: '$5x - 3 = 22$ denkleminde $x$ kaçtır?',
+      viz: { t: 'balance', left: '5x − 3', right: '22', tilt: 0 },
       answer: 5,
       hints: ['Önce iki yana $3$ ekle.', '$5x = 25$ olur. Katsayıyı yok et.'],
       solution: '$5x = 25$, buradan $x = 5$.',
@@ -696,7 +818,12 @@ const denklemCozme: Lesson = {
     {
       k: 'explain',
       text: 'Bilinmeyen iki yanda da olabilir: $5x + 2 = 2x + 14$. Önce $x$\'li terimleri tek yana topla: iki yandan $2x$ çıkar.\n\n$3x + 2 = 14$. Sonra $2$ çıkar: $3x = 12$. Böl: $x = 4$.',
-      viz: { t: 'balance', left: '5x + 2', right: '2x + 14', tilt: 0 },
+      viz: balanceSteps([
+        { l: '5x + 2', r: '2x + 14', say: 'Başlangıç: iki kefede de kutu var.' },
+        { l: '3x + 2', r: '14', say: 'İki kefeden $2x$ çıkar.' },
+        { l: '3x', r: '12', say: 'İki kefeden $2$ çıkar.' },
+        { l: 'x', r: '4', say: 'İki yanı $3$\'e böl: $x = 4$.' },
+      ]),
       rule: 'Bilinmeyen iki yandaysa önce $x$\'li terimleri tek yana topla, sonra sabitleri öbür yana.',
     },
     {
@@ -707,11 +834,13 @@ const denklemCozme: Lesson = {
     {
       k: 'explain',
       text: 'Parantezli denklemde iki yol var. $3(x - 2) = 12$ için:\n\n- İki yanı $3$\'e böl: $x - 2 = 4$, $x = 6$.\n- Parantezi aç: $3x - 6 = 12$, $3x = 18$, $x = 6$.\n\nİki yol aynı sonucu verir.',
+      viz: { t: 'balance', left: '3(x − 2)', right: '12', tilt: 0 },
       rule: 'Parantezli denklemde ya iki yanı çarpana böl ya da parantezi aç.',
     },
     {
       k: 'input',
       text: '$2(x + 3) = 18$ denkleminde $x$ kaçtır?',
+      viz: { t: 'balance', left: '2(x + 3)', right: '18', tilt: 0 },
       answer: 6,
       hints: ['İki yanı $2$\'ye bölebilirsin.', '$x + 3 = 9$ olur.'],
       solution: '$x + 3 = 9$, buradan $x = 6$. Denetle: $2 \\cdot 9 = 18$.',
@@ -725,6 +854,7 @@ const denklemCozme: Lesson = {
     {
       k: 'quiz',
       text: 'Hangi sayı $3x - 4 = 11$ denkleminin çözümüdür?',
+      viz: { t: 'balance', left: '3x − 4', right: '11', tilt: 0 },
       options: ['$x = 3$', '$x = 4$', '$x = 5$', '$x = 7$'],
       answer: 2,
       why: '$x = 5$ için $3 \\cdot 5 - 4 = 11$. Diğerlerinde sol yan $5$, $8$ ve $17$ çıkar.',
@@ -739,6 +869,17 @@ const denklemCozme: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: {
+        t: 'plot',
+        x: [0, 8],
+        y: [0, 70],
+        fns: [{ f: (x) => 5 * x + 20, label: 'fatura = 5x + 20', tone: 'acc' }],
+        hlines: [45],
+        pts: [{ x: 5, y: 45, label: '45 TL', tone: 'ok' }],
+        xLabel: 'GB',
+        yLabel: 'TL',
+        legend: 'br',
+      },
       text: 'Fatura, kargo ücreti, taksimetre ve yakıt hesabı hep $ax + b = c$ biçimindedir. Bilinen toplamdan, kullandığın miktarı bulursun.\n\nBir algoritma da böyledir: adımları sırayla uygularsın.',
     },
     {
@@ -818,6 +959,15 @@ const denklemCozme: Lesson = {
 };
 
 // ---------------------------------------------------------------- Denklem kurma
+
+/** a bar model: Ali is one box x, the father three boxes x; together 48 */
+const tape: Geo = {
+  t: 'geo',
+  pts: { A1: [0, 2], A2: [1, 2], A3: [1, 3], A4: [0, 3], B0: [0, 0], B1: [1, 0], B2: [2, 0], B3: [3, 0], C0: [0, 1], C1: [1, 1], C2: [2, 1], C3: [3, 1] },
+  polys: [{ p: 'A1A2A3A4', fill: 'acc' }, { p: 'B0B1C1C0', fill: 'info' }, { p: 'B1B2C2C1', fill: 'info' }, { p: 'B2B3C3C2', fill: 'info' }],
+  texts: [{ at: [-0.8, 2.5], s: 'Ali' }, { at: [-0.9, 0.5], s: 'Baba' }, { at: [0.5, 2.5], s: 'x' }, { at: [0.5, 0.5], s: 'x' }, { at: [1.5, 0.5], s: 'x' }, { at: [2.5, 0.5], s: 'x' }, { at: [1.5, -0.6], s: 'İkisi birlikte: 48' }],
+  hide: ['A1', 'A2', 'A3', 'A4', 'B0', 'B1', 'B2', 'B3', 'C0', 'C1', 'C2', 'C3'],
+};
 const denklemProblem: Lesson = {
   id: 'ort-denklem-problem',
   goal: 'Sözel bir problemde bilinmeyeni seçebilir, problemi denkleme çevirip çözebilir ve yanıtı problemde denetleyebilirsin.',
@@ -831,11 +981,17 @@ const denklemProblem: Lesson = {
     {
       k: 'explain',
       text: 'Problem çözerken beş adım izle:\n\n1. Sorulanı bul.\n2. Bilinmeyene $x$ de.\n3. Cümleyi denkleme çevir.\n4. Denklemi çöz.\n5. Yanıtı problemde dene.',
+      viz: { t: 'table', head: ['Adım', 'İlk sorudaki hâli'], rows: [['1. Sorulan', 'bir sayı'], ['2. Bilinmeyen', '$x$'], ['3. Denklem', '$3x + 4 = 19$'], ['4. Çözüm', '$x = 5$'], ['5. Deneme', '$3 \\cdot 5 + 4 = 19$']] },
       rule: 'Önce sorulanı bul, bilinmeyene x de, denklemi kur, çöz, sonra problemde dene.',
     },
     {
       k: 'example',
       text: 'Bir sayının 2 katının 5 eksiği 17. Sayı kaçtır?',
+      viz: balanceSteps([
+        { l: '2x − 5', r: '17', say: 'Cümlenin denklemi: $2x - 5 = 17$.' },
+        { l: '2x', r: '22', say: 'İki yana $5$ ekle.' },
+        { l: 'x', r: '11', say: 'İki yanı $2$\'ye böl: $x = 11$.' },
+      ]),
       lines: ['Sayıya $x$ de. 2 katı: $2x$. 5 eksiği: $2x - 5$.', 'Denklem: $2x - 5 = 17$', 'İki yana $5$ ekle: $2x = 22$', 'İki yanı $2$\'ye böl: $x = 11$', 'Denetle: $2 \\cdot 11 - 5 = 17$. Doğru.'],
     },
     {
@@ -851,14 +1007,16 @@ const denklemProblem: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Kaç yıl sonra', min: 0, max: 10, value: 0 },
-        view: (v) => ({ t: 'table', head: ['Kişi', 'Yaş'], rows: [['Ali', `${10 + v}`], ['Baba', `${40 + v}`], ['Fark', '30']] }),
+        view: (v) => ({ t: 'chart', kind: 'bar', data: [{ label: 'Ali', value: 10 + v, tone: 'acc' }, { label: 'Baba', value: 40 + v, tone: 'info' }], unit: 'yaş', yMax: 50 }),
         caption: (v) => `${v} yıl sonra yaşlar $${10 + v}$ ve $${40 + v}$. Fark hep $30$.`,
+        play: true,
       },
       rule: 'Yaş farkı değişmez. Herkes aynı yıl sayısı kadar yaşlanır.',
     },
     {
       k: 'input',
       text: 'Ece\'nin yaşı $x$. Annesi Ece\'nin 3 katı yaşında. 4 yıl sonra annesi Ece\'nin 2 katı olacak. Ece şimdi kaç yaşında?',
+      viz: { t: 'table', head: ['Kişi', 'Şimdi', '4 yıl sonra'], rows: [['Ece', '$x$', { s: '?', tone: 'warn' }], ['Anne', '$3x$', { s: '?', tone: 'warn' }]] },
       answer: 4,
       unit: 'yaş',
       hints: ['Şimdi: Ece $x$, anne $3x$. 4 yıl sonra: $x + 4$ ve $3x + 4$.', 'Denklem: $3x + 4 = 2(x + 4)$.'],
@@ -872,11 +1030,17 @@ const denklemProblem: Lesson = {
     {
       k: 'example',
       text: 'Ece 120 TL verdi. Tanesi 15 TL olan defterlerden aldı ve 45 TL para üstü aldı. Kaç defter aldı?',
+      viz: balanceSteps([
+        { l: '15x + 45', r: '120', say: 'Ödenen ve para üstü, verilen paraya eşit.' },
+        { l: '15x', r: '75', say: 'İki yandan $45$ çıkar.' },
+        { l: 'x', r: '5', say: 'İki yanı $15$\'e böl: $x = 5$ defter.' },
+      ]),
       lines: ['Defter sayısı $x$. Ödenen: $15x$.', 'Verilen $=$ ödenen $+$ para üstü', '$15x + 45 = 120$', 'İki yandan $45$ çıkar: $15x = 75$', '$x = 5$ defter. Denetle: $75 + 45 = 120$.'],
     },
     {
       k: 'input',
       text: 'Bir taksi açılışta 20 TL alıyor ve her km için 8 TL ekliyor. Ücret 100 TL oldu. Kaç km gidildi?',
+      viz: { t: 'balance', left: '8x + 20', right: '100', tilt: 0 },
       answer: 10,
       unit: 'km',
       hints: ['Km sayısına $x$ de. Ücret: $8x + 20$.', 'Denklem: $8x + 20 = 100$.'],
@@ -885,11 +1049,13 @@ const denklemProblem: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Bulduğun $x$ her zaman sorulan değildir. Ali $x$ yaşında, babası $3x$, yaşları toplamı 48: $4x = 48$, $x = 12$.\n\nSoru babayı soruyorsa yanıt $3 \\cdot 12 = 36$. Son satıra sorulanı yaz.',
+      text: 'Bulduğun $x$ her zaman sorulan değildir. Ali $x$ yaşında, babası $3x$, yaşları toplamı 48: $4x = 48$, $x = 12$.\n\nSoru babayı soruyorsa $x$ yetmez: $3x$'i hesapla. Son satıra sorulanı yaz.',
+      viz: tape,
     },
     {
       k: 'quiz',
       text: 'Ali\'nin yaşı $x$, babası 3 katı yaşında ve yaşları toplamı 48. Baba kaç yaşındadır?',
+      viz: tape,
       options: ['$12$', '$16$', '$36$', '$24$'],
       answer: 2,
       why: '$x + 3x = 48$, $x = 12$ (Ali). Baba $3 \\cdot 12 = 36$. $12$ Ali\'nin yaşıdır.',
@@ -904,6 +1070,7 @@ const denklemProblem: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'table', head: ['Cümle', 'Denklem'], rows: [['Sabit 20 TL, GB başı 5 TL, fatura 45 TL', '$5x + 20 = 45$'], ['2 saatte 120 km yol gidildi', '$2x = 120$']] },
       text: 'Mağaza indirimi, telefon tarifesi, harçlık hesabı, yol ve süre problemleri: hepsi önce cümleyle gelir, sonra denkleme dönüşür.\n\nYazılımcılar da bir isteği önce bir denklem ya da formüle çevirir.',
     },
     {
@@ -1045,7 +1212,12 @@ const esitsizlik: Lesson = {
     {
       k: 'explain',
       text: 'Çözümleri sayı doğrusunda göster. $x > 2$ için $2$ çözüm değil: **boş daire**. $x \\ge 2$ için $2$ çözüm: **dolu daire**. Renkli kısım tüm çözümleri gösterir.',
-      viz: { t: 'numline', min: -2, max: 8, ranges: [{ from: 2, openFrom: true }], marks: [{ x: 2, label: '2' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eşitlik (0: yok, 1: var)', min: 0, max: 1, value: 0 },
+        view: (v) => ({ t: 'numline', min: -2, max: 8, ranges: [{ from: 2, openFrom: v === 0 }], marks: [{ x: 2, label: '2' }] }),
+        caption: (v) => (v === 0 ? '$x > 2$: $2$ çözüm değil, boş daire.' : '$x \\ge 2$: $2$ de çözüm, dolu daire.'),
+      },
       rule: 'Boş daire: sayı çözüme dahil değil ($<$, $>$). Dolu daire: dahil ($\\le$, $\\ge$).',
     },
     {
@@ -1065,6 +1237,13 @@ const esitsizlik: Lesson = {
     {
       k: 'explain',
       text: 'İki yana aynı sayıyı eklersen ya da çıkarırsan sıralama bozulmaz: $2 < 5$ ise $2 + 3 < 5 + 3$. Pozitif sayıyla çarparsan da bozulmaz: $2 \\cdot 4 < 5 \\cdot 4$.\n\nYön değişmez.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eklenen sayı', min: -3, max: 5, value: 3 },
+        view: (v) => ({ t: 'numline', min: -2, max: 11, marks: [{ x: 2 + v, label: `${2 + v}`, tone: 'acc' }, { x: 5 + v, label: `${5 + v}`, tone: 'info' }] }),
+        caption: (v) => `$2 ${v < 0 ? '-' : '+'} ${Math.abs(v)} = ${2 + v}$ ve $5 ${v < 0 ? '-' : '+'} ${Math.abs(v)} = ${5 + v}$: hâlâ $${2 + v} < ${5 + v}$`,
+        play: true,
+      },
       rule: 'Toplama, çıkarma, pozitif sayıyla çarpma veya bölme eşitsizliğin yönünü değiştirmez.',
     },
     {
@@ -1088,6 +1267,7 @@ const esitsizlik: Lesson = {
           marks: [{ x: 2, label: '2', tone: 'dim' }, { x: 5, label: '5', tone: 'dim' }, { x: 2 * v, label: `${2 * v}`, tone: 'warn' }, { x: 5 * v, label: `${5 * v}`, tone: 'warn' }],
         }),
         caption: (v) => `$2 < 5$ iken $${2 * v} > ${5 * v}$`,
+        play: true,
       },
       rule: 'Negatif sayıyla çarpınca veya bölünce eşitsizliğin yönü değişir.',
     },
@@ -1110,15 +1290,18 @@ const esitsizlik: Lesson = {
       when: '1631',
       who: 'Thomas Harriot, İngiltere',
       text: 'Aynı yıl iki kitap basıldı. Oughtred\'in kitabında çarpma için $\\times$ işareti vardı. Harriot\'ın ölümünden sonra basılan kitabında ise $<$ ve $>$ işaretleri.\n\nBu işaretler bugün de aynı.',
+      viz: { t: 'table', head: ['İşaret', 'Anlamı', 'Kitap'], rows: [['$<$, $>$', 'küçüktür, büyüktür', 'Harriot, 1631'], ['$\\times$', 'çarpma', 'Oughtred, 1631']] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'numline', min: 0, max: 120, step: 10, ranges: [{ from: 0, to: 90 }], marks: [{ x: 90, label: '90 km/sa' }] },
       text: 'Yaş sınırı (en az 18), asansör kapasitesi (en çok 8 kişi), hız sınırı ($x \\le 90$ km/sa), bütçe (en çok 200 TL): hepsi eşitsizliktir.\n\nTelefonda pil yüzde 20\'nin altına inince çıkan uyarı da bir eşitsizliktir.',
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'table', head: ['Eşitsizlik', 'Sayı doğrusunda'], rows: [['$x > 2$', '$2$\'de boş daire'], ['$x \\ge 2$', '$2$\'de dolu daire'], ['$-x < 3$', 'yön döner: $x > -3$']] },
       text: '- $<$, $>$, $\\le$, $\\ge$: sivri uç küçüğe bakar.\n- Boş daire: dahil değil. Dolu daire: dahil.\n- Negatifle çarpınca ya da bölünce yön değişir.\n\nKarıştırma: $x > 2$ (2 yok) ile $x \\ge 2$ (2 var).',
     },
   ],
