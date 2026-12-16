@@ -65,3 +65,17 @@ describe('pullar ve dizi', () => {
     expect(vizHtml({ t: 'array', rows: 3, cols: 4, hideCount: true })).not.toContain('3 satır × 4 sütun');
   });
 });
+
+describe('geo: nokta rengi ve adsız nokta', () => {
+  const base = { t: 'geo' as const, pts: { A: [0, 0] as [number, number], B: [2, 0] as [number, number], C: [1, 2] as [number, number] }, polys: ['ABC'] };
+  it('renkli nokta büyük daire olur', () => {
+    const a = vizHtml({ ...base, ptTone: { A: 'err' } });
+    expect(a).toMatch(/r="7"/);
+    clean(a);
+  });
+  it('adsız nokta çizilir ama adı yazılmaz', () => {
+    const a = vizHtml({ ...base, noName: ['C'] });
+    expect(a).not.toMatch(/>C</);
+    expect(a).toMatch(/>A</);
+  });
+});

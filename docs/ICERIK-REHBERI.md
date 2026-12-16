@@ -125,7 +125,9 @@ Zorunlu olanlar (kod denetler):
   angles: ['ABC', { a: 'ABC', label: '60°' }],          // B köşesindeki açı (BA ile BC arası)
   rights: ['BAC'],                                      // A köşesine dik açı işareti
   texts: [{ at: [1, 1], s: '12 cm²' }],
-  hide: ['P'],                                          // adı yazılmayan yardımcı nokta
+  hide: ['P'],                                          // hiç çizilmeyen yardımcı nokta (ne nokta ne ad)
+  noName: ['Q'],                                        // nokta çizilir, adı yazılmaz
+  ptTone: { A: 'acc', B: 'info' },                      // büyük renkli nokta (çizge boyama)
   axes: true,                                           // koordinat eksenleri ve ızgara
   note: 'Şekil ölçekli değildir.' }
 

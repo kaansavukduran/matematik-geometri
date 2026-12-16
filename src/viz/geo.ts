@@ -220,7 +220,9 @@ export function geo(v: Geo): string {
   for (const [name, raw] of Object.entries(pts)) {
     if (hide.has(name)) continue;
     const p = S(raw);
-    front += circle(p[0], p[1], 2.6, { tone: 'fg', fill: col('fg'), w: 0 });
+    const pt = v.ptTone?.[name];
+    front += pt ? circle(p[0], p[1], 7, { tone: 'fg', fill: col(pt), w: 1.2 }) : circle(p[0], p[1], 2.6, { tone: 'fg', fill: col('fg'), w: 0 });
+    if (v.noName?.includes(name)) continue;
     // away from the neighbours; with no neighbours, away from the centre
     let dir: P = [0, 0];
     for (const nb of edges.get(name) ?? []) {
@@ -231,7 +233,7 @@ export function geo(v: Geo): string {
     if (Math.hypot(dir[0], dir[1]) < 0.35) dir = [p[0] - cen[0], p[1] - cen[1]];
     if (Math.hypot(dir[0], dir[1]) < 0.01) dir = [0.7, -0.7];
     const u = unit(dir);
-    front += text(p[0] + u[0] * 13, p[1] + u[1] * 13 + 4.5, name, { size: 13.5, bold: true, halo: true });
+    front += text(p[0] + u[0] * (pt ? 17 : 13), p[1] + u[1] * (pt ? 17 : 13) + 4.5, name, { size: 13.5, bold: true, halo: true });
   }
   for (const t of v.texts ?? []) {
     const p = S(t.at);

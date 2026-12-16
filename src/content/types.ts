@@ -125,6 +125,10 @@ export interface Geo {
   texts?: { at: [number, number]; s: string; tone?: Tone }[];
   /** points whose name is not written (helper points) */
   hide?: string[];
+  /** points drawn as a big coloured dot (a vertex colouring: { A: 'acc', B: 'info' }) */
+  ptTone?: Record<string, Tone>;
+  /** points that are drawn but whose name is not written */
+  noName?: string[];
   /** coordinate axes and a grid behind the drawing */
   axes?: boolean;
   /** a line under the drawing, for example 'Şekil ölçekli değildir.' */
