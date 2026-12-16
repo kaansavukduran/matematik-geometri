@@ -1049,7 +1049,7 @@ const denklemProblem: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Bulduğun $x$ her zaman sorulan değildir. Ali $x$ yaşında, babası $3x$, yaşları toplamı 48: $4x = 48$, $x = 12$.\n\nSoru babayı soruyorsa $x$ yetmez: $3x$'i hesapla. Son satıra sorulanı yaz.',
+      text: 'Bulduğun $x$ her zaman sorulan değildir. Ali $x$ yaşında, babası $3x$, yaşları toplamı 48: $4x = 48$, $x = 12$.\n\nSoru babayı soruyorsa $x$ yetmez: $3x$\'i hesapla. Son satıra sorulanı yaz.',
       viz: tape,
     },
     {
