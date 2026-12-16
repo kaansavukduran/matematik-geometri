@@ -23,7 +23,7 @@ export function onboarding(done: (firstLesson: string | null) => void): HTMLElem
   const dots = (n: number) => h('div', { class: 'ob-dots', 'aria-hidden': 'true' }, ...[0, 1].map((i) => h('span', { class: i === n ? 'on' : i < n ? 'past' : '' })));
 
   function welcome() {
-    const go = h('button', { class: 'btn primary', type: 'button', onclick: choose }, 'Başla');
+    const go = h('button', { class: 'btn primary', type: 'button', onclick: () => choose() }, 'Başla');
     clear(
       card,
       dots(0),
