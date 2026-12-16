@@ -181,7 +181,7 @@ export function dots(v: Dots): string {
       const cx = x + R + (i % per) * sp;
       const cy = 12 + R + Math.floor(i / per) * sp;
       const struck = seen >= strikeFrom;
-      const tone = GROUP_TONES[gi % GROUP_TONES.length];
+      const tone = v.tones?.[gi] ?? GROUP_TONES[gi % GROUP_TONES.length];
       s += circle(cx, cy, R, { tone: struck ? 'dim' : tone, fill: struck ? 'none' : col(tone), op: 0.85, w: 1.4 });
       if (struck) s += line(cx - R, cy - R, cx + R, cy + R, { tone: 'err', w: 2 }) + line(cx - R, cy + R, cx + R, cy - R, { tone: 'err', w: 2 });
       seen++;
@@ -207,6 +207,7 @@ export function array(v: ArrayViz): string {
       s += circle(14 + sp / 2 + j * sp, 10 + sp / 2 + i * sp, R, { tone, fill: col(tone), op: 0.85, w: 1.2 });
     }
   const W = 28 + cols * sp;
+  if (v.hideCount) return svg(W, 10 + rows * sp + 8, s, 'Satır ve sütunlara dizilmiş pullar');
   s += text(14 + (cols * sp) / 2, 10 + rows * sp + 16, `${rows} satır × ${cols} sütun`, { size: 12, tone: 'dim' });
   return svg(W, 10 + rows * sp + 24, s, `${rows} satır ve ${cols} sütun pul`);
 }

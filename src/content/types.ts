@@ -51,6 +51,8 @@ export interface Dots {
   strike?: number;
   /** a label under each group */
   labels?: string[];
+  /** a colour per group (default: each group its own colour); e.g. the taken group 'acc', the rest 'dim' */
+  tones?: Tone[];
 }
 
 /** rows × cols counters (çarpma, bölme, alan) */
@@ -60,6 +62,8 @@ export interface ArrayViz {
   cols: number;
   /** colour the first n rows differently */
   markRows?: number;
+  /** leave out the "r satır × c sütun" caption (when it gives the answer away) */
+  hideCount?: boolean;
 }
 
 /** squared paper with coloured rectangles (alan, çevre, kesir, yüzde) */

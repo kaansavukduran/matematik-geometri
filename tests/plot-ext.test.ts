@@ -53,3 +53,15 @@ describe('chart: çubuk rengi', () => {
     expect(new Set(fills).size).toBeGreaterThan(1);
   });
 });
+
+describe('pullar ve dizi', () => {
+  it('grup rengi verilebilir', () => {
+    const a = vizHtml({ t: 'dots', groups: [3, 3], tones: ['acc', 'acc'] });
+    const b = vizHtml({ t: 'dots', groups: [3, 3] });
+    expect(a).not.toBe(b);
+  });
+  it('dizi alt yazısı gizlenebilir', () => {
+    expect(vizHtml({ t: 'array', rows: 3, cols: 4 })).toContain('3 satır × 4 sütun');
+    expect(vizHtml({ t: 'array', rows: 3, cols: 4, hideCount: true })).not.toContain('3 satır × 4 sütun');
+  });
+});
