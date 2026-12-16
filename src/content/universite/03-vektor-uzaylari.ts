@@ -879,7 +879,7 @@ const gramSchmidt: Lesson = {
         v1 = dim === 2 ? [r.nz(-3, 3), r.int(-3, 3)] : [r.int(-2, 2), r.int(-2, 2), r.nz(-2, 2)];
         const k = r.nz(-2, 2);
         let w: number[];
-        if (dim === 2) w = [-v1[1] * r.nz(-2, 2), 0].map((x, i) => (i === 0 ? x : 0));
+        if (dim === 2) w = [];
         else w = cross(v1, [r.int(-2, 2), r.nz(-2, 2), r.int(-2, 2)]);
         if (dim === 2) {
           const t = r.nz(-2, 2);
@@ -897,7 +897,7 @@ const gramSchmidt: Lesson = {
         text: `$\\mathbf{v}_1 = ${vec(v1)}$, $\\mathbf{v}_2 = ${vec(v2)}$. Gram–Schmidt ile $\\mathbf{u}_2 = \\mathbf{v}_2 - \\operatorname{proj}_{\\mathbf{v}_1} \\mathbf{v}_2$. $\\mathbf{u}_2$\'nin ${i + 1}. bileşeni kaçtır?`,
         ans: [num, uu],
         wrong: [[v2[i], 1], [v2[i] * uu + d * v1[i], uu], [d * v1[i], uu], [-num, uu], [v2[i] - d * v1[i], 1]],
-        sol: [`$\\langle \\mathbf{v}_2, \\mathbf{v}_1 \\rangle = ${d}$, $\\langle \\mathbf{v}_1, \\mathbf{v}_1 \\rangle = ${uu}$`, `İzdüşüm katsayısı: $${fr(d, uu)}$`, `$${i + 1}.$ bileşen: $${v2[i]} - ${fr(d, uu)} \\cdot ${p(v1[i])} = ${fr(num, uu)}$`],
+        sol: [`$\\langle \\mathbf{v}_2, \\mathbf{v}_1 \\rangle = ${d}$, $\\langle \\mathbf{v}_1, \\mathbf{v}_1 \\rangle = ${uu}$`, `İzdüşüm katsayısı: $${fr(d, uu)}$`, `$${i + 1}.$ bileşen: $${v2[i]} - ${d < 0 ? `\\left(${fr(d, uu)}\\right)` : fr(d, uu)} \\cdot ${p(v1[i])} = ${fr(num, uu)}$`],
       });
     },
     // a vector that is perpendicular
@@ -944,7 +944,7 @@ const mpow = (A: number[][], n: number) => {
 };
 /** r^n with brackets for a negative base */
 const pw = (r: number) => (r < 0 ? `(${r})^n` : `${r}^n`);
-const term = (c: number, r: number) => (c === 1 ? pw(r) : c === -1 ? `-${pw(r)}` : `${c} \\cdot ${pw(r)}`);
+const term = (c: number, r: number) => (r === 1 ? tex(c) : c === 1 ? pw(r) : c === -1 ? `-${pw(r)}` : `${c} \\cdot ${pw(r)}`);
 const closed = (al: number, r1: number, be: number, r2: number) => {
   const a = al === 0 ? '' : term(al, r1);
   if (be === 0) return a || '0';
@@ -1094,9 +1094,9 @@ const kosegen: Lesson = {
     },
     // an entry of A^n
     (r, lv) => {
-      const l1 = r.int(-2, 3);
-      let l2 = r.int(-2, 3);
-      if (l2 === l1) l2 = l1 === 3 ? -1 : l1 + 1;
+      const l1 = r.nz(-2, 3);
+      let l2 = r.nz(-2, 3);
+      if (l2 === l1) l2 = l1 === 3 ? -1 : l1 === -1 ? 2 : l1 + 1;
       const [pp, q, s, t] = r.pick([[1, 1, 0, 1], [1, 0, 1, 1], [1, 1, 1, 2], [2, 1, 1, 1], [1, -1, 0, 1]] as const);
       const P = [
         [pp, q],
@@ -1138,7 +1138,7 @@ const kosegen: Lesson = {
         text: `$a_n = ${sum([[S, 'a_{n-1}'], [Pp, 'a_{n-2}']])}$, $a_0 = ${a0}$, $a_1 = ${a1}$. Kapalı formül hangisidir?`,
         right,
         wrong: four(right, [`$a_n = ${closed(be, r1, al, r2)}$`, `$a_n = ${closed(al, -r1, be, -r2)}$`, `$a_n = ${closed(al, r2, be, r1)}$`, `$a_n = ${closed(-al, r1, -be, r2)}$`, `$a_n = ${closed(a0, r1, a1, r2)}$`], [`$a_n = ${closed(al + 1, r1, be, r2)}$`, `$a_n = ${closed(al, r1, be + 1, r2)}$`]),
-        sol: [`Karakteristik denklem: $\\lambda^2 ${sum([[-S, '\\lambda'], [-Pp, '']]).replace(/^(?!-)/, '+ ')} = 0$, kökler $${r1}$ ve $${r2}$`, `$a_n = \\alpha \\cdot ${pw(r1)} + \\beta \\cdot ${pw(r2)}$`, `$a_0$: $\\alpha + \\beta = ${a0}$. $a_1$: $${r1}\\alpha ${r2 < 0 ? '-' : '+'} ${Math.abs(r2) === 1 ? '' : Math.abs(r2)}\\beta = ${a1}$`, `$\\alpha = ${al}$, $\\beta = ${be}$`],
+        sol: [`Karakteristik denklem: $${sum([[1, '\\lambda^2'], [-S, '\\lambda'], [-Pp, '']])} = 0$, kökler $${r1}$ ve $${r2}$`, `$a_n = \\alpha \\cdot ${pw(r1)} + \\beta \\cdot ${pw(r2)}$`, `$a_0$: $\\alpha + \\beta = ${a0}$. $a_1$: $${r1}\\alpha ${r2 < 0 ? '-' : '+'} ${Math.abs(r2) === 1 ? '' : Math.abs(r2)}\\beta = ${a1}$`, `$\\alpha = ${al}$, $\\beta = ${be}$`],
       });
     },
   ],
@@ -1320,11 +1320,10 @@ const svd: Lesson = {
         });
       if (lv === 2) {
         const N = r.pick([100, 200, 400, 500]);
-        const kk = r.pick([1, 2, 4, 5, 10].filter((x) => (x * (2 * N + 1)) % N !== 0 || true));
         return numQ({
           text: `$${N} \\times ${N}$ bir görüntü kaç katmana kadar SVD ile saklanırsa, saklanan sayı asıl matristen **az** olur? En büyük $k$\'yi bul.`,
           ans: Math.floor((N * N - 1) / (2 * N + 1)),
-          wrong: [N / 2, N, Math.floor((N * N) / (2 * N)), kk * 10 === N / 2 ? N / 2 + 1 : N / 2 - 1],
+          wrong: [N / 2, N, Math.floor((N * N - 1) / (2 * N + 1)) - 1, N / 2 + 1, 2 * N],
           sol: [`$k(2 \\cdot ${N} + 1) < ${N}^2$`, `$k < \\frac{${N * N}}{${2 * N + 1}} \\approx ${tex(Math.round((N * N * 100) / (2 * N + 1)) / 100)}$`, `En büyük $k = ${Math.floor((N * N - 1) / (2 * N + 1))}$`],
         });
       }

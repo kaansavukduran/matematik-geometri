@@ -70,7 +70,7 @@ function checkViz(v: Visual | undefined, out: string[]) {
 }
 
 const tooLong = (src: Md, max: number, name: string, out: string[]) => {
-  const n = plain(src).length;
+  const n = plain(src, false).length;
   if (n > max) out.push(`${name} çok uzun: ${n} karakter (en çok ${max}). Böl veya kısalt.`);
 };
 
