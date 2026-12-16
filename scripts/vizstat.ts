@@ -1,22 +1,25 @@
-// Counts, per stage, the lesson steps that have a board visual. Run: npx tsx scripts/vizstat.ts [--list]
+// Counts the lesson steps that have a board visual.
+//   npx tsx scripts/vizstat.ts            one line per stage
+//   npx tsx scripts/vizstat.ts ileri/04   every lesson of the files whose path contains the text
 import { readdirSync } from 'node:fs';
 import { PLAN } from '../src/content/plan';
 import type { Lesson } from '../src/content/types';
 
-const list = process.argv.includes('--list');
+const only = process.argv[2] ?? '';
 for (const s of PLAN) {
   let all = 0;
   let withViz = 0;
-  const bare: [string, number, number][] = [];
-  for (const f of readdirSync(new URL(`../src/content/${s.id}/`, import.meta.url))) {
+  for (const f of readdirSync(new URL(`../src/content/${s.id}/`, import.meta.url)).sort()) {
+    if (only && !`${s.id}/${f}`.includes(only)) continue;
     const lessons = ((await import(`../src/content/${s.id}/${f}`)) as { default: Lesson[] }).default;
     for (const l of lessons) {
-      const n = l.steps.filter((st) => 'viz' in st && st.viz).length;
+      const viz = l.steps.filter((st) => 'viz' in st && st.viz);
       all += l.steps.length;
-      withViz += n;
-      bare.push([l.id, n, l.steps.length]);
+      withViz += viz.length;
+      const dyn = viz.filter((st) => st.viz!.t === 'dyn');
+      const play = dyn.filter((st) => st.viz!.t === 'dyn' && st.viz!.play).length;
+      if (only) console.log(`  ${l.id}: ${viz.length}/${l.steps.length} görselli, ${dyn.length} sürgü, ${play} oynat`);
     }
   }
-  console.log(`${s.id}: ${withViz}/${all} adım görselli (%${Math.round((100 * withViz) / all)})`);
-  if (list) for (const [id, n, t] of bare.sort((a, b) => a[1] / a[2] - b[1] / b[2]).slice(0, 12)) console.log(`   ${id} ${n}/${t}`);
+  if (all) console.log(`${s.id}: ${withViz}/${all} adım görselli (%${Math.round((100 * withViz) / all)})`);
 }
