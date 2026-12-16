@@ -20,6 +20,15 @@ function sum(terms: [number, string][]): string {
 const vec = (xs: number[]) => `(${xs.join(', ')})`;
 const mat = (rows: (number | string)[][]) => `\\begin{pmatrix} ${rows.map((r) => r.join(' & ')).join(' \\\\ ')} \\end{pmatrix}`;
 const pp = (x: number) => (x < 0 ? `(${x})` : `${x}`);
+const r2 = (x: number) => Math.round(x * 100) / 100;
+type Seg = { a: [number, number]; b: [number, number]; tone?: 'acc' | 'info' | 'warn' | 'dim' | 'ok' | 'fg' | 'vio'; dash?: boolean; label?: string; arrow?: boolean };
+/** a sequence drawn as stems: (n, x_n) for n = 1, 2, …; `dx` shifts the stems sideways so that two sequences can stand side by side */
+function stems(xs: number[], tone: 'acc' | 'info' | 'warn', dx = 0): { segs: Seg[]; pts: { x: number; y: number; tone: 'acc' | 'info' | 'warn' }[] } {
+  return {
+    segs: xs.map((v, i) => ({ a: [i + 1 + dx, 0], b: [i + 1 + dx, v], tone })),
+    pts: xs.map((v, i) => ({ x: i + 1 + dx, y: v, tone })),
+  };
+}
 
 // ---------------------------------------------------------------- Normlu ve Banach uzayları
 const normluUzay: Lesson = {
@@ -30,10 +39,42 @@ const normluUzay: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir sinyali başka bir sinyalle yaklaşık olarak gösteriyorsun. Hata ne kadar? "En büyük sapma" bir yanıt, "ortalama sapma" başka bir yanıttır.\n\nFonksiyonlar bir vektör uzayıdır. Onların "boyunu" ölçmenin birden çok yolu vardır ve seçim, hangi dizilerin yakınsadığını değiştirir.',
+      viz: {
+        t: 'plot',
+        x: [0, 1.05],
+        y: [-0.05, 1.05],
+        fns: [
+          { f: (x: number) => x * x, tone: 'acc', from: 0, to: 1 },
+          { f: (x: number) => x, tone: 'info', from: 0, to: 1 },
+        ],
+        area: { f: (x: number) => x, g: (x: number) => x * x, from: 0, to: 1, tone: 'info' },
+        segs: [{ a: [0.5, 0.25], b: [0.5, 0.5], tone: 'warn' }],
+        texts: [
+          { at: [0.74, 0.88], s: 'g = x', tone: 'info' },
+          { at: [0.82, 0.48], s: 'f = x²', tone: 'acc' },
+          { at: [0.3, 0.9], s: 'en büyük sapma: 1/4', tone: 'warn' },
+          { at: [0.3, 0.74], s: 'alan = toplam sapma: 1/6', tone: 'info' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Bir $X$ vektör uzayında **norm** $\\|\\cdot\\|$, şu üç kuralı sağlayan bir fonksiyondur:\n\n- $\\|x\\| \\ge 0$ ve $\\|x\\| = 0 \\iff x = 0$\n- $\\|cx\\| = |c|\\,\\|x\\|$\n- $\\|x + y\\| \\le \\|x\\| + \\|y\\|$ (üçgen eşitsizliği)\n\n$d(x, y) = \\|x - y\\|$ bir metriktir.',
+      viz: {
+        t: 'plot',
+        x: [-0.5, 4.5],
+        y: [-0.5, 3.6],
+        equal: true,
+        segs: [
+          { a: [0, 0], b: [3, 1], tone: 'acc', arrow: true, label: 'x' },
+          { a: [3, 1], b: [4, 3], tone: 'info', arrow: true, label: 'y' },
+          { a: [0, 0], b: [4, 3], tone: 'warn', arrow: true },
+        ],
+        texts: [
+          { at: [1.55, 2.05], s: 'x + y', tone: 'warn' },
+          { at: [2, 3.4], s: '‖x + y‖ = 5 ≤ √10 + √5 ≈ 5,40' },
+        ],
+      },
       rule: 'Norm: pozitif, ölçeklemeyle $|c|$ katına çıkan ve üçgen eşitsizliğini sağlayan uzunluk. $d(x, y) = \\|x - y\\|$.',
     },
     {
@@ -57,6 +98,7 @@ const normluUzay: Lesson = {
             { a: [-1, 1], b: [-1, -1], tone: 'dim', dash: true },
           ],
         }),
+        play: true,
         caption: (p) => (p === 1 ? '$p = 1$: birim yuvar bir eşkenar dörtgen.' : p === 2 ? '$p = 2$: bildiğin birim çember.' : `$p = ${tex(p)}$: $p$ büyüdükçe kesikli kareye ($\\|\\cdot\\|_\\infty$) yaklaşır.`),
       },
       rule: '$\\|x\\|_1 = \\sum |x_i|$, $\\|x\\|_2 = \\sqrt{\\sum x_i^2}$, $\\|x\\|_\\infty = \\max |x_i|$.',
@@ -71,6 +113,22 @@ const normluUzay: Lesson = {
     {
       k: 'explain',
       text: 'Fonksiyonlar için: $C[a, b]$, $[a, b]$ üzerindeki sürekli fonksiyonlar.\n\n- $\\|f\\|_\\infty = \\max |f(x)|$ (en büyük sapma)\n- $\\|f\\|_1 = \\int_a^b |f|$ (toplam sapma)\n- $\\|f\\|_2 = \\left(\\int_a^b |f|^2\\right)^{1/2}$ (enerji)\n\n$1, x, x^2, \\dots$ doğrusal bağımsızdır: bu uzay **sonsuz boyutludur**.',
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [-1.3, 1.3],
+        fns: [{ f: (x: number) => Math.sin(2 * Math.PI * x), label: 'f(x) = sin 2πx', tone: 'acc' }],
+        areas: [
+          { f: (x: number) => Math.sin(2 * Math.PI * x), from: 0, to: 0.5, tone: 'acc' },
+          { f: (x: number) => Math.sin(2 * Math.PI * x), from: 0.5, to: 1, tone: 'acc' },
+        ],
+        hlines: [1, -1],
+        texts: [
+          { at: [0.75, 1.15], s: '‖f‖∞ = max|f| = 1', tone: 'warn' },
+          { at: [0.3, -0.55], s: 'boyalı alan: ‖f‖₁ = 2/π', tone: 'acc' },
+        ],
+        legend: 'bl',
+      },
       rule: '$C[a, b]$ sonsuz boyutludur. Normlar: $\\|f\\|_\\infty = \\max|f|$, $\\|f\\|_1 = \\int|f|$, $\\|f\\|_2 = (\\int |f|^2)^{1/2}$.',
     },
     {
@@ -83,16 +141,63 @@ const normluUzay: Lesson = {
         '$\\|\\cdot\\|_1$ ve $\\|\\cdot\\|_2$ normunda $f_n \\to 0$; $\\|\\cdot\\|_\\infty$ normunda yakınsamaz.',
         'Sonlu boyutta bütün normlar aynı yakınsak dizileri verir. Sonsuz boyutta vermez.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 1, max: 30, value: 1 },
+        play: true,
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 1],
+          y: [-0.05, 1.15],
+          fns: [{ f: (x: number) => x ** n, tone: 'acc' }],
+          area: { f: (x: number) => x ** n, from: 0, to: 1, tone: 'acc' },
+          pts: [{ x: 1, y: 1, label: 'max = 1', tone: 'warn' }],
+        }),
+        caption: (n) => `$n = ${n}$: $\\|f_n\\|_\\infty = 1$ (nokta), $\\|f_n\\|_1 = \\frac{1}{${n + 1}}$ (boyalı alan).`,
+      },
     },
     {
       k: 'explain',
       text: 'Her Cauchy dizisi yakınsıyorsa normlu uzaya **Banach uzayı** denir.\n\n$(C[a, b], \\|\\cdot\\|_\\infty)$ Banach\'tır: bu normda yakınsama düzgün yakınsamadır ve düzgün limit süreklidir. $(C[0, 1], \\|\\cdot\\|_1)$ ise tam değildir: sürekli fonksiyonlar bir basamak fonksiyonuna yaklaşabilir.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 1, max: 20, value: 1 },
+        play: true,
+        view: (n) => {
+          const ramp = (x: number) => Math.min(1, Math.max(0, n * (x - 0.5) + 0.5));
+          return {
+            t: 'plot',
+            x: [0, 1],
+            y: [-0.15, 1.2],
+            fns: [
+              { f: () => 0, tone: 'dim', dash: true, from: 0, to: 0.5, label: 'basamak' },
+              { f: () => 1, tone: 'dim', dash: true, from: 0.5, to: 1 },
+              { f: ramp, tone: 'acc', label: 'fₙ (sürekli)' },
+            ],
+            areas: [
+              { f: ramp, from: 0.5 - 1 / (2 * n), to: 0.5, tone: 'warn' },
+              { f: () => 1, g: ramp, from: 0.5, to: 0.5 + 1 / (2 * n), tone: 'warn' },
+            ],
+          };
+        },
+        caption: (n) => `$n = ${n}$: boyalı alan $\\frac{1}{${4 * n}} \\to 0$; limit (basamak) sürekli değil.`,
+      },
       rule: 'Banach uzayı: tam (her Cauchy dizisi yakınsak) normlu uzay. $(C[a,b], \\|\\cdot\\|_\\infty)$ bir Banach uzayıdır.',
     },
     {
       k: 'input',
       text: '$[0, 1]$ üzerinde $f(x) = 2x - 1$. $\\|f\\|_1$ kaçtır? ($\\|f\\|_\\infty = 1$.)',
       answer: '1/2',
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [-1.2, 1.2],
+        fns: [
+          { f: (x: number) => 2 * x - 1, label: 'f(x) = 2x − 1', tone: 'acc' },
+          { f: (x: number) => Math.abs(2 * x - 1), label: '|f|', tone: 'info', dash: true },
+        ],
+        legend: 'br',
+      },
       hints: ['$f$, $x = \\frac{1}{2}$\'de işaret değiştirir.', '$|f|$ grafiği tabanı $\\frac12$, yüksekliği $1$ olan iki üçgendir.'],
       solution: '$\\int_0^1 |2x - 1| dx = 2 \\cdot \\frac{1}{2} \\cdot \\frac{1}{2} \\cdot 1 = \\frac{1}{2}$.',
     },
@@ -100,6 +205,18 @@ const normluUzay: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Sonlu boyutta kapalı ve sınırlı küme kompakttır; sonsuz boyutta değildir. $\\ell^2$\'de $e_n = (0, \\dots, 0, 1, 0, \\dots)$ birim vektörleri için $\\|e_n - e_m\\|_2 = \\sqrt 2$: dizinin yakınsak alt dizisi yoktur.\n\nAyrıca "yakınsar" demek yetmez; **hangi normda** yakınsadığını söylemelisin.',
+      viz: {
+        t: 'plot',
+        x: [0.4, 8.6],
+        y: [-0.25, 1.5],
+        xLabel: 'n',
+        segs: [...stems([0, 0, 1, 0, 0, 0, 0, 0], 'acc').segs, ...stems([0, 0, 0, 0, 1, 0, 0, 0], 'info').segs],
+        pts: [
+          { x: 3, y: 1, label: 'e₃', tone: 'acc' },
+          { x: 5, y: 1, label: 'e₅', tone: 'info' },
+        ],
+        texts: [{ at: [4.5, 1.35], s: '‖e₃ − e₅‖₂ = √(1² + 1²) = √2' }],
+      },
     },
     {
       k: 'quiz',
@@ -124,6 +241,20 @@ const normluUzay: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Norm: üç aksiyom; $\\|\\cdot\\|_1$, $\\|\\cdot\\|_2$, $\\|\\cdot\\|_\\infty$.\n- Fonksiyon uzayları sonsuz boyutludur; normlar farklı yakınsama verir.\n- Banach uzayı: tam normlu uzay.\n\nKarıştırma: $\\|\\cdot\\|_1$\'de yakınsama ile düzgün ($\\|\\cdot\\|_\\infty$) yakınsama farklıdır.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 1, max: 20, value: 1 },
+        play: true,
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 1],
+          y: [-0.35, 1.15],
+          fns: [{ f: (x: number) => Math.max(0, 1 - n * Math.abs(2 * x - 1)), label: 'gₙ', tone: 'acc' }],
+          areas: [{ f: () => 0.2, g: () => -0.2, from: 0, to: 1, tone: 'ok' }],
+          texts: [{ at: [0.5, -0.29], s: 'ε = 0,2 şeridi', tone: 'ok' }],
+        }),
+        caption: (n) => `$n = ${n}$: $\\|g_n\\|_1 = \\frac{1}{${2 * n}}$, ama tepe hep $1$: şeride girmez.`,
+      },
     },
   ],
   gens: [
@@ -282,6 +413,39 @@ const hilbertUzayi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Gram–Schmidt\'te bir vektörü dik bir tabanda yazmak için iç çarpım yeterdi: $v = \\sum \\langle v, e_k \\rangle e_k$. Fourier katsayıları da aynı formülle bulunuyordu.\n\nAçı, diklik ve izdüşüm fikrini sonsuz boyuta taşıyan uzay hangisidir?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Gram–Schmidt adımı', min: 1, max: 4, value: 1 },
+        play: true,
+        view: (k) => {
+          const segs: Seg[] = [
+            { a: [0, 0], b: [3, 4], tone: k === 1 ? 'acc' : 'dim', arrow: true, label: 'v₁' },
+            { a: [0, 0], b: [1, 3], tone: k === 4 ? 'dim' : 'info', arrow: true, label: 'v₂' },
+          ];
+          if (k >= 2) segs.push({ a: [0, 0], b: [0.6, 0.8], tone: 'acc', arrow: true });
+          if (k === 3) segs.push({ a: [0, 0], b: [1.8, 2.4], tone: 'acc', dash: true }, { a: [1.8, 2.4], b: [1, 3], tone: 'warn', dash: true });
+          if (k === 4) segs.push({ a: [0, 0], b: [-0.8, 0.6], tone: 'warn', arrow: true });
+          return {
+            t: 'plot',
+            x: [-1.5, 3.5],
+            y: [-0.5, 4.5],
+            equal: true,
+            segs,
+            texts: [
+              ...(k >= 2 ? [{ at: [0.75, 0.45] as [number, number], s: 'e₁', tone: 'acc' as const }] : []),
+              ...(k === 4 ? [{ at: [-0.95, 0.85] as [number, number], s: 'e₂', tone: 'warn' as const }] : []),
+            ],
+          };
+        },
+        caption: (k) =>
+          k === 1
+            ? 'Başlangıç: $v_1 = (3, 4)$, $v_2 = (1, 3)$. Dik değiller.'
+            : k === 2
+              ? '$e_1 = v_1 / \\|v_1\\| = \\frac{1}{5}(3, 4)$: boyu $1$.'
+              : k === 3
+                ? '$\\langle v_2, e_1 \\rangle = \\frac{3 + 12}{5} = 3$: $v_2$\'nin $e_1$ yönündeki parçası $3e_1$. Kalan (sarı) $e_1$\'e diktir.'
+                : '$v_2 - 3e_1 = \\frac{1}{5}(-4, 3)$, boyu zaten $1$: $e_2$. Artık $e_1 \\perp e_2$.',
+      },
     },
     {
       k: 'explain',
@@ -298,6 +462,31 @@ const hilbertUzayi: Lesson = {
     {
       k: 'explain',
       text: '$(e_n)$ **ortonormal** olsun: $\\langle e_n, e_m \\rangle = 0$ ($n \\ne m$), $\\|e_n\\| = 1$. Katsayılar $c_n = \\langle f, e_n \\rangle$.\n\n**Bessel eşitsizliği**: $\\sum |c_n|^2 \\le \\|f\\|^2$. İlk $N$ terimin toplamı, $e_1, \\dots, e_N$\'nin gerdiği alt uzaya **dik izdüşümdür**: o alt uzayda $f$\'ye en yakın elemandır.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$g = t\\,e_1$ için $t$', min: -1, max: 5, step: 0.5, value: 1 },
+        play: true,
+        view: (t) => ({
+          t: 'plot',
+          x: [-1.5, 5.5],
+          y: [-0.8, 3],
+          equal: true,
+          segs: [
+            { a: [0, 0], b: [3, 2], tone: 'acc', arrow: true, label: 'f' },
+            { a: [3, 0], b: [3, 2], tone: 'dim', dash: true },
+            { a: [t, 0], b: [3, 2], tone: t === 3 ? 'ok' : 'info', dash: true },
+          ],
+          pts: [
+            { x: 3, y: 0, tone: 'ok' },
+            { x: t, y: 0, label: 'g', tone: t === 3 ? 'ok' : 'info' },
+          ],
+          texts: [{ at: [4.6, -0.45], s: 'e₁ ekseni', tone: 'dim' }],
+        }),
+        caption: (t) =>
+          t === 3
+            ? '$t = 3 = \\langle f, e_1 \\rangle$: uzaklık en küçük ($2$), fark eksene dik. Bessel: $3^2 = 9 \\le \\|f\\|^2 = 13$.'
+            : `$t = ${tex(t)}$: $\\|f - g\\| = \\sqrt{${tex((3 - t) ** 2)} + 4} \\approx ${tex(r2(Math.hypot(3 - t, 2)))}$. En küçüğünü bul.`,
+      },
       rule: 'Bessel: $\\sum |\\langle f, e_n \\rangle|^2 \\le \\|f\\|^2$. $\\sum_{n \\le N} \\langle f, e_n\\rangle e_n$, $f$\'ye en yakın elemandır.',
     },
     {
@@ -307,13 +496,14 @@ const hilbertUzayi: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'N', min: 1, max: 20, value: 2 },
+        play: true,
         view: (N) => ({
           t: 'plot',
           x: [-3.2, 3.2],
           y: [-4, 4],
           fns: [
             { f: (x: number) => x, tone: 'dim', dash: true, from: -3.14, to: 3.14 },
-            { f: xPartial(N), label: 'S_N', tone: 'acc' },
+            { f: xPartial(N), label: 'kısmi toplam', tone: 'acc' },
           ],
         }),
         caption: (N) => {
@@ -334,11 +524,47 @@ const hilbertUzayi: Lesson = {
         'Sol: $\\frac{2\\pi^3}{3}$. Sağ: $\\pi \\sum \\frac{4}{n^2}$.',
         '$\\sum_{n \\ge 1} \\frac{1}{n^2} = \\frac{2\\pi^3}{3} \\cdot \\frac{1}{4\\pi} = \\frac{\\pi^2}{6}$: Basel problemi.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'Terim sayısı $N$', min: 1, max: 20, value: 1 },
+        play: true,
+        view: (N) => {
+          const pts: { x: number; y: number; tone: 'acc' }[] = [];
+          let s = 0;
+          for (let n = 1; n <= N; n++) {
+            s += 1 / (n * n);
+            pts.push({ x: n, y: s, tone: 'acc' });
+          }
+          return {
+            t: 'plot',
+            x: [0, 21],
+            y: [0, 1.85],
+            xLabel: 'N',
+            hlines: [(Math.PI * Math.PI) / 6],
+            pts,
+            texts: [{ at: [10.5, 1.75], s: 'π²/6 ≈ 1,645', tone: 'warn' }],
+          };
+        },
+        caption: (N) => {
+          let s = 0;
+          for (let n = 1; n <= N; n++) s += 1 / (n * n);
+          return `$N = ${N}$: $\\sum_{n=1}^{${N}} \\frac{1}{n^2} \\approx ${tex(Math.round(s * 1000) / 1000)}$; toplam $\\frac{\\pi^2}{6}$ çizgisine yaklaşır.`;
+        },
+      },
     },
     {
       k: 'input',
       text: '$L^2[-\\pi, \\pi]$\'de $f(x) = 3\\sin x - 2\\sin 2x + \\sin 5x$. $\\|f\\|^2 / \\pi$ kaçtır?',
       answer: 14,
+      viz: {
+        t: 'plot',
+        x: [0, 6],
+        y: [-2.8, 3.6],
+        xLabel: 'n',
+        yLabel: 'bₙ',
+        ...stems([3, -2, 0, 0, 1], 'acc'),
+        texts: [{ at: [4, 2.8], s: 'f = Σ bₙ sin nx', tone: 'acc' }],
+      },
       hints: ['Terimler diktir; $\\|\\sin nx\\|^2 = \\pi$.', 'Pisagor: katsayıların kareleri toplanır.'],
       solution: '$\\|f\\|^2 = \\pi(9 + 4 + 1) = 14\\pi$. Yanıt: $14$.',
     },
@@ -346,6 +572,19 @@ const hilbertUzayi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$L^2$\'de yakınsama noktasal yakınsama değildir: Fourier serisi $L^2$ normunda her $f$\'ye yakınsar, ama bazı noktalarda yakınsamayabilir.\n\n$L^2$\'de yalnız sıfır ölçümlü bir kümede farklı olan iki fonksiyon aynı eleman sayılır. Ayrıca "taban" sonsuz toplama izin verir; cebirdeki (sonlu bileşimli) taban anlamında değildir.',
+      viz: {
+        t: 'plot',
+        x: [-3.5, 3.5],
+        y: [-4, 4.2],
+        fns: [
+          { f: (x: number) => x, label: 'f(x) = x', tone: 'dim', dash: true, from: -Math.PI, to: Math.PI },
+          { f: xPartial(10), label: 'S₁₀ f', tone: 'acc', from: -Math.PI, to: Math.PI },
+        ],
+        pts: [
+          { x: Math.PI, y: Math.PI, label: 'f(π) = π', tone: 'info', open: true },
+          { x: Math.PI, y: 0, label: 'S₁₀ f(π) = 0', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -365,11 +604,30 @@ const hilbertUzayi: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Sıkıştırma: en büyük katsayıları tutup gerisini atmak, Parseval\'e göre en küçük $L^2$ hatasını verir.\n- En küçük kareler regresyonu, veri vektörünün bir alt uzaya dik izdüşümüdür.\n- Kuantum mekaniğinde bir sistemin durumu bir Hilbert uzayında birim vektördür.',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        title: 'f(x) = x: katsayı kareleri bₙ² = 4/n²',
+        hideValues: true,
+        data: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ label: `b${'₀₁₂₃₄₅₆₇₈₉'[n]}²`, value: 4 / (n * n), tone: n <= 3 ? ('acc' as const) : ('dim' as const) })),
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Hilbert uzayı: tam iç çarpım uzayı; $\\ell^2$, $L^2$.\n- Bessel: $\\sum |c_n|^2 \\le \\|f\\|^2$; kısmi toplam en iyi yaklaşımdır.\n- Ortonormal taban ve Parseval: $\\|f\\|^2 = \\sum |c_n|^2$.\n\nKarıştırma: $L^2$ normunda yakınsama ile noktasal yakınsama farklıdır.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], P: [4, 0], F: [4, 3] },
+        segs: [
+          { s: 'OP', label: 'Sₙf', tone: 'acc' },
+          { s: 'PF', label: 'f − Sₙf', tone: 'warn', dash: true },
+          { s: 'OF', label: 'f', tone: 'info' },
+        ],
+        rights: ['OPF'],
+        hide: ['O', 'P', 'F'],
+        texts: [{ at: [2, -0.9], s: '‖f‖² = ‖Sₙf‖² + ‖f − Sₙf‖²' }],
+      },
     },
   ],
   gens: [
@@ -495,10 +753,37 @@ const operator: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir lineer dönüşüm girdiyi en çok kaç kat büyütebilir? Bir denklem sistemini çözerken verideki küçük bir hata sonucu ne kadar bozar?\n\nSonlu boyutta her lineer dönüşüm süreklidir. Sonsuz boyutta öyle değildir: türev almak, küçük bir dalgalanmayı çok büyük yapabilir.',
+      viz: {
+        t: 'plot',
+        x: [0, Math.PI],
+        y: [-2.4, 3.4],
+        piTicks: true,
+        fns: [
+          { f: (x: number) => 2 * Math.cos(20 * x), label: 'türevi: 2·cos 20x', tone: 'warn' },
+          { f: (x: number) => 0.1 * Math.sin(20 * x), label: 'küçük dalga: 0,1·sin 20x', tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: '$T: X \\to Y$ lineer olsun. Bir $C$ için $\\|Tx\\| \\le C\\|x\\|$ ise $T$ **sınırlıdır**. En küçük böyle $C$, **operatör normudur**:\n\n$\\|T\\| = \\sup_{x \\ne 0} \\frac{\\|Tx\\|}{\\|x\\|} = \\sup_{\\|x\\| = 1} \\|Tx\\|$.\n\nLineer bir operatör için: sınırlı $\\iff$ sürekli.',
+      viz: {
+        t: 'plot',
+        x: [0, 1.25],
+        y: [0, 5.2],
+        xLabel: '‖x‖',
+        yLabel: '‖Tx‖',
+        fns: [
+          { f: (t: number) => 4 * t, label: 'C = 4: sınır, ama en küçüğü değil', tone: 'dim', dash: true },
+          { f: (t: number) => 3 * t, label: 'C = ‖T‖ = 3', tone: 'acc' },
+        ],
+        // T = (2 1; 1 2): ‖Tx‖ = ‖x‖·√(5 + 4 sin 2θ), between ‖x‖ and 3‖x‖
+        pts: ([[0.4, 45], [0.7, 0], [1, 20], [0.9, 120], [0.55, 135], [1.1, 70], [0.8, 160], [1.2, 45]] as [number, number][]).map(([r, d]) => ({
+          x: r,
+          y: r * Math.sqrt(5 + 4 * Math.sin((2 * d * Math.PI) / 180)),
+          tone: 'info' as const,
+        })),
+      },
       rule: '$\\|T\\| = \\sup_{\\|x\\| = 1} \\|Tx\\|$; $\\|Tx\\| \\le \\|T\\|\\,\\|x\\|$. Lineer $T$ için sınırlı $\\iff$ sürekli.',
     },
     {
@@ -507,6 +792,7 @@ const operator: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'açı', min: 0, max: 180, step: 5, value: 0, unit: '°' },
+        play: true,
         view: (deg) => {
           const t = (deg * Math.PI) / 180;
           const x: [number, number] = [Math.cos(t), Math.sin(t)];
@@ -515,6 +801,7 @@ const operator: Lesson = {
             t: 'plot',
             x: [-3.5, 3.5],
             y: [-3.5, 3.5],
+            equal: true,
             segs: [
               ...curve((s) => [Math.cos(s), Math.sin(s)], 'dim'),
               ...curve((s) => [2 * Math.cos(s) + Math.sin(s), Math.cos(s) + 2 * Math.sin(s)], 'info'),
@@ -541,6 +828,19 @@ const operator: Lesson = {
     {
       k: 'explain',
       text: '$\\ell^2$\'de üç örnek:\n\n- Sağa kaydırma $S(x_1, x_2, \\dots) = (0, x_1, x_2, \\dots)$: $\\|Sx\\| = \\|x\\|$, öyleyse $\\|S\\| = 1$.\n- Çarpma $D(x_n) = (a_n x_n)$: $\\|D\\| = \\sup |a_n|$.\n- $C[0, 1]$\'de $(Kf)(x) = \\int_0^x f(t)\\,dt$: $|Kf(x)| \\le x\\|f\\|_\\infty$, $\\|K\\| = 1$.',
+      viz: {
+        t: 'plot',
+        x: [0.3, 6.7],
+        y: [-1.4, 3.8],
+        xLabel: 'n',
+        segs: [...stems([3, -1, 2, 1], 'acc', -0.12).segs, ...stems([0, 3, -1, 2, 1], 'info', 0.12).segs],
+        pts: [...stems([3, -1, 2, 1], 'acc', -0.12).pts, ...stems([0, 3, -1, 2, 1], 'info', 0.12).pts],
+        texts: [
+          { at: [5.6, 3.4], s: 'x', tone: 'acc' },
+          { at: [6.1, 3.4], s: 'Sx', tone: 'info' },
+          { at: [4.6, 2.6], s: '‖x‖² = ‖Sx‖² = 15' },
+        ],
+      },
       rule: 'Kaydırma: $\\|S\\| = 1$. Çarpma operatörü $(a_n x_n)$: norm $\\sup |a_n|$; $(a_n)$ sınırsızsa operatör sınırsızdır.',
     },
     {
@@ -553,16 +853,63 @@ const operator: Lesson = {
         'Hiçbir $C$ için $\\|Df\\| \\le C\\|f\\|$ olmaz: $D$ sınırsızdır.',
         'Küçük ama hızlı bir dalgalanma ($\\frac{1}{n}\\sin n^2x$) türevde büyük bir hataya ($n\\cos n^2x$) döner.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 1, max: 8, value: 1 },
+        play: true,
+        view: (n) => ({
+          t: 'plot',
+          x: [0, Math.PI],
+          y: [-8.5, 8.5],
+          piTicks: true,
+          fns: [
+            { f: (x: number) => Math.sin(n * x), label: 'sin nx', tone: 'acc' },
+            { f: (x: number) => n * Math.cos(n * x), label: 'türevi', tone: 'warn' },
+          ],
+          legend: 'br',
+        }),
+        caption: (n) => `$\\|\\sin ${n === 1 ? '' : n}x\\|_\\infty = 1$, türevinin normu $${n}$.`,
+      },
     },
     {
       k: 'explain',
       text: 'Matrisin normu, kullandığın vektör normuna bağlıdır:\n\n- $\\|\\cdot\\|_1$ ile: en büyük **sütun** mutlak değer toplamı.\n- $\\|\\cdot\\|_\\infty$ ile: en büyük **satır** mutlak değer toplamı.\n- $\\|\\cdot\\|_2$ ile, simetrik $A$ için: en büyük $|\\lambda|$ (özdeğer).',
+      viz: {
+        t: 'plot',
+        x: [-4.6, 4.6],
+        y: [-4.6, 4.6],
+        equal: true,
+        segs: [
+          ...([[1, 0], [0, 1], [-1, 0], [0, -1]] as [number, number][]).map((p, i, a) => ({ a: p, b: a[(i + 1) % 4], tone: 'dim' as const })),
+          ...([[1, -3], [2, 0], [-1, 3], [-2, 0]] as [number, number][]).map((p, i, a) => ({ a: p, b: a[(i + 1) % 4], tone: 'acc' as const })),
+          ...([[4, 0], [0, 4], [-4, 0], [0, -4]] as [number, number][]).map((p, i, a) => ({ a: p, b: a[(i + 1) % 4], tone: 'info' as const, dash: true })),
+        ],
+        pts: [
+          { x: 1, y: -3, label: 'Ae₁ = (1, −3)', tone: 'warn' },
+          { x: 2, y: 0, label: 'Ae₂ = (2, 0)', tone: 'acc' },
+        ],
+        texts: [{ at: [-2.9, 3.9], s: '‖A‖₁ = 4', tone: 'info' }],
+      },
       rule: '$\\|A\\|_1$ = en büyük sütun toplamı, $\\|A\\|_\\infty$ = en büyük satır toplamı (mutlak değerlerle). Simetrikse $\\|A\\|_2 = \\max |\\lambda|$.',
     },
     {
       k: 'input',
       text: '$A = \\begin{pmatrix} 1 & -2 \\\\ 3 & 4 \\end{pmatrix}$. $\\|\\cdot\\|_1$ normuna göre $\\|A\\|_1$ kaçtır?',
       answer: 6,
+      viz: {
+        t: 'plot',
+        x: [-4.6, 4.6],
+        y: [-4.6, 4.6],
+        equal: true,
+        segs: [
+          ...([[1, 0], [0, 1], [-1, 0], [0, -1]] as [number, number][]).map((p, i, a) => ({ a: p, b: a[(i + 1) % 4], tone: 'dim' as const })),
+          ...([[1, 3], [-2, 4], [-1, -3], [2, -4]] as [number, number][]).map((p, i, a) => ({ a: p, b: a[(i + 1) % 4], tone: 'acc' as const })),
+        ],
+        pts: [
+          { x: 1, y: 3, label: 'Ae₁', tone: 'acc' },
+          { x: -2, y: 4, label: 'Ae₂', tone: 'acc' },
+        ],
+      },
       hints: ['Sütunlara bak, mutlak değerleri topla.', '1. sütun: $1 + 3$; 2. sütun: $2 + 4$.'],
       solution: 'Sütun toplamları $4$ ve $6$. $\\|A\\|_1 = 6$ ($x = (0, 1)$ için $\\|Ax\\|_1 = 6$).',
     },
@@ -570,6 +917,33 @@ const operator: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$\\|A\\|$ en büyük girdi değildir, özdeğer de olmayabilir: $N = \\begin{pmatrix} 0 & 1 \\\\ 0 & 0 \\end{pmatrix}$\'nin özdeğerleri $0$ ama $N(0, 1) = (1, 0)$, öyleyse $\\|N\\|_2 = 1$.\n\n$\\max|\\lambda| = \\|A\\|_2$ yalnız simetrik (öz-eşlenik) matrislerde kesindir. Her zaman doğru olan: $\\|AB\\| \\le \\|A\\|\\,\\|B\\|$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$\'in açısı', min: 0, max: 360, step: 10, value: 30, unit: '°' },
+        play: true,
+        view: (deg) => {
+          const t = (deg * Math.PI) / 180;
+          const x: [number, number] = [r2(Math.cos(t)), r2(Math.sin(t))];
+          const nx: [number, number] = [x[1], 0];
+          const segs: Seg[] = [
+            { a: [-1, 0], b: [1, 0], tone: 'info' },
+            { a: [0, 0], b: x, tone: 'fg', arrow: true, label: 'x' },
+          ];
+          if (nx[0] !== 0) segs.push({ a: [0, 0], b: nx, tone: 'acc', arrow: true, label: 'Nx' });
+          return {
+            t: 'plot',
+            x: [-1.6, 1.6],
+            y: [-1.3, 1.3],
+            equal: true,
+            curves: [{ p: (s: number) => [Math.cos(s), Math.sin(s)], t: [0, 2 * Math.PI], tone: 'dim' }],
+            segs,
+          };
+        },
+        caption: (deg) => {
+          const v = Math.abs(r2(Math.sin((deg * Math.PI) / 180)));
+          return v === 1 ? '$\\|Nx\\| = 1$ en büyük: $\\|N\\|_2 = 1$.' : `$\\|Nx\\| = |x_2| \\approx ${tex(v)}$; çember mavi parçaya ezilir.`;
+        },
+      },
     },
     {
       k: 'quiz',
@@ -589,6 +963,23 @@ const operator: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Koşul sayısı $\\kappa(A) = \\|A\\|\\,\\|A^{-1}\\|$: veri hatası çözümde en çok $\\kappa$ kat büyür.\n- Sinir ağlarında katmanların operatör normu, ağın girdideki küçük değişime ne kadar duyarlı olduğunu sınırlar.\n- Sayısal türev almak hatayı büyütür; bu yüzden ölçülmüş veriler önce düzeltilir.',
+      viz: {
+        t: 'plot',
+        x: [-4.4, 4.4],
+        y: [-2, 2],
+        equal: true,
+        hideNums: ['y'],
+        curves: [
+          { p: (t: number) => [Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], tone: 'dim', label: 'birim çember' },
+          { p: (t: number) => [4 * Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], tone: 'info', label: 'A = diag(4, 1) görüntüsü' },
+        ],
+        segs: [
+          { a: [0, 0], b: [4, 0], tone: 'acc', arrow: true },
+          { a: [0, 0], b: [0, 1], tone: 'warn', arrow: true },
+        ],
+        texts: [{ at: [2.4, -1.6], s: 'κ = 4 / 1 = 4' }],
+        legend: 'bl',
+      },
     },
     {
       k: 'explain',
@@ -742,15 +1133,70 @@ const spektral: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Simetrik bir matris, uygun bir dik tabanda yalnız eksenleri germektir: her eksen kendi özdeğeri kadar.\n\nTitreşen bir telin modları, bir atomun enerji düzeyleri de aynı resmin sonsuz boyutlu biçimidir. Bu ders o resmi kuruyor.',
+      viz: {
+        t: 'plot',
+        x: [-3.2, 3.2],
+        y: [-3.2, 3.2],
+        equal: true,
+        curves: [
+          { p: (t: number) => [Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], tone: 'dim', label: 'birim çember' },
+          { p: (t: number) => [2 * Math.cos(t) + Math.sin(t), Math.cos(t) + 2 * Math.sin(t)], t: [0, 2 * Math.PI], tone: 'info', label: 'görüntüsü' },
+        ],
+        segs: [
+          { a: [0, 0], b: [3 / Math.SQRT2, 3 / Math.SQRT2], tone: 'acc', arrow: true, label: '×3' },
+          { a: [0, 0], b: [1 / Math.SQRT2, -1 / Math.SQRT2], tone: 'warn', arrow: true, label: '×1' },
+        ],
+        texts: [{ at: [1.9, -2.7], s: 'eksenler: ×3 ve ×1' }],
+      },
     },
     {
       k: 'explain',
-      text: '$T$ sınırlı bir operatör olsun. $T - \\lambda I$\'nın sınırlı bir tersi yoksa $\\lambda$, $T$\'nin **spektrumundadır**: $\\lambda \\in \\sigma(T)$.\n\nÖzdeğerler ($Tx = \\lambda x$, $x \\ne 0$) spektrumdadır. Sonlu boyutta spektrum yalnız özdeğerlerdir; sonsuz boyutta başka noktalar da olabilir.',
+      text: '$T$ sınırlı bir operatör olsun. $T - \\lambda I$\'nın sınırlı bir tersi yoksa $\\lambda$, $T$\'nin **spektrumundadır**: $\\lambda \\in \\sigma(T)$.\n\nÖzdeğerler ($Tx = \\lambda x$, $x \\ne 0$) spektrumdadır. Sonlu boyutta spektrum yalnız özdeğerlerdir; sonsuz boyutta başka noktalar da olabilir.\n\nTahtada $\\ell^2$\'de $D(x_n) = (\\frac{x_n}{n})$: özdeğerler $\\frac1n$; $0$ özdeğer değil ama $\\sigma(D)$\'de.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 1,
+        step: 0.1,
+        labelEvery: 5,
+        marks: [
+          ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ x: 1 / n, label: n <= 3 ? (n === 1 ? '1' : `1/${n}`) : undefined, tone: 'acc' as const })),
+          { x: 0, label: '0', tone: 'warn' as const },
+        ],
+      },
       rule: '$\\sigma(T) = \\{\\lambda : T - \\lambda I$ tersinir değil$\\}$. Sonlu boyutta $\\sigma(T)$ = özdeğerler.',
     },
     {
       k: 'explain',
       text: '$\\langle Tx, y \\rangle = \\langle x, Ty \\rangle$ ise $T$ **öz-eşleniktir** (simetrik matrisin genellemesi). O zaman özdeğerler gerçektir, farklı özdeğerlerin öz-vektörleri diktir.\n\n**Spektral teorem** (kompakt öz-eşlenik $T$): bir ortonormal $(e_n)$ ve $\\lambda_n \\to 0$ için $Tx = \\sum \\lambda_n \\langle x, e_n \\rangle e_n$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$\'in açısı', min: 0, max: 360, step: 15, value: 15, unit: '°' },
+        play: true,
+        view: (deg) => {
+          const t = (deg * Math.PI) / 180;
+          const c = Math.cos(t);
+          const s = Math.sin(t);
+          const p1: [number, number] = [(c + s) / 2, (c + s) / 2];
+          const p2: [number, number] = [(c - s) / 2, -(c - s) / 2];
+          const ax: [number, number] = [3 * p1[0] + p2[0], 3 * p1[1] + p2[1]];
+          const segs: Seg[] = [
+            { a: [-3, -3], b: [3, 3], tone: 'dim', dash: true },
+            { a: [-3, 3], b: [3, -3], tone: 'dim', dash: true },
+            { a: [0, 0], b: [r2(c), r2(s)], tone: 'fg', arrow: true, label: 'x' },
+          ];
+          if (Math.abs(c + s) > 1e-6) segs.push({ a: [0, 0], b: [3 * p1[0], 3 * p1[1]], tone: 'acc', arrow: true, label: '3P₁x' });
+          if (Math.abs(c - s) > 1e-6) segs.push({ a: [3 * p1[0], 3 * p1[1]], b: ax, tone: 'ok', arrow: true });
+          return {
+            t: 'plot',
+            x: [-3.2, 3.2],
+            y: [-3.2, 3.2],
+            equal: true,
+            segs,
+            pts: [{ x: ax[0], y: ax[1], label: 'Ax', tone: 'warn' }],
+          };
+        },
+        caption: (deg) => `${deg}°: $Ax = 3P_1x + P_2x$; yeşil ok $P_2x$ (sonraki adımın $A$\'sı).`,
+      },
       rule: 'Öz-eşlenik: gerçek özdeğer, dik öz-vektör. Spektral ayrışım: $T = \\sum \\lambda_n P_n$, $P_n$ = öz-uzaya dik izdüşüm.',
     },
     {
@@ -776,25 +1222,65 @@ const spektral: Lesson = {
       text: '$[0, 1]$\'de $-u\'\' = \\lambda u$, $u(0) = u(1) = 0$. Çözümler $u_n = \\sin n\\pi x$, $\\lambda_n = n^2\\pi^2$.\n\nBu, öz-eşlenik $-\\frac{d^2}{dx^2}$ operatörünün spektral ayrışımıdır; Fourier sinüs serisi bu tabanda açılımdır. Kuantumda kutudaki parçacığın enerjileri $E_n \\propto n^2$.',
       viz: {
         t: 'dyn',
-        param: { label: 'n', min: 1, max: 6, value: 1 },
+        param: { label: 'n', min: 1, max: 8, value: 1 },
+        play: true,
         view: (n) => ({
           t: 'plot',
           x: [0, 1],
           y: [-1.3, 1.3],
-          fns: [{ f: (x: number) => Math.sin(n * Math.PI * x), label: `u_${n}`, tone: 'acc' }],
+          fns: [{ f: (x: number) => Math.sin(n * Math.PI * x), label: `u${'₀₁₂₃₄₅₆₇₈₉'[n]}`, tone: 'acc' }],
         }),
-        caption: (n) => `$u_${n} = \\sin ${n === 1 ? '' : n}\\pi x$: ${n - 1} iç düğüm noktası, $\\lambda_${n} = ${n * n}\\pi^2$ (enerji $E_1$\'in ${n * n} katı).`,
+        caption: (n) => `$u_${n} = \\sin ${n === 1 ? '' : n}\\pi x$: ${n - 1} iç düğüm noktası, $\\lambda_${n} = ${n === 1 ? '' : n * n}\\pi^2$ (enerji $E_1$\'in ${n * n} katı).`,
       },
     },
     {
       k: 'explain',
-      text: 'Kuantum mekaniğinde:\n\n- Durum: birim vektör $\\psi$.\n- Gözlenebilir (enerji, konum...): öz-eşlenik operatör $A$.\n- Ölçüm sonucu bir özdeğer $\\lambda_k$\'dır; olasılığı $p_k = |\\langle e_k, \\psi \\rangle|^2$.\n- Beklenen değer: $\\langle \\psi, A\\psi \\rangle = \\sum \\lambda_k p_k$.',
+      text: 'Kuantum mekaniğinde:\n\n- Durum: birim vektör $\\psi$.\n- Gözlenebilir (enerji, konum...): öz-eşlenik operatör $A$.\n- Ölçüm sonucu bir özdeğer $\\lambda_k$\'dır; olasılığı $p_k = |\\langle e_k, \\psi \\rangle|^2$.\n- Beklenen değer: $\\langle \\psi, A\\psi \\rangle = \\sum \\lambda_k p_k$.\n\nTahtada özdeğerler $0, 1, 2$ ve $\\psi = (\\frac13, \\frac23, \\frac23)$.',
+      viz: {
+        t: 'plot',
+        x: [-0.6, 2.6],
+        y: [0, 0.62],
+        xLabel: 'λ',
+        yLabel: 'p',
+        hideNums: ['y'],
+        segs: [
+          { a: [0, 0], b: [0, 1 / 9], tone: 'acc' },
+          { a: [1, 0], b: [1, 4 / 9], tone: 'acc' },
+          { a: [2, 0], b: [2, 4 / 9], tone: 'acc' },
+          { a: [4 / 3, 0], b: [4 / 3, 0.56], tone: 'warn', dash: true },
+        ],
+        pts: [
+          { x: 0, y: 1 / 9, label: '1/9', tone: 'acc' },
+          { x: 1, y: 4 / 9, label: '4/9', tone: 'acc' },
+          { x: 2, y: 4 / 9, label: '4/9', tone: 'acc' },
+        ],
+        texts: [{ at: [4 / 3, 0.59], s: 'ortalama 4/3', tone: 'warn' }],
+      },
       rule: 'Ölçüm: sonuç $\\lambda_k$, olasılık $|\\langle e_k, \\psi \\rangle|^2$. Beklenen değer $\\langle \\psi, A\\psi \\rangle = \\sum \\lambda_k p_k$.',
     },
     {
       k: 'input',
       text: '$A$\'nın öz-tabanında $\\psi = \\left(\\frac35, \\frac45\\right)$; özdeğerler $1$ ve $-1$. Beklenen değer $\\langle \\psi, A\\psi \\rangle$ kaçtır?',
       answer: '-7/25',
+      viz: {
+        t: 'plot',
+        x: [-0.35, 1.25],
+        y: [-0.25, 1.1],
+        equal: true,
+        hideNums: ['x', 'y'],
+        xLabel: 'e₁ (λ = 1)',
+        yLabel: 'e₂ (λ = −1)',
+        curves: [{ p: (t: number) => [Math.cos(t), Math.sin(t)], t: [0, Math.PI / 2], tone: 'dim' }],
+        segs: [
+          { a: [0, 0], b: [0.6, 0.8], tone: 'acc', arrow: true, label: 'ψ' },
+          { a: [0.6, 0], b: [0.6, 0.8], tone: 'dim', dash: true },
+          { a: [0, 0.8], b: [0.6, 0.8], tone: 'dim', dash: true },
+        ],
+        texts: [
+          { at: [0.6, -0.12], s: '3/5', tone: 'info' },
+          { at: [-0.17, 0.8], s: '4/5', tone: 'info' },
+        ],
+      },
       hints: ['Olasılıklar: $\\left(\\frac35\\right)^2$ ve $\\left(\\frac45\\right)^2$.', '$1 \\cdot p_1 + (-1) \\cdot p_2$.'],
       solution: '$p_1 = \\frac{9}{25}$, $p_2 = \\frac{16}{25}$. Beklenen değer: $\\frac{9}{25} - \\frac{16}{25} = -\\frac{7}{25}$.',
     },
@@ -802,6 +1288,19 @@ const spektral: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Sağa kaydırma $S$\'nin **hiç özdeğeri yoktur**: $Sx = \\lambda x$ ise ilk bileşenden başlayarak $x = 0$ çıkar. Yine de $0 \\in \\sigma(S)$, çünkü $S$ örten değil.\n\nAyrıca beklenen değer bir ölçüm sonucu olmak zorunda değildir: $-\\frac{7}{25}$ hiçbir zaman ölçülmez, yalnız ortalamadır.',
+      viz: {
+        t: 'plot',
+        x: [0.3, 6.7],
+        y: [-0.1, 1.35],
+        xLabel: 'n',
+        segs: [...stems([1, 1 / 2, 1 / 4, 1 / 8, 1 / 16], 'acc', -0.12).segs, ...stems([0, 1, 1 / 2, 1 / 4, 1 / 8, 1 / 16], 'info', 0.12).segs],
+        pts: [...stems([1, 1 / 2, 1 / 4, 1 / 8, 1 / 16], 'acc', -0.12).pts, ...stems([0, 1, 1 / 2, 1 / 4, 1 / 8, 1 / 16], 'info', 0.12).pts],
+        texts: [
+          { at: [5.4, 1.2], s: 'x', tone: 'acc' },
+          { at: [5.9, 1.2], s: 'Sx', tone: 'info' },
+          { at: [3.6, 0.85], s: 'Sx, x\'in katı değil' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -821,6 +1320,27 @@ const spektral: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Temel bileşen analizi (PCA): kovaryans matrisinin en büyük özdeğerlerinin öz-vektörleri verinin ana yönleridir.\n- Köprü ve binaların titreşim modları, katılık operatörünün öz-vektörleridir.\n- Atomların renk tayfındaki çizgiler, enerji operatörünün özdeğerleri arasındaki farklardır.',
+      viz: {
+        t: 'plot',
+        x: [-2.6, 2.6],
+        y: [-2.2, 2.2],
+        equal: true,
+        hideNums: ['x', 'y'],
+        // (u, v) in the frame of the axes (1, 1)/√2 and (1, −1)/√2; symmetric in u and v, so the covariance is diagonal there
+        pts: ([[2, 0.5], [2, -0.5], [-2, 0.5], [-2, -0.5], [1, 0.8], [1, -0.8], [-1, 0.8], [-1, -0.8], [0, 0.3], [0, -0.3]] as [number, number][]).map(([u, v]) => ({
+          x: (u + v) / Math.SQRT2,
+          y: (u - v) / Math.SQRT2,
+          tone: 'info' as const,
+        })),
+        segs: [
+          { a: [0, 0], b: [1.75, 1.75], tone: 'acc', arrow: true },
+          { a: [0, 0], b: [0.55, -0.55], tone: 'warn', arrow: true },
+        ],
+        texts: [
+          { at: [1.85, 2.05], s: '1. ana yön', tone: 'acc' },
+          { at: [1.0, -0.8], s: '2. yön', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'explain',
