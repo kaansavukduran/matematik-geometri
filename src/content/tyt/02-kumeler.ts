@@ -1,5 +1,5 @@
 // TYT · Kümeler
-import type { Lesson, Question, Rng } from '../types';
+import type { Lesson, Question, Rng, TreeNode } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { poly, sgn, tex } from '../../core/num';
 
@@ -69,10 +69,30 @@ const kume: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Sınıf listesi, alışveriş listesi, bir takımın oyuncuları: hepsi birer topluluktur.\n\n"Sınıfın uzun boylu öğrencileri" ise belirsizdir: kime uzun denir? Matematik, kimin içinde olduğu kesin olarak belli olan topluluklarla çalışır.`,
+      viz: {
+        t: 'table',
+        head: ['Topluluk', 'Kim içinde?'],
+        rows: [
+          ['Haftanın günleri', { s: 'Kesin belli', tone: 'ok' }],
+          ['Sınıf listesi', { s: 'Kesin belli', tone: 'ok' }],
+          ['Uzun boylu öğrenciler', { s: 'Belirsiz', tone: 'err' }],
+        ],
+      },
     },
     {
       k: 'explain',
       text: `Elemanları kesin olarak belli olan topluluğa **küme** denir. Kümeler büyük harfle adlandırılır. Elemanlar süslü parantez içine, aralarına virgül konarak yazılır:\n\n$$A = \\{2, 4, 6\\}$$\n\nBu yazıma **liste yöntemi** denir. $2 ∈ A$ "$2$, $A$'nın elemanıdır" diye okunur. $5 ∉ A$: "$5$, $A$'nın elemanı değildir".`,
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 8,
+        marks: [
+          { x: 2, label: '2 ∈ A', tone: 'acc' },
+          { x: 4, tone: 'acc' },
+          { x: 6, tone: 'acc' },
+          { x: 5, label: '5 ∉ A', tone: 'dim' },
+        ],
+      },
       rule: `$a ∈ A$: $a$, $A$'nın elemanıdır. $a ∉ A$: $a$, $A$'nın elemanı değildir.`,
     },
     {
@@ -102,8 +122,9 @@ const kume: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Sınır', min: 1, max: 8, value: 4 },
-        view: (v) => ({ t: 'formula', tex: `\\{x \\mid x ∈ ℕ, x < ${v}\\} = \\{${range(0, v - 1).join(', ')}\\}` }),
-        caption: (v) => `$0$ da bir doğal sayıdır. Bu yüzden eleman sayısı $${v}$ olur.`,
+        view: (v) => ({ t: 'numline', min: 0, max: 9, marks: range(0, v - 1).map((x) => ({ x, tone: 'acc' as const })), ranges: [{ from: 0, to: v, openTo: true, tone: 'acc' }] }),
+        caption: (v) => `$\\{${range(0, v - 1).join(', ')}\\}$: $0$ da bir doğal sayıdır. Bu yüzden eleman sayısı $${v}$ olur.`,
+        play: true,
       },
       rule: `Ortak özellik yöntemi kümeyi bir koşulla yazar: $\\{x \\mid x ∈ ℕ, x < 4\\} = \\{0, 1, 2, 3\\}$`,
     },
@@ -131,6 +152,7 @@ const kume: Lesson = {
     {
       k: 'quiz',
       text: `$A = \\{x \\mid x ∈ ℕ, 3 ≤ x < 8\\}$ kümesinin eleman sayısı kaçtır?`,
+      viz: { t: 'numline', min: 0, max: 10, ranges: [{ from: 3, to: 8, openTo: true, tone: 'warn' }] },
       options: ['$4$', '$5$', '$6$', '$8$', '$3$'],
       answer: 1,
       why: `$3$ dahil, $8$ hariç: $A = \\{3, 4, 5, 6, 7\\}$, yani $s(A) = 5$. İki uç da dahil olsaydı $6$ eleman olurdu.`,
@@ -139,6 +161,23 @@ const kume: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: `Hiç elemanı olmayan kümeye **boş küme** denir. $∅$ ya da $\\{\\ \\}$ ile gösterilir ve $s(∅) = 0$ olur.\n\nTuzak: $\\{∅\\}$ boş değildir; tek elemanı $∅$'dir. $\\{0\\}$ da boş değildir; tek elemanı $0$'dır.`,
+      viz: {
+        t: 'geo',
+        pts: { K1: [0, 0], K2: [3.6, 0], K3: [7.2, 0] },
+        ellipses: [
+          { c: 'K1', rx: 1.4, ry: 1.3, tone: 'dim' },
+          { c: 'K2', rx: 1.4, ry: 1.3, fill: 'info' },
+          { c: 'K3', rx: 1.4, ry: 1.3, fill: 'info' },
+        ],
+        texts: [
+          { at: [3.6, 0], s: '∅', tone: 'acc' },
+          { at: [7.2, 0], s: '0', tone: 'acc' },
+          { at: [0, -1.9], s: '∅: s = 0' },
+          { at: [3.6, -1.9], s: '{∅}: s = 1' },
+          { at: [7.2, -1.9], s: '{0}: s = 1' },
+        ],
+        hide: ['K1', 'K2', 'K3'],
+      },
       rule: `Boş küme: $∅ = \\{\\ \\}$ ve $s(∅) = 0$. Ama $s(\\{∅\\}) = 1$ ve $s(\\{0\\}) = 1$.`,
     },
     {
@@ -151,6 +190,28 @@ const kume: Lesson = {
     {
       k: 'example',
       text: `Elemanları tamamen aynı olan iki kümeye **eşit kümeler** denir: $A = B$.\n\n$\\{2, a + 1, 7\\} = \\{b - 3, 4, 2\\}$ ise $a + b$ kaçtır?`,
+      viz: {
+        t: 'geo',
+        pts: { L: [0, 0.55], R: [0, -0.55], T1: [-2.6, 0.3], T2: [0, 0.3], T3: [2.6, 0.3], B1: [-2.6, -0.3], B2: [0, -0.3], B3: [2.6, -0.3] },
+        ellipses: [
+          { c: 'L', rx: 4, ry: 0.4, fill: 'info' },
+          { c: 'R', rx: 4, ry: 0.4, fill: 'ok' },
+        ],
+        segs: [
+          { s: 'T1B1', dash: true, tone: 'dim' },
+          { s: 'T2B2', tone: 'warn' },
+          { s: 'T3B3', tone: 'warn' },
+        ],
+        texts: [
+          { at: [-2.6, 0.55], s: '2' },
+          { at: [0, 0.55], s: 'a + 1', tone: 'warn' },
+          { at: [2.6, 0.55], s: '7' },
+          { at: [-2.6, -0.55], s: '2' },
+          { at: [0, -0.55], s: '4' },
+          { at: [2.6, -0.55], s: 'b − 3', tone: 'warn' },
+        ],
+        hide: ['L', 'R', 'T1', 'T2', 'T3', 'B1', 'B2', 'B3'],
+      },
       lines: ['Eşit kümelerde her eleman öteki kümede de bulunur.', 'Sağdaki $4$ solda olmalı. Bu ancak $a + 1 = 4$ ile olur: $a = 3$', 'Soldaki $7$ sağda olmalı. Bu ancak $b - 3 = 7$ ile olur: $b = 10$', 'Denetle: iki küme de $\\{2, 4, 7\\}$ oldu.', '$a + b = 3 + 10 = 13$'],
     },
     {
@@ -158,6 +219,29 @@ const kume: Lesson = {
       tag: 'tarih',
       when: '1874',
       who: 'Georg Cantor',
+      viz: {
+        t: 'geo',
+        pts: { L: [0, 0], R: [5, 0], L1: [0.4, 1.2], L2: [0.4, 0], L3: [0.4, -1.2], R1: [4.6, 1.2], R2: [4.6, 0], R3: [4.6, -1.2] },
+        ellipses: [
+          { c: 'L', rx: 1.4, ry: 2, fill: 'info' },
+          { c: 'R', rx: 1.4, ry: 2, fill: 'ok' },
+        ],
+        segs: [
+          { s: 'L1R1', arrow: true, tone: 'acc' },
+          { s: 'L2R2', arrow: true, tone: 'acc' },
+          { s: 'L3R3', arrow: true, tone: 'acc' },
+        ],
+        texts: [
+          { at: [-0.3, 1.2], s: 'a' },
+          { at: [-0.3, 0], s: 'b' },
+          { at: [-0.3, -1.2], s: 'c' },
+          { at: [5.3, 1.2], s: '1' },
+          { at: [5.3, 0], s: '2' },
+          { at: [5.3, -1.2], s: '3' },
+        ],
+        hide: ['L', 'R', 'L1', 'L2', 'L3', 'R1', 'R2', 'R3'],
+        note: 'Birer birer eşleme: {a, b, c} ≡ {1, 2, 3}',
+      },
       text: `Halle'de Georg Cantor küme kuramını kurdu. İki kümeyi elemanlarını birer birer eşleyerek karşılaştırdı; denk küme fikri buradan gelir.\n\n1888 – 1889 yıllarında Giuseppe Peano, "elemanıdır" anlamında $∈$ işaretini kullandı.`,
     },
     {
@@ -169,6 +253,14 @@ const kume: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: `- Küme: elemanları kesin belli olan topluluk. $a ∈ A$: $a$, $A$'nın elemanı.\n- Liste, ortak özellik ve Venn şeması ile gösterilir. $s(A)$: eleman sayısı.\n- $∅$: boş küme, $s(∅) = 0$.\n\nKarıştırma: eşit kümelerin elemanları aynıdır; denk kümelerin yalnız eleman sayıları aynıdır.`,
+      viz: {
+        t: 'table',
+        head: ['Kümeler', 'Eşit mi?', 'Denk mi?'],
+        rows: [
+          ['$\\{1, 2, 3\\}$ ve $\\{3, 1, 2\\}$', { s: 'Evet', tone: 'ok' }, { s: 'Evet', tone: 'ok' }],
+          ['$\\{1, 2, 3\\}$ ve $\\{a, b, c\\}$', { s: 'Hayır', tone: 'err' }, { s: 'Evet', tone: 'ok' }],
+        ],
+      },
     },
   ],
   gens: [
@@ -294,6 +386,21 @@ const kume: Lesson = {
 };
 
 // ---------------------------------------------------------------- Alt küme ve alt küme sayısı
+/** the "al / alma" decision tree of the first n letters of a, b, c */
+function subsetTree(n: number, depth = 0, chosen = ''): TreeNode {
+  const label = depth === 0 ? 'başla' : chosen || '∅';
+  if (depth === n) return { label, tone: n === 0 ? 'ok' : undefined };
+  const e = 'abc'[depth];
+  const edge = (t: string) => (n <= 2 ? `${e}: ${t}` : undefined);
+  return {
+    label,
+    kids: [
+      { ...subsetTree(n, depth + 1, chosen + e), edge: edge('al') },
+      { ...subsetTree(n, depth + 1, chosen), edge: edge('alma') },
+    ],
+  };
+}
+
 const altKume: Lesson = {
   id: 'tyt-alt-kume',
   goal: 'Alt küme ilişkisini yazabilir, alt küme ve öz alt küme sayısını, belirli elemanları içeren alt kümelerin sayısını bulabilirsin.',
@@ -302,6 +409,16 @@ const altKume: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Pizzana malzeme seçiyorsun: mantar, mısır, zeytin. Hiç malzeme koymamak da bir seçenek.\n\nKaç farklı pizza yapabilirsin? Her seçim, malzeme kümesinin bir parçasıdır. Bu parçaları tek tek yazmadan saymanın yolu var.`,
+      viz: {
+        t: 'table',
+        head: ['Mantar', 'Mısır', 'Zeytin', 'Pizza'],
+        rows: [
+          [{ s: 'al', tone: 'ok' }, 'alma', { s: 'al', tone: 'ok' }, 'mantarlı, zeytinli'],
+          ['alma', { s: 'al', tone: 'ok' }, 'alma', 'mısırlı'],
+          ['alma', 'alma', 'alma', 'sade'],
+          ['...', '...', '...', '?'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -352,9 +469,10 @@ const altKume: Lesson = {
       text: `Her yeni eleman, karar sayısını ikiye katlar. $n$ elemanlı kümede $n$ kez "al ya da alma" kararı verilir:\n\n$$2 \\cdot 2 \\cdot ... \\cdot 2 = 2^n$$\n\nSürgüyle eleman sayısını değiştir.`,
       viz: {
         t: 'dyn',
-        param: { label: 'Eleman sayısı', min: 0, max: 6, value: 3 },
-        view: (v) => ({ t: 'formula', tex: `2^{${v}} = ${2 ** v}`, note: `${v} elemanlı kümenin alt küme sayısı` }),
+        param: { label: 'Eleman sayısı', min: 0, max: 3, value: 3 },
+        view: (v) => ({ t: 'tree', root: subsetTree(v) }),
         caption: (v) => (v === 0 ? '$∅$ kümesinin tek alt kümesi kendisidir: $2^0 = 1$.' : v === 3 ? 'Pizza sorusunun yanıtı: $2^3 = 8$ farklı pizza.' : `$${v}$ eleman: $${2 ** v}$ alt küme.`),
+        play: true,
       },
       rule: `$s(A) = n$ ise $A$'nın alt küme sayısı $2^n$'dir.`,
     },
@@ -368,21 +486,71 @@ const altKume: Lesson = {
     {
       k: 'explain',
       text: `Kümenin kendisi dışındaki alt kümelerine **öz alt küme** denir. $\\{a, b\\}$ kümesinin öz alt kümeleri: $∅$, $\\{a\\}$, $\\{b\\}$.\n\nAlt kümelerden yalnız kümenin kendisi çıkar:\n\n$$2^n - 1$$`,
+      viz: {
+        t: 'tree',
+        root: {
+          label: 'başla',
+          kids: [
+            { label: 'a var', edge: 'a: al', kids: [{ label: '{a, b}', edge: 'b: al', tone: 'err' }, { label: '{a}', edge: 'b: alma', tone: 'ok' }] },
+            { label: 'a yok', edge: 'a: alma', kids: [{ label: '{b}', edge: 'b: al', tone: 'ok' }, { label: '∅', edge: 'b: alma', tone: 'ok' }] },
+          ],
+        },
+      },
       rule: `$s(A) = n$ ise öz alt küme sayısı $2^n - 1$'dir.`,
     },
     {
       k: 'example',
       text: `$A = \\{1, 2, 3, 4, 5\\}$ kümesinin alt kümelerinden kaçında $1$ bulunur ama $2$ bulunmaz?`,
+      viz: {
+        t: 'table',
+        head: ['Eleman', '$1$', '$2$', '$3$', '$4$', '$5$'],
+        rows: [
+          ['Karar', { s: 'al', tone: 'ok' }, { s: 'alma', tone: 'err' }, 'al / alma', 'al / alma', 'al / alma'],
+          ['Yol', '$1$', '$1$', '$2$', '$2$', '$2$'],
+        ],
+      },
       lines: ['$1$ için karar belli: alınacak. Tek yol.', '$2$ için karar belli: alınmayacak. Tek yol.', 'Kalan $3$, $4$, $5$ için ikişer seçenek var.', '$2^3 = 8$ alt küme', 'Kural: $n$ elemandan $k$ tanesinin durumu belliyse $2^{n - k}$ alt küme vardır.'],
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: `$∈$ bir elemanı kümeye, $⊂$ bir kümeyi kümeye bağlar.\n\n- $1 ∈ \\{1, 2\\}$ doğrudur. $1 ⊂ \\{1, 2\\}$ yazılmaz; $1$ bir küme değildir.\n- $\\{1\\} ⊂ \\{1, 2\\}$ doğrudur. $\\{1\\} ∈ \\{1, 2\\}$ yanlıştır; $\\{1\\}$ listede eleman olarak yok.`,
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], K: [-1, 0] },
+        circles: [
+          { c: 'O', r: 2.6 },
+          { c: 'K', r: 0.9, fill: 'info', dash: true },
+        ],
+        texts: [
+          { at: [-1, 0], s: '1', tone: 'acc' },
+          { at: [1.2, 0], s: '2', tone: 'acc' },
+          { at: [-1, -1.4], s: '{1} ⊂ A', tone: 'info' },
+          { at: [1.2, 1.4], s: '2 ∈ A', tone: 'acc' },
+          { at: [2.2, 2.4], s: 'A' },
+        ],
+        hide: ['O', 'K'],
+        note: 'A = {1, 2}: eleman ∈ ile, küme ⊂ ile bağlanır.',
+      },
     },
     {
       k: 'input',
       text: `$A = \\{a, b, c, d, e, f\\}$ kümesinin alt kümelerinden kaçında $a$ ve $e$ elemanlarından **en az biri** bulunur?`,
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0] },
+        ellipses: [{ c: 'O', rx: 3.4, ry: 1.6, fill: 'info' }],
+        texts: [
+          { at: [-1.8, 0.5], s: 'a', tone: 'warn' },
+          { at: [0, 0.5], s: 'b' },
+          { at: [1.8, 0.5], s: 'c' },
+          { at: [-1.8, -0.5], s: 'd' },
+          { at: [0, -0.5], s: 'e', tone: 'warn' },
+          { at: [1.8, -0.5], s: 'f' },
+          { at: [-3.4, 1.7], s: 'A' },
+        ],
+        hide: ['O'],
+      },
       answer: 48,
       hints: ['Hepsinden, istemediğin durumu çıkar: ne $a$ ne $e$ bulunan alt kümeleri say.', '$a$ ve $e$ alınmazsa kalan $4$ eleman için $2^4 = 16$ alt küme var. Toplam alt küme sayısı $2^6$.'],
       solution: `Toplam: $2^6 = 64$. Ne $a$ ne $e$ bulunanlar: $2^4 = 16$. En az birini içerenler: $64 - 16 = 48$.`,
@@ -392,12 +560,34 @@ const altKume: Lesson = {
       tag: 'tarih',
       when: '1874 ve 1891',
       who: 'Georg Cantor',
+      viz: {
+        t: 'plot',
+        short: true,
+        x: [0, 5],
+        y: [0, 32],
+        fns: [
+          { f: (x) => x, label: 'eleman: n', tone: 'info' },
+          { f: (x) => 2 ** x, label: 'alt küme: 2ⁿ', tone: 'acc' },
+        ],
+        pts: [1, 2, 3, 4, 5].flatMap((n) => [{ x: n, y: n, tone: 'info' as const }, { x: n, y: 2 ** n, tone: 'acc' as const }]),
+        xLabel: 'n',
+      },
       text: `1874'te Georg Cantor küme kuramını kurdu. 1891'de şunu gösterdi: bir kümenin bütün alt kümelerinden oluşan küme, her zaman o kümeden daha büyüktür.\n\nSonlu kümede bu $2^n > n$ demektir. Cantor'un asıl şaşırtıcı sonucu, bunun sonsuz kümelerde de geçerli olmasıdır.`,
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: `Bir hamburgercide $5$ ek malzeme varsa her biri eklenir ya da eklenmez: $2^5 = 32$ farklı sipariş çıkar.\n\nTelefonundaki bir uygulamanın kamera, konum ve mikrofon izinleri de böyledir. Her izin açık ya da kapalıdır: $2^3 = 8$ farklı ayar vardır.`,
+      viz: {
+        t: 'table',
+        head: ['İzin', 'Seçenek', 'Sayı'],
+        rows: [
+          ['Kamera', 'açık / kapalı', '$2$'],
+          ['Konum', 'açık / kapalı', '$2$'],
+          ['Mikrofon', 'açık / kapalı', '$2$'],
+          ['Ayar', '', { s: '$2 \\cdot 2 \\cdot 2 = 8$', tone: 'acc' }],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -549,6 +739,7 @@ const kumeIslem: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Bir sınıfta $12$ öğrenci satranç, $9$ öğrenci müzik kulübünde. $4$ öğrenci iki kulüpte de var.\n\nEn az bir kulübe giden kaç öğrenci var? $12 + 9 = 21$ dersen yanılırsın: iki kulübe de gidenleri iki kez saymış olursun.`,
+      viz: { t: 'venn', sets: ['S', 'M'], regions: { a: '8', ab: '4', b: '5' }, shade: ['ab'] },
     },
     {
       k: 'explain',
@@ -585,12 +776,19 @@ const kumeIslem: Lesson = {
     {
       k: 'explain',
       text: `$s(A) + s(B)$ toplamında kesişimdeki elemanlar **iki kez** sayılır. Bir kez çıkarırsan birleşimi bulursun:\n\n$$s(A ∪ B) = s(A) + s(B) - s(A ∩ B)$$\n\nKulüp örneği: $12 + 9 - 4 = 17$ öğrenci en az bir kulübe gider.`,
-      viz: { t: 'venn', sets: ['S', 'M'], regions: { a: '8', ab: '4', b: '5' }, shade: ['ab'] },
+      viz: {
+        t: 'dyn',
+        param: { label: '$s(S ∩ M)$', min: 0, max: 9, value: 4 },
+        view: (v) => ({ t: 'venn', sets: ['S', 'M'], regions: { a: String(12 - v), ab: String(v), b: String(9 - v) }, shade: v ? ['ab'] : [] }),
+        caption: (v) => `$s(S ∪ M) = 12 + 9 - ${v} = ${21 - v}$${v === 0 ? ': kümeler ayrık, çıkarılacak bir şey yok.' : v === 9 ? ': $M$ tümüyle $S$ içinde.' : ''}`,
+        play: true,
+      },
       rule: `$s(A ∪ B) = s(A) + s(B) - s(A ∩ B)$`,
     },
     {
       k: 'example',
       text: `$s(A) = 15$, $s(B) = 11$ ve $s(A ∪ B) = 20$ ise $s(A - B)$ kaçtır?`,
+      viz: { t: 'venn', sets: ['A', 'B'], regions: { a: '15 − x', ab: 'x', b: '11 − x' }, shade: ['a'] },
       lines: ['Formülü yaz: $s(A ∪ B) = s(A) + s(B) - s(A ∩ B)$', '$20 = 15 + 11 - s(A ∩ B)$', '$s(A ∩ B) = 26 - 20 = 6$', '$A - B$, $A$\'nın kesişim dışında kalan kısmıdır: $s(A - B) = s(A) - s(A ∩ B)$', '$s(A - B) = 15 - 6 = 9$'],
     },
     {
@@ -613,12 +811,14 @@ const kumeIslem: Lesson = {
       tag: 'tarih',
       when: '1880',
       who: 'John Venn',
+      viz: { t: 'venn', sets: ['A', 'B', 'C'], regions: { a: '1', b: '2', c: '3', ab: '4', ac: '5', bc: '6', abc: '7', out: '8' } },
       text: `Cambridge'de John Venn kümeleri iç içe geçen dairelerle çizdi. Ortak bölge kesişimi, toplam bölge birleşimi gösterir.\n\nBenzer çizimleri daha önce Euler de kullanmıştı. Venn bütün olası bölgeleri göstererek yöntemi düzenli hâle getirdi.`,
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: `Alışveriş sitesinde "Marka: X" ve "Renk: siyah" süzgeçlerini birlikte seçersen iki kümenin kesişimini görürsün.\n\nMüzik uygulaması iki çalma listesini birleştirirken ortak şarkıyı bir kez koyar: bu birleşimdir. "Dinlemediklerim" listesi ise bir tümleyendir.`,
+      viz: { t: 'venn', sets: ['X', 'S'], regions: { ab: 'sonuç' }, shade: ['ab'] },
     },
     {
       k: 'explain',
@@ -784,6 +984,13 @@ const PAIRS: [string, string, string, string][] = [
   ['satranç', 'müzik', 'S', 'M'],
 ];
 
+const FILL = [
+  { ab: '3', shade: ['ab'], say: 'Önce kesişim: $33 - 30 = 3$ kişi ikisini de seviyor.' },
+  { a: '15', shade: ['a'], say: 'Yalnız çay: $18 - 3 = 15$' },
+  { b: '12', shade: ['b'], say: 'Yalnız kahve: $15 - 3 = 12$' },
+  { out: '0', shade: ['out'], say: 'Dışarısı: $30 - (15 + 3 + 12) = 0$' },
+];
+
 const kumeProblem: Lesson = {
   id: 'tyt-kume-problem',
   goal: 'İki ve üç kümeli Venn problemlerinde "en az biri", "yalnız biri", "hiçbiri" gibi soruları şemaya sayı yazarak çözebilirsin.',
@@ -792,11 +999,34 @@ const kumeProblem: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `$30$ kişilik bir sınıfta $18$ öğrenci çay, $15$ öğrenci kahve seviyor. $18 + 15 = 33$ eder; sınıf mevcudundan fazla!\n\nDemek ki bazı öğrenciler iki içeceği de seviyor. Bu tür soruları Venn şemasına sayı yazarak çözersin.`,
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 36,
+        step: 3,
+        jumps: [
+          { from: 0, to: 18, label: '18 çay', tone: 'info' },
+          { from: 18, to: 33, label: '15 kahve', tone: 'ok' },
+        ],
+        marks: [{ x: 30, tone: 'err' }],
+        tickText: [{ x: 30, s: '30 kişi' }],
+        ranges: [{ from: 30, to: 33, tone: 'err' }],
+      },
     },
     {
       k: 'explain',
       text: `Venn şemasının her bölgesine **o bölgedeki kişi sayısını** yaz. İçten dışa doldur: önce kesişim, sonra "yalnız" bölgeler, en son dışarısı.\n\nÖrnekte herkes en az birini seviyorsa ikisini sevenler $33 - 30 = 3$ kişidir. Yalnız çay $18 - 3 = 15$, yalnız kahve $15 - 3 = 12$.`,
-      viz: { t: 'venn', sets: ['Ç', 'K'], regions: { a: '15', ab: '3', b: '12', out: '0' }, shade: ['ab'] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 1, max: 4, value: 4 },
+        view: (v) => {
+          const regions: Record<string, string> = {};
+          for (const f of FILL.slice(0, v)) for (const [k, x] of Object.entries(f)) if (k !== 'shade' && k !== 'say') regions[k] = x as string;
+          return { t: 'venn', sets: ['Ç', 'K'], regions, shade: FILL[v - 1].shade };
+        },
+        caption: (v) => FILL[v - 1].say,
+        play: true,
+      },
       rule: `Venn problemlerinde önce kesişimi yaz, sonra içten dışa doğru ilerle.`,
     },
     {
@@ -828,6 +1058,7 @@ const kumeProblem: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: `"Çay sevenler $18$ kişi" ile "yalnız çay sevenler $18$ kişi" farklı bilgilerdir.\n\n"Çay sevenler" kahveyi de sevenleri içerir. Bu $18$'i tek bölgeye yazma; çay dairesinin tamamına dağıt: yalnız çay $+$ ikisi birden $= 18$.`,
+      viz: { t: 'venn', sets: ['Ç', 'K'], regions: { a: '15', ab: '3', b: '12' }, shade: ['a', 'ab'] },
     },
     {
       k: 'example',
@@ -838,6 +1069,7 @@ const kumeProblem: Lesson = {
     {
       k: 'input',
       text: `Bir sınıfta $35$ öğrenci var. $20$'si matematik, $18$'i fizik kursuna gidiyor. $9$ öğrenci iki kursa da gidiyor. Hiçbir kursa gitmeyen kaç öğrenci vardır?`,
+      viz: { t: 'venn', sets: ['M', 'F'], regions: { ab: '9', out: '?' }, shade: ['out'] },
       answer: 6,
       hints: ['Önce en az bir kursa gidenleri bul: $s(M ∪ F) = s(M) + s(F) - s(M ∩ F)$', 'En az bir kursa gidenler: $20 + 18 - 9 = 29$. Gerisi hiçbir kursa gitmez.'],
       solution: `$s(M ∪ F) = 20 + 18 - 9 = 29$. Hiçbirine gitmeyen: $35 - 29 = 6$ öğrenci.`,
@@ -866,6 +1098,7 @@ const kumeProblem: Lesson = {
       tag: 'tarih',
       when: '1880',
       who: 'John Venn',
+      viz: { t: 'venn', sets: ['A', 'B'], regions: { a: 'yalnız A', ab: 'ikisi de', b: 'yalnız B', out: 'hiçbiri' }, shade: ['ab'] },
       text: `John Venn, mantık derslerinde önermeleri ve kümeleri kesişen dairelerle çizdi. Her bölgeye bir durum düştü: "ikisi de", "yalnız biri", "hiçbiri".\n\nBugün sayma problemlerinin çoğu bu şemayla kurulur.`,
     },
     {
@@ -1021,6 +1254,7 @@ const kartezyen: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Sinema biletinde "F sırası, 7 numara" yazar. "7 sırası, F numara" diye bir koltuk yoktur.\n\nİki bilgi birlikte bir yeri gösterir ve **sıraları önemlidir**. Koordinat düzlemindeki $(2, 5)$ ile $(5, 2)$ de farklı noktalardır.`,
+      viz: { t: 'grid', w: 10, h: 6, cells: [[6, 5, 'acc']], note: 'F sırası, 7 numara: tek bir koltuk' },
     },
     {
       k: 'explain',
@@ -1033,13 +1267,22 @@ const kartezyen: Lesson = {
           { at: [2.4, 5.5], s: '(2, 5)' },
           { at: [5.4, 2.5], s: '(5, 2)' },
         ],
-        hide: ['P', 'Q'],
+        ptTone: { P: 'acc', Q: 'info' },
+        noName: ['P', 'Q'],
       },
       rule: `$(a, b) = (c, d)$ ise $a = c$ ve $b = d$. Sıralı ikilide sıra önemlidir.`,
     },
     {
       k: 'quiz',
       text: `$(a + 1, 4) = (5, b - 2)$ ise $a + b$ kaçtır?`,
+      viz: {
+        t: 'table',
+        head: ['', '1. bileşen', '2. bileşen'],
+        rows: [
+          ['Sol ikili', { s: '$a + 1$', tone: 'warn' }, '$4$'],
+          ['Sağ ikili', '$5$', { s: '$b - 2$', tone: 'warn' }],
+        ],
+      },
       options: ['$8$', '$10$', '$12$', '$6$', '$4$'],
       answer: 1,
       why: `Birinci bileşenler eşit: $a + 1 = 5$, $a = 4$. İkinci bileşenler eşit: $4 = b - 2$, $b = 6$. $a + b = 10$.`,
@@ -1065,6 +1308,7 @@ const kartezyen: Lesson = {
         param: { label: 's(A)', min: 1, max: 6, value: 2 },
         view: (v) => ({ t: 'array', rows: v, cols: 3 }),
         caption: (v) => `$s(A × B) = ${v} \\cdot 3 = ${3 * v}$`,
+        play: true,
       },
       rule: `$s(A × B) = s(A) \\cdot s(B)$`,
     },
@@ -1082,19 +1326,42 @@ const kartezyen: Lesson = {
         t: 'geo',
         pts: { P1: [1, 1], P2: [2, 1], P3: [3, 1], P4: [1, 2], P5: [2, 2], P6: [3, 2] },
         axes: true,
-        hide: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'],
+        ptTone: { P1: 'acc', P2: 'acc', P3: 'acc', P4: 'acc', P5: 'acc', P6: 'acc' },
+        noName: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'],
         note: 'A × B grafiği: 3 · 2 = 6 nokta',
       },
     },
     {
       k: 'example',
       text: `$A = \\{1, 2, 3\\}$ ve $B = \\{2, 3, 4\\}$ olsun. $A × B$'nin kaç elemanında birinci bileşen ikinci bileşenden küçüktür?`,
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], T: [4.5, 4.5], P1: [1, 2], P2: [1, 3], P3: [1, 4], P4: [2, 3], P5: [2, 4], P6: [3, 4], Q1: [2, 2], Q2: [3, 2], Q3: [3, 3] },
+        axes: true,
+        segs: [{ s: 'OT', dash: true, tone: 'dim' }],
+        ptTone: { P1: 'acc', P2: 'acc', P3: 'acc', P4: 'acc', P5: 'acc', P6: 'acc' },
+        texts: [{ at: [4.7, 3.9], s: 'y = x', tone: 'dim' }],
+        hide: ['O', 'T'],
+        noName: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'Q1', 'Q2', 'Q3'],
+      },
       lines: ['$s(A × B) = 3 \\cdot 3 = 9$ ikili var.', 'Birinci bileşen $1$: $(1, 2)$, $(1, 3)$, $(1, 4)$; üçü de uygun.', 'Birinci bileşen $2$: $(2, 3)$ ve $(2, 4)$ uygun.', 'Birinci bileşen $3$: yalnız $(3, 4)$ uygun.', 'Toplam: $3 + 2 + 1 = 6$ ikili'],
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: `$A × B$ ile $B × A$ genelde farklı kümelerdir: $(1, x) ∈ A × B$ ama $(1, x) ∉ B × A$. Eleman sayıları ise aynıdır.\n\nKümelerden biri boşsa çarpım da boştur: $A × ∅ = ∅$. İkilinin bir bileşeni için seçilecek eleman yoktur.`,
+      viz: {
+        t: 'geo',
+        pts: { P1: [1, 3], P2: [1, 4], P3: [1, 5], P4: [2, 3], P5: [2, 4], P6: [2, 5], Q1: [3, 1], Q2: [4, 1], Q3: [5, 1], Q4: [3, 2], Q5: [4, 2], Q6: [5, 2] },
+        axes: true,
+        ptTone: { P1: 'info', P2: 'info', P3: 'info', P4: 'info', P5: 'info', P6: 'info', Q1: 'vio', Q2: 'vio', Q3: 'vio', Q4: 'vio', Q5: 'vio', Q6: 'vio' },
+        texts: [
+          { at: [1.5, 5.8], s: 'A × B', tone: 'info' },
+          { at: [4, 2.8], s: 'B × A', tone: 'vio' },
+        ],
+        noName: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'],
+        note: 'A = {1, 2}, B = {3, 4, 5}: ikisinde de 6 nokta',
+      },
       rule: `$A × B$ ile $B × A$ farklı olabilir ama $s(A × B) = s(B × A)$. Ayrıca $A × ∅ = ∅$`,
     },
     {
@@ -1109,12 +1376,26 @@ const kartezyen: Lesson = {
       tag: 'tarih',
       when: '1637',
       who: 'René Descartes',
+      viz: {
+        t: 'geo',
+        pts: { P: [3, 2], X: [3, 0], Y: [0, 2] },
+        axes: true,
+        segs: [
+          { s: 'PX', dash: true, tone: 'dim' },
+          { s: 'PY', dash: true, tone: 'dim' },
+        ],
+        ptTone: { P: 'acc' },
+        texts: [{ at: [3.7, 2.4], s: '(3, 2)', tone: 'acc' }],
+        hide: ['X', 'Y'],
+        noName: ['P'],
+      },
       text: `Hollanda'da yaşayan René Descartes, bir noktanın yerini iki sayıyla gösterdi. Bu iki sayı bir sıralı ikilidir. Aynı fikri Fermat da bulmuştu.\n\n"Kartezyen" adı Descartes'tan gelir: Latince adı Cartesius'tur.`,
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: `Satranç tahtasındaki her kare bir sıralı ikilidir: harf sütunu, rakam satırı gösterir. Sütunlar $8$, satırlar $8$ tane: $8 \\cdot 8 = 64$ kare.\n\nBir giyim mağazasında $4$ renk ve $5$ beden varsa $4 \\cdot 5 = 20$ farklı ürün kodu gerekir.`,
+      viz: { t: 'grid', w: 8, h: 8, cells: [[4, 3, 'acc']], note: 'e4 karesi: (e, 4) sıralı ikilisi' },
     },
     {
       k: 'explain',
