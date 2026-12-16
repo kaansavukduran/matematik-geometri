@@ -26,6 +26,23 @@ const circ = (cx: number, cy: number, r: number, tone: 'acc' | 'info' = 'info') 
   { f: (x: number) => cy - Math.sqrt(Math.max(0, r * r - (x - cx) ** 2)), from: cx - r, to: cx + r, tone },
 ];
 
+/** rounded to 2 places, without a "−0" */
+const N2 = (x: number) => R2(x) || 0;
+const DEG = Math.PI / 180;
+/** the clothoid with κ = s: the point after arc length s (midpoint rule) */
+const clothoid = (s: number): [number, number] => {
+  const n = 60;
+  const h = s / n;
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) * h;
+    x += Math.cos((u * u) / 2) * h;
+    y += Math.sin((u * u) / 2) * h;
+  }
+  return [x, y];
+};
+
 // ---------------------------------------------------------------- Eğriler ve eğrilik
 const egrilik: Lesson = {
   id: 'uni-egrilik',
@@ -35,11 +52,50 @@ const egrilik: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Arabayla bir virajı dönüyorsun. Geniş bir virajda direksiyonu az, dar bir virajda çok çevirirsin.\n\nYolun ne kadar "büküldüğünü" tek bir sayıyla ölçmek istiyoruz. Bu sayı yoldaki konuma göre değişebilmeli.',
+      viz: {
+        t: 'plot',
+        x: [-0.5, 8],
+        y: [-0.3, 3],
+        equal: true,
+        curves: [
+          { p: (t) => [2.5 + 2.5 * Math.cos(t), 2.5 * Math.sin(t)], t: [Math.PI / 6, (5 * Math.PI) / 6], tone: 'info', arrow: true },
+          { p: (t) => [6.5 + Math.cos(t), 1.5 + Math.sin(t)], t: [Math.PI / 6, (5 * Math.PI) / 6], tone: 'acc', arrow: true },
+        ],
+        texts: [
+          { at: [2.5, 0.7], s: 'geniş viraj', tone: 'info' },
+          { at: [6.5, 1.1], s: 'dar viraj', tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Eğriyi birim hızla gez; $s$ gidilen yay uzunluğu olsun. $T$ birim teğet vektördür. **Eğrilik** $\\kappa$ ("kappa" diye okunur), $T$\'nin yay uzunluğuna göre dönme hızıdır: $\\kappa = \\left|\\frac{dT}{ds}\\right|$.\n\nYarıçapı $R$ olan çemberde $s$ kadar gidince teğet $s/R$ radyan döner. Yani $\\kappa = 1/R$.',
       rule: 'Eğrilik: $\\kappa = |dT/ds|$. Yarıçapı $R$ olan çemberde $\\kappa = 1/R$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yol $s$', min: 0, max: 12, step: 0.5, value: 3 },
+        play: true,
+        view: (s) => {
+          const th = s / 2;
+          const P: [number, number] = [2 * Math.cos(th), 2 * Math.sin(th)];
+          return {
+            t: 'plot',
+            x: [-3.6, 3.6],
+            y: [-3.2, 3.2],
+            equal: true,
+            curves: [
+              { p: (t) => [2 * Math.cos(t), 2 * Math.sin(t)], t: [0, 2 * Math.PI], tone: 'dim', dash: true },
+              ...(s > 0 ? [{ p: (t: number): [number, number] => [2 * Math.cos(t), 2 * Math.sin(t)], t: [0, th] as [number, number], tone: 'acc' as const }] : []),
+            ],
+            segs: [
+              { a: [2, 0], b: [2, 1.2], tone: 'dim', arrow: true },
+              { a: P, b: [P[0] - 1.2 * Math.sin(th), P[1] + 1.2 * Math.cos(th)], tone: 'acc', arrow: true, label: 'T' },
+            ],
+            pts: [{ x: P[0], y: P[1], tone: 'acc' }],
+          };
+        },
+        caption: (s) => `$R = 2$, $s = ${tex(s)}$: $T$ toplam $s/R = ${tex(N2(s / 2))}$ radyan (≈ $${Math.round(s / 2 / DEG)}^\\circ$) döndü. Dönme ÷ yol her yerde $1/2 = 1/R$.`,
+      },
     },
     {
       k: 'explain',
@@ -47,14 +103,14 @@ const egrilik: Lesson = {
       rule: 'Eğrilik yarıçapı: $\\rho = 1/\\kappa$. Oskülatör çember eğriye o noktada en iyi uyan çemberdir.',
       viz: {
         t: 'dyn',
-        param: { label: 'a', min: -1, max: 1, step: 0.25, value: 0 },
+        param: { label: 'a', min: -1.2, max: 1.2, step: 0.3, value: 0 },
         view: (a) => {
           const s = Math.sqrt(1 + 4 * a * a);
           const k = 2 / s ** 3;
           const R = 1 / k;
           const cx = a + (R * -2 * a) / s;
           const cy = a * a + R / s;
-          return { t: 'plot', x: [-3, 3], y: [-0.5, 5], fns: [{ f: (x) => x * x, tone: 'fg', label: 'y = x²' }, ...circ(cx, cy, R, 'acc')], pts: [{ x: a, y: a * a, tone: 'acc' }] };
+          return { t: 'plot', x: [-3, 3], y: [-0.5, 5], equal: true, fns: [{ f: (x) => x * x, tone: 'fg', label: 'y = x²' }, ...circ(cx, cy, R, 'acc')], pts: [{ x: a, y: a * a, tone: 'acc' }] };
         },
         caption: (a) => `$a = ${tex(a)}$: $\\kappa = \\frac{2}{(1 + 4a^2)^{3/2}} \\approx ${tex(R2(2 / (1 + 4 * a * a) ** 1.5))}$. Tepeden uzaklaştıkça eğrilik azalır, çember büyür.`,
       },
@@ -64,12 +120,29 @@ const egrilik: Lesson = {
       text: 'Yarıçapı $4$ cm olan bir çemberin eğriliği kaçtır?',
       options: ['$4$', '$16$', '$\\tfrac{1}{16}$', '$\\tfrac{1}{4}$', '$8\\pi$'],
       answer: 3,
+      viz: { t: 'geo', pts: { O: [0, 0], A: [4, 0] }, circles: [{ c: 'O', r: 4, tone: 'acc' }], segs: [{ s: 'OA', label: '4 cm' }] },
       why: '$\\kappa = 1/R = 1/4$ (cm başına radyan). $4$, yarıçapın kendisidir. Büyük çember az bükülür: eğrilik yarıçapla ters orantılıdır.',
     },
     {
       k: 'explain',
-      text: '$y = f(x)$ grafiği için:\n\n$$\\kappa = \\frac{|f\'\'(x)|}{\\left(1 + f\'(x)^2\\right)^{3/2}}$$\n\nParametrik $(x(t), y(t))$ eğrisi için: $\\kappa = \\frac{|x\'y\'\' - y\'x\'\'|}{(x\'^2 + y\'^2)^{3/2}}$.',
+      text: '$y = f(x)$ grafiği için:\n\n$$\\kappa = \\frac{|f\'\'(x)|}{\\left(1 + f\'(x)^2\\right)^{3/2}}$$\n\nParametrik $(x(t), y(t))$ eğrisi için: $\\kappa = \\frac{|x\'y\'\' - y\'x\'\'|}{(x\'^2 + y\'^2)^{3/2}}$.\n\nTahtada teğet $T$ ve açısı $\\varphi$: $\\kappa = |d\\varphi/ds|$.',
       rule: '$\\kappa = |f\'\'| / (1 + f\'^2)^{3/2}$. Parametrik: $\\kappa = |x\'y\'\' - y\'x\'\'| / (x\'^2 + y\'^2)^{3/2}$.',
+      viz: {
+        t: 'plot',
+        x: [-1.2, 2.2],
+        y: [-0.4, 2],
+        equal: true,
+        fns: [
+          { f: (x) => x * x, tone: 'fg', label: 'y = f(x)' },
+          { f: (x) => 0.36 + 1.2 * (x - 0.6), from: -0.1, to: 1.6, tone: 'dim', dash: true },
+        ],
+        segs: [
+          { a: [0.6, 0.36], b: [1.8, 0.36], tone: 'dim', dash: true },
+          { a: [0.6, 0.36], b: [0.6 + 0.64, 0.36 + 0.768], tone: 'acc', arrow: true, label: 'T' },
+        ],
+        pts: [{ x: 0.6, y: 0.36, tone: 'acc' }],
+        texts: [{ at: [1.15, 0.5], s: 'φ', tone: 'warn' }],
+      },
     },
     {
       k: 'example',
@@ -92,13 +165,24 @@ const egrilik: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Eğrilik ikinci türev değildir. $f\'\'$ yalnız tepe noktasında ($f\' = 0$) eğriliğe eşittir; eğim büyüdükçe payda büyür.\n\nAyrıca $\\kappa$ hıza bağlı değildir: aynı eğri hızlı ya da yavaş gezilse de $\\kappa$ aynıdır. Doğrunun eğriliği her yerde $0$\'dır.',
+      text: 'Eğrilik ikinci türev değildir. $f\'\'$ yalnız tepe noktasında ($f\' = 0$) eğriliğe eşittir; eğim büyüdükçe payda büyür. Tahtada $y = x^2/2$ için ikisi.\n\nAyrıca $\\kappa$ hıza bağlı değildir: aynı eğri hızlı ya da yavaş gezilse de $\\kappa$ aynıdır. Doğrunun eğriliği her yerde $0$\'dır.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [0, 1.6],
+        fns: [
+          { f: () => 1, tone: 'info', dash: true, label: 'f″ = 1' },
+          { f: (x) => 1 / (1 + x * x) ** 1.5, tone: 'acc', label: 'κ' },
+        ],
+        pts: [{ x: 0, y: 1, tone: 'acc', label: 'f′ = 0' }],
+      },
     },
     {
       k: 'quiz',
       text: '$y = x^2$ eğrisinin $x = 1$ noktasındaki eğriliği hangisidir?',
       options: ['$2$', '$\\frac{2}{5\\sqrt{5}}$', '$\\frac{2}{5}$', '$\\frac{1}{2}$', '$\\frac{2}{\\sqrt{5}}$'],
       answer: 1,
+      viz: { t: 'plot', x: [-1.5, 2], y: [-0.3, 2.5], equal: true, fns: [{ f: (x) => x * x, tone: 'fg', label: 'y = x²' }], pts: [{ x: 1, y: 1, label: 'x = 1', tone: 'warn' }] },
       why: '$f\'(1) = 2$, $f\'\'(1) = 2$. $\\kappa = 2 / (1 + 4)^{3/2} = 2 / (5\\sqrt{5})$. $2$, yalnız ikinci türevdir. $2/5$ ve $2/\\sqrt{5}$, üssü yanlış almaktan çıkar.',
     },
     {
@@ -112,6 +196,19 @@ const egrilik: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Demiryolu ve otoyol virajları düz yola doğrudan çember yayıyla bağlanmaz. Eğriliği yol boyunca doğrusal artan **klotoid** eğrisi kullanılır; yolcu ani bir yan kuvvet hissetmez.\n- Viraj yarıçapı, araç hızına göre gereken sürtünmeyi belirler: $a = v^2 \\kappa$.\n- Yazı tiplerinde eğriliğin sürekli olması harflerin pürüzsüz görünmesini sağlar.',
+      viz: {
+        t: 'plot',
+        x: [-2, 1.8],
+        y: [-0.4, 1.4],
+        equal: true,
+        segs: [{ a: [-2, 0], b: [0, 0], tone: 'info' }],
+        curves: [{ p: clothoid, t: [0, 2], tone: 'acc', arrow: true }],
+        pts: [{ x: 0, y: 0, tone: 'acc' }],
+        texts: [
+          { at: [-1.1, 0.25], s: 'düz: κ = 0', tone: 'info' },
+          { at: [0.45, 0.85], s: 'κ = s', tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -218,11 +315,51 @@ const gaussEgriligi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir kâğıdı yırtmadan bir silindire sarabilirsin. Ama portakal kabuğunu masaya düz sermeye çalışırsan kabuk yırtılır.\n\nSilindir ve küre ikisi de "eğri" görünür. Aralarındaki fark ne?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [0, 2.4], P: [-1, 0], Q: [-1, 2.4], R: [1, 0], S: [1, 2.4], U: [0.3, -0.29], V: [0.3, 2.11], O: [3.6, 1.2] },
+        ellipses: [
+          { c: 'B', rx: 1, ry: 0.3, tone: 'info' },
+          { c: 'A', rx: 1, ry: 0.3, tone: 'info', dash: true },
+          { c: 'O', rx: 1.2, ry: 0.35, tone: 'acc', dash: true },
+        ],
+        circles: [{ c: 'O', r: 1.2, tone: 'acc' }],
+        segs: [{ s: 'PQ', tone: 'info' }, { s: 'RS', tone: 'info' }, { s: 'UV', tone: 'ok', label: 'düz' }],
+        texts: [
+          { at: [0, -0.75], s: 'silindir' },
+          { at: [3.6, -0.75], s: 'küre' },
+        ],
+        hide: ['A', 'B', 'P', 'Q', 'R', 'S', 'U', 'V', 'O'],
+      },
     },
     {
       k: 'explain',
-      text: 'Yüzeyin bir noktasında normal vektörü içeren bir düzlemle kes. Kesit bir eğridir; işaretli eğriliğine **normal eğrilik** denir.\n\nDüzlemi normal etrafında döndür. Normal eğriliğin en büyük ve en küçük değerleri $\\kappa_1$ ve $\\kappa_2$\'dir: **asal eğrilikler**.',
+      text: 'Yüzeyin bir noktasında normal vektörü içeren bir düzlemle kes. Kesit bir eğridir; işaretli eğriliğine **normal eğrilik** denir.\n\nDüzlemi normal etrafında döndür. Normal eğriliğin en büyük ve en küçük değerleri $\\kappa_1$ ve $\\kappa_2$\'dir: **asal eğrilikler**. Tahtada $z = (x^2 - y^2/2)/2$ yüzeyinin kesitleri.',
       rule: 'Asal eğrilikler $\\kappa_1, \\kappa_2$: normal kesitlerin işaretli eğriliklerinin en büyüğü ve en küçüğü.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Düzlemin açısı $\\theta$', min: 0, max: 180, step: 10, value: 30, unit: '°' },
+        play: true,
+        view: (th) => {
+          const k = Math.cos(th * DEG) ** 2 - 0.5 * Math.sin(th * DEG) ** 2;
+          return {
+            t: 'plot',
+            x: [-2.5, 2.5],
+            y: [-1.6, 2.4],
+            fns: [
+              { f: (x) => x * x / 2, tone: 'dim', dash: true },
+              { f: (x) => -x * x / 4, tone: 'dim', dash: true },
+              { f: (x) => (k * x * x) / 2, tone: 'acc' },
+            ],
+            pts: [{ x: 0, y: 0, tone: 'acc' }],
+            texts: [
+              { at: [1.75, 2.1], s: 'κ₁ = 1', tone: 'dim' },
+              { at: [1.75, -1.3], s: 'κ₂ = −0,5', tone: 'dim' },
+            ],
+          };
+        },
+        caption: (th) => `$\\theta = ${th}^\\circ$: kesitin normal eğriliği $\\approx ${tex(N2(Math.cos(th * DEG) ** 2 - 0.5 * Math.sin(th * DEG) ** 2))}$ (en büyük $1$, en küçük $-0{,}5$).`,
+      },
     },
     {
       k: 'explain',
@@ -244,6 +381,13 @@ const gaussEgriligi: Lesson = {
       text: 'Yarıçapı $2$ olan bir kürenin Gauss eğriliği kaçtır?',
       options: ['$\\tfrac{1}{2}$', '$4$', '$\\tfrac{1}{4}$', '$0$', '$4\\pi$'],
       answer: 2,
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [2, 0] },
+        circles: [{ c: 'O', r: 2, tone: 'acc' }],
+        ellipses: [{ c: 'O', rx: 2, ry: 0.6, tone: 'dim', dash: true }],
+        segs: [{ s: 'OA', label: '2' }],
+      },
       why: 'İki asal eğrilik de $1/2$: $K = \\tfrac{1}{2} \\cdot \\tfrac{1}{2} = \\tfrac{1}{4}$. $\\tfrac{1}{2}$ yalnız bir asal eğriliktir.',
     },
     {
@@ -253,13 +397,24 @@ const gaussEgriligi: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'c', min: -2, max: 2, step: 0.5, value: 1 },
-        view: (c) => ({ t: 'plot', x: [-2, 2], y: [-4, 4], fns: [{ f: (x) => x * x, label: 'x-kesiti', tone: 'info' }, { f: (y) => c * y * y, label: 'y-kesiti', tone: 'acc', dash: true }] }),
+        view: (c) => ({ t: 'plot', x: [-2, 2], y: [-4, 4], xLabel: 'x, y', yLabel: 'z', fns: [{ f: (x) => x * x, label: 'x-kesiti', tone: 'info' }, { f: (y) => c * y * y, label: 'y-kesiti', tone: 'acc', dash: true }] }),
         caption: (c) => `$K = 2 \\cdot ${p(2 * c)} - 0 = ${tex(4 * c)}$: ${c > 0 ? 'iki kesit aynı yöne bükülür, çanak' : c < 0 ? 'kesitler zıt yöne bükülür, eyer' : 'bir yön düz, silindir gibi'}.`,
       },
     },
     {
       k: 'example',
       text: '$z = x^2 - y^2$ yüzeyinin orijindeki Gauss eğriliğini bul.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2],
+        y: [-4, 4],
+        xLabel: 'x, y',
+        yLabel: 'z',
+        fns: [
+          { f: (x) => x * x, label: 'x-kesiti: z = x²', tone: 'info' },
+          { f: (y) => -y * y, label: 'y-kesiti: z = −y²', tone: 'acc', dash: true },
+        ],
+      },
       lines: [
         '$f_x = 2x$, $f_y = -2y$: orijinde ikisi de $0$, kritik nokta.',
         '$f_{xx} = 2$, $f_{yy} = -2$, $f_{xy} = 0$',
@@ -276,8 +431,21 @@ const gaussEgriligi: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Theorema Egregium** ("şaşırtıcı teorem"): $K$, yalnız yüzey üzerinde ölçülen uzunluklardan hesaplanabilir. Yüzeyi esnetmeden bükmek $K$\'yı değiştirmez.\n\nSonuç: $K = 0$ olan kâğıt silindir olabilir. $K > 0$ olan küre, uzunlukları koruyarak düzleme açılamaz. Her dünya haritası bir şeyi bozar.',
+      text: '**Theorema Egregium** ("şaşırtıcı teorem"): $K$, yalnız yüzey üzerinde ölçülen uzunluklardan hesaplanabilir. Yüzeyi esnetmeden bükmek $K$\'yı değiştirmez.\n\nSonuç: $K = 0$ olan kâğıt silindir olabilir (tahtada oynat). $K > 0$ olan küre, uzunlukları koruyarak düzleme açılamaz. Her dünya haritası bir şeyi bozar.',
       rule: 'Theorema Egregium: Gauss eğriliği esnetmeden bükmeyle değişmez. Küre düzleme uzunluk koruyarak açılamaz.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Bükme $\\kappa$', min: 0, max: 2, step: 0.1, value: 1 },
+        play: true,
+        view: (b) => ({
+          t: 'plot',
+          x: [-1.7, 1.7],
+          y: [-0.5, 1.5],
+          equal: true,
+          curves: [{ p: (t) => (b < 1e-6 ? [t, 0] : [Math.sin(b * t) / b, (1 - Math.cos(b * t)) / b]), t: [-Math.PI / 2, Math.PI / 2], tone: 'acc' }],
+        }),
+        caption: (b) => `Kesit uzunluğu hep $\\pi$; $K = ${tex(N2(b))} \\cdot 0 = 0$.`,
+      },
     },
     {
       k: 'explain',
@@ -302,6 +470,15 @@ const gaussEgriligi: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Harita projeksiyonları: Mercator açıları korur ama alanları bozar (Grönland büyük görünür). Theorema Egregium hiçbir haritanın hepsini koruyamayacağını söyler.\n- Gemi ve uçak gövdesinde düz saclar yalnız $K = 0$ yüzeylere sorunsuz bükülür.\n- Genel görelilikte uzay-zamanın eğriliği kütleçekimini anlatır.',
+      viz: {
+        t: 'plot',
+        x: [0, 80],
+        y: [0, 14],
+        xLabel: 'enlem (°)',
+        yLabel: 'alan katı',
+        fns: [{ f: (f) => 1 / Math.cos(f * DEG) ** 2, to: 76, tone: 'acc', label: 'Mercator: 1/cos²(enlem)' }],
+        pts: [{ x: 72, y: 1 / Math.cos(72 * DEG) ** 2, tone: 'acc', label: '72° K: ×10,5' }],
+      },
     },
     {
       k: 'explain',
@@ -383,6 +560,20 @@ const rad = (d: number) => (d * Math.PI) / 180;
 /** central angle between two points given by latitude and longitude (degrees) */
 const central = (f1: number, l1: number, f2: number, l2: number) => (Math.acos(Math.max(-1, Math.min(1, Math.sin(rad(f1)) * Math.sin(rad(f2)) + Math.cos(rad(f1)) * Math.cos(rad(f2)) * Math.cos(rad(l2 - l1))))) * 180) / Math.PI;
 const lat = (f: number) => (f === 0 ? '0^\\circ' : `${Math.abs(f)}^\\circ \\text{${f > 0 ? 'K' : 'G'}}`);
+/** unit vector of a place (latitude, longitude in degrees) */
+const vec = (f: number, l: number) => [Math.cos(rad(f)) * Math.cos(rad(l)), Math.cos(rad(f)) * Math.sin(rad(l)), Math.sin(rad(f))];
+/** the great circle between two places as [longitude, latitude], t from 0 to 1 */
+const gcRoute = (f1: number, l1: number, f2: number, l2: number) => {
+  const u = vec(f1, l1);
+  const v = vec(f2, l2);
+  const om = Math.acos(u[0] * v[0] + u[1] * v[1] + u[2] * v[2]);
+  return (t: number): [number, number] => {
+    const a = Math.sin((1 - t) * om) / Math.sin(om);
+    const b = Math.sin(t * om) / Math.sin(om);
+    const q = [0, 1, 2].map((i) => a * u[i] + b * v[i]);
+    return [Math.atan2(q[1], q[0]) / (Math.PI / 180), Math.asin(q[2]) / (Math.PI / 180)];
+  };
+};
 
 const jeodezik: Lesson = {
   id: 'uni-jeodezik',
@@ -392,16 +583,56 @@ const jeodezik: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'İstanbul\'dan New York\'a giden uçak düz bir haritada kuzeye doğru kavis çizer. Pilot yolu uzatmıyor; tam tersine en kısa yolu izliyor.\n\nDüz haritadaki doğru, kürede en kısa yol değildir. Eğri bir yüzeyde "düz çizgi" ne demek?',
+      viz: {
+        t: 'plot',
+        x: [-82, 36],
+        y: [30, 62],
+        xLabel: 'boylam',
+        yLabel: 'enlem',
+        segs: [{ a: [28.98, 41.01], b: [-74.01, 40.71], tone: 'dim', dash: true }],
+        curves: [{ p: gcRoute(41.01, 28.98, 40.71, -74.01), t: [0, 1], tone: 'acc', label: 'en kısa yol (8070 km)' }],
+        pts: [
+          { x: 28.98, y: 41.01, tone: 'info', label: 'İstanbul' },
+          { x: -74.01, y: 40.71, tone: 'info', label: 'New York' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Yüzey üzerinde sabit hızla giden bir eğri düşün. İvmesi her an yüzeye **dik** ise (yüzey boyunca hiç sağa sola dönmüyorsa) eğriye **jeodezik** denir.\n\nYüzeyde dümdüz yürüyen bir karıncanın izi jeodeziktir. Yeterince yakın iki nokta arasındaki en kısa yol bir jeodeziktir.',
       rule: 'Jeodezik: ivmesi her an yüzeye dik olan sabit hızlı eğri. Yerel olarak en kısa yoldur.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], P: [0, 2], V: [1.5, 2], A: [0, 0.8], L: [-1.8, 2], M: [1.8, 2] },
+        circles: [{ c: 'O', r: 2, tone: 'dim' }],
+        segs: [{ s: 'LM', tone: 'dim', dash: true }, { s: 'PV', tone: 'info', arrow: true, label: 'hız' }, { s: 'PA', tone: 'acc', arrow: true, label: 'ivme' }],
+        rights: ['VPA'],
+        hide: ['V', 'A', 'L', 'M'],
+        note: 'Kesikli çizgi: P noktasında yüzeye teğet olan düzlem.',
+      },
     },
     {
       k: 'explain',
       text: 'Kürede jeodezikler **büyük çemberler**dir: merkezden geçen düzlemle kesitler. Ekvator ve meridyenler büyük çemberdir; ekvator dışındaki enlem çemberleri değildir.\n\nNeden: büyük çemberde ivme kürenin merkezine yönelir, yani yüzeye diktir. Küçük çemberde ivme kendi merkezine yönelir; yüzeye dik değildir.',
       rule: 'Kürede jeodezikler büyük çemberlerdir. Uzaklık $d = R\\theta$, $\\theta$ merkez açı (radyan).',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], E: [-2, 0], F: [2, 0], G: [0.9, 0], K: [-1.29, 1.53], L: [1.29, 1.53], H: [0.35, 1.53] },
+        circles: [{ c: 'O', r: 2, tone: 'dim' }],
+        segs: [
+          { s: 'EF', tone: 'acc' },
+          { s: 'KL', tone: 'info' },
+          { s: 'FG', tone: 'acc', arrow: true },
+          { s: 'LH', tone: 'err', arrow: true },
+          { s: 'LO', tone: 'dim', dash: true },
+        ],
+        texts: [
+          { at: [-0.9, -0.35], s: 'büyük çember', tone: 'acc' },
+          { at: [-0.6, 1.85], s: 'küçük çember', tone: 'info' },
+        ],
+        hide: ['E', 'F', 'G', 'K', 'L', 'H'],
+        note: 'Yandan görünüş. Oklar ivme; kesikli çizgi yüzeyin normali.',
+      },
     },
     {
       k: 'quiz',
@@ -414,6 +645,15 @@ const jeodezik: Lesson = {
       k: 'explain',
       text: 'Enlemi $\\varphi_1, \\varphi_2$, boylam farkı $\\Delta\\lambda$ olan iki nokta için merkez açı:\n\n$$\\cos\\theta = \\sin\\varphi_1 \\sin\\varphi_2 + \\cos\\varphi_1 \\cos\\varphi_2 \\cos\\Delta\\lambda$$\n\nBu, iki konum vektörünün iç çarpımıdır: $\\cos\\theta = u \\cdot v$.',
       rule: 'Kürede merkez açı: $\\cos\\theta = \\sin\\varphi_1\\sin\\varphi_2 + \\cos\\varphi_1\\cos\\varphi_2\\cos\\Delta\\lambda$.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], U: [1.88, 0.68], V: [-0.35, 1.97] },
+        circles: [{ c: 'O', r: 2, tone: 'dim' }],
+        arcs: [{ c: 'O', from: 'U', to: 'V', tone: 'acc', label: 'd = Rθ' }],
+        segs: [{ s: 'OU', tone: 'info', arrow: true, label: 'u' }, { s: 'OV', tone: 'info', arrow: true, label: 'v' }],
+        angles: [{ a: 'UOV', label: 'θ' }],
+        hide: ['U', 'V'],
+      },
     },
     {
       k: 'explain',
@@ -436,6 +676,16 @@ const jeodezik: Lesson = {
     {
       k: 'example',
       text: '$60^\\circ$ K enleminde, boylamları $0^\\circ$ ve $180^\\circ$ olan iki şehir. ($R \\approx 6371$ km)',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [1, 1.732], N: [0, 2], B: [-1, 1.732], E: [-2, 0], F: [2, 0] },
+        circles: [{ c: 'O', r: 2, tone: 'dim' }],
+        arcs: [{ c: 'O', from: 'A', to: 'B', tone: 'acc' }],
+        segs: [{ s: 'EF', tone: 'dim' }, { s: 'AB', tone: 'info', dash: true }, { s: 'OA', tone: 'dim' }, { s: 'OB', tone: 'dim' }],
+        angles: [{ a: 'AOB', label: '60°' }],
+        texts: [{ at: [0, 1.45], s: 'enlem çemberi', tone: 'info' }],
+        hide: ['E', 'F'],
+      },
       lines: [
         'Enlem çemberinin yarıçapı $R\\cos 60^\\circ = R/2$.',
         'Enlem boyunca yarım tur: $\\pi \\cdot R/2 \\approx 10\\,007$ km.',
@@ -456,6 +706,19 @@ const jeodezik: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Jeodezik her zaman en kısa yol değildir. Büyük çemberin uzun yayı da jeodeziktir ama kısa yaydan uzundur.\n\nKarşıt iki nokta (ör. iki kutup) arasında sonsuz tane en kısa yol vardır: bütün meridyenler. Jeodezik "yerel" olarak en kısadır.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], N: [0, 2], S: [0, -2] },
+        circles: [{ c: 'O', r: 2, tone: 'acc' }],
+        ellipses: [
+          { c: 'O', rx: 0.6, ry: 2, tone: 'acc' },
+          { c: 'O', rx: 1.4, ry: 2, tone: 'acc' },
+        ],
+        segs: [{ s: 'NS', tone: 'acc' }],
+        ptTone: { N: 'warn', S: 'warn' },
+        hide: ['O'],
+        note: 'Kuzey ve güney kutbu arasındaki her meridyen en kısa yoldur.',
+      },
     },
     {
       k: 'quiz',
@@ -474,7 +737,21 @@ const jeodezik: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- Havayolları ve gemiler büyük çember rotalarını izler. Avrupa–Kuzey Amerika uçuşları bu yüzden Grönland üzerinden geçer.\n- Telefondaki konum uygulamaları iki nokta arası uzaklığı merkez açı formülüyle hesaplar.\n- GPS uydularının saatleri genel görelilik düzeltmesi ister.',
+      text: '- Havayolları ve gemiler büyük çember rotalarını izler. Avrupa–Kuzey Amerika uçuşları bu yüzden Grönland üzerinden geçer (tahtada Frankfurt–Los Angeles).\n- Telefondaki konum uygulamaları iki nokta arası uzaklığı merkez açı formülüyle hesaplar.\n- GPS uydularının saatleri genel görelilik düzeltmesi ister.',
+      viz: {
+        t: 'plot',
+        x: [-125, 15],
+        y: [25, 75],
+        xLabel: 'boylam',
+        yLabel: 'enlem',
+        segs: [{ a: [8.57, 50.03], b: [-118.41, 33.94], tone: 'dim', dash: true }],
+        curves: [{ p: gcRoute(50.03, 8.57, 33.94, -118.41), t: [0, 1], tone: 'acc', label: 'büyük çember rotası' }],
+        pts: [
+          { x: 8.57, y: 50.03, tone: 'info', label: 'Frankfurt' },
+          { x: -118.41, y: 33.94, tone: 'info', label: 'Los Angeles' },
+        ],
+        texts: [{ at: [-42, 70], s: 'Grönland', tone: 'dim' }],
+      },
     },
     {
       k: 'explain',
@@ -580,6 +857,15 @@ const rail = (D: number): Plot => {
   return { t: 'plot', x: [-1.2, 1.2], y: [-1.1, 0.3], segs, pts: [{ x: 0, y: 0, label: 'kaçış noktası', tone: 'info' }], hlines: [0] };
 };
 
+/** a tiled floor in perspective: the camera is 1 unit above the floor */
+const floor = (): Plot => {
+  const P = (x: number, d: number): [number, number] => [x / d, -1 / d];
+  const segs: { a: [number, number]; b: [number, number]; tone?: 'acc' | 'dim' }[] = [];
+  for (let x = -2; x <= 2; x++) segs.push({ a: P(x, 1), b: P(x, 200), tone: 'acc' });
+  for (const d of [1, 1.5, 2, 3, 5, 10]) segs.push({ a: P(-2, d), b: P(2, d), tone: 'dim' });
+  return { t: 'plot', x: [-2.2, 2.2], y: [-1.1, 0.3], segs, pts: [{ x: 0, y: 0, label: 'kaçış noktası', tone: 'info' }], hlines: [0] };
+};
+
 const projektif: Lesson = {
   id: 'uni-projektif',
   goal: 'Homojen koordinatlarla çalışabilir, paralel doğruların sonsuzdaki noktada kesiştiğini gösterebilir ve perspektifin koruduğu çapraz oranı hesaplayabilirsin.',
@@ -592,13 +878,59 @@ const projektif: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Projektif düzlem** $\\mathbb{RP}^2$: $\\mathbb{R}^3$\'te orijinden geçen doğruların kümesi. Bir doğruyu sıfırdan farklı bir $(x, y, z)$ vektörü belirler.\n\nBu noktayı $[x : y : z]$ diye yazarız: **homojen koordinatlar**. $[x : y : z] = [\\lambda x : \\lambda y : \\lambda z]$, her $\\lambda \\ne 0$ için.',
+      text: '**Projektif düzlem** $\\mathbb{RP}^2$: $\\mathbb{R}^3$\'te orijinden geçen doğruların kümesi. Bir doğruyu sıfırdan farklı bir $(x, y, z)$ vektörü belirler.\n\nBu noktayı $[x : y : z]$ diye yazarız: **homojen koordinatlar**. $[x : y : z] = [\\lambda x : \\lambda y : \\lambda z]$, her $\\lambda \\ne 0$ için. Tahtada bir boyut aşağısı: $[x : z]$.',
       rule: 'Homojen koordinat: $[x : y : z] = [\\lambda x : \\lambda y : \\lambda z]$, $\\lambda \\ne 0$; $(0, 0, 0)$ yasak.',
+      viz: {
+        t: 'plot',
+        x: [-4.5, 4.5],
+        y: [-2.5, 2.5],
+        equal: true,
+        yLabel: 'z',
+        fns: [{ f: (x) => x / 2, tone: 'acc' }],
+        pts: [
+          { x: 2, y: 1, tone: 'acc' },
+          { x: 4, y: 2, tone: 'acc' },
+          { x: -2, y: -1, tone: 'acc' },
+          { x: 0, y: 0, tone: 'dim', open: true },
+        ],
+        texts: [
+          { at: [2.7, 0.55], s: '(2, 1)', tone: 'acc' },
+          { at: [3.6, 1.55], s: '(4, 2)', tone: 'acc' },
+          { at: [-1.3, -1.45], s: '(−2, −1)', tone: 'acc' },
+          { at: [-2.4, 1.6], s: 'hepsi aynı nokta: [2 : 1]', tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'explain',
-      text: '$z \\ne 0$ ise $[x : y : z] = [x/z : y/z : 1]$: bu, düzlemdeki $(x/z, y/z)$ noktasıdır.\n\n$z = 0$ olan $[x : y : 0]$ noktaları düzlemde yok. Bunlar **sonsuzdaki noktalar**dır: her biri bir **yön**dür. Hepsi birlikte **sonsuzdaki doğru**yu oluşturur.',
+      text: '$z \\ne 0$ ise $[x : y : z] = [x/z : y/z : 1]$: bu, düzlemdeki $(x/z, y/z)$ noktasıdır.\n\n$z = 0$ olan $[x : y : 0]$ noktaları düzlemde yok. Bunlar **sonsuzdaki noktalar**dır: her biri bir **yön**dür. Hepsi birlikte **sonsuzdaki doğru**yu oluşturur. Tahtada bir boyut aşağısı: oynat.',
       rule: '$[x : y : z]$, $z \\ne 0$ ise $(x/z, y/z)$ noktasıdır. $[x : y : 0]$, $(x, y)$ yönündeki sonsuzdaki noktadır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Doğrunun açısı', min: 0, max: 180, step: 10, value: 60, unit: '°' },
+        play: true,
+        view: (a) => {
+          const c = Math.cos(a * DEG);
+          const s = Math.sin(a * DEG);
+          const hit = s > 1e-9 ? c / s : NaN;
+          return {
+            t: 'plot',
+            x: [-3, 3],
+            y: [-1, 2.2],
+            equal: true,
+            yLabel: 'z',
+            fns: [{ f: () => 1, tone: 'ok' }],
+            texts: [{ at: [-2.5, 1.3], s: 'z = 1', tone: 'ok' }],
+            segs: [{ a: [-6 * c, -6 * s], b: [6 * c, 6 * s], tone: 'acc' }],
+            pts: Number.isFinite(hit) && Math.abs(hit) <= 3 ? [{ x: hit, y: 1, tone: 'acc' }] : [],
+          };
+        },
+        caption: (a) => {
+          const s = Math.sin(a * DEG);
+          if (s < 1e-9) return 'Doğru yatay: $[1 : 0]$. $z = 1$ doğrusunu kesmez; bu bir **sonsuzdaki nokta**, yani bir yön.';
+          return `Doğru $[${tex(N2(Math.cos(a * DEG)))} : ${tex(N2(s))}]$, $z = 1$ doğrusunu $x = ${tex(N2(Math.cos(a * DEG) / s))}$ noktasında keser.`;
+        },
+      },
     },
     {
       k: 'quiz',
@@ -640,12 +972,26 @@ const projektif: Lesson = {
       k: 'explain',
       text: 'Perspektif uzunlukları ve oranları bozar: eşit aralıklı traversler ekranda eşit görünmez. Ama bir sayı korunur. Doğru üzerinde $A, B, C, D$ için **çapraz oran**:\n\n$$(A, B; C, D) = \\frac{AC \\cdot BD}{BC \\cdot AD}$$',
       rule: 'Çapraz oran $(A, B; C, D) = \\frac{AC \\cdot BD}{BC \\cdot AD}$ projektif dönüşümlerde korunur.',
+      viz: {
+        t: 'geo',
+        pts: { O: [-1, 3], A: [0, 0], B: [1, 0], C: [2, 0], D: [3, 0], "A'": [-0.358, 1.075], "B'": [0.162, 1.257], "C'": [0.593, 1.407], "D'": [0.955, 1.534] },
+        segs: [
+          { s: 'OA', tone: 'dim', dash: true },
+          { s: 'OB', tone: 'dim', dash: true },
+          { s: 'OC', tone: 'dim', dash: true },
+          { s: 'OD', tone: 'dim', dash: true },
+          { s: 'AD', tone: 'ok' },
+          { s: "A'D'", tone: 'acc' },
+        ],
+        note: 'O noktasından izdüşüm: eşit aralıklar eşit kalmaz.',
+      },
     },
     {
       k: 'quiz',
       text: 'Bir doğru üzerinde $A = 0$, $B = 1$, $C = 2$, $D = 3$ koordinatlı noktaların çapraz oranı kaçtır?',
       options: ['$1$', '$\\tfrac{3}{4}$', '$\\tfrac{4}{3}$', '$\\tfrac{2}{3}$', '$4$'],
       answer: 2,
+      viz: { t: 'numline', min: 0, max: 3, marks: [{ x: 0, label: 'A' }, { x: 1, label: 'B' }, { x: 2, label: 'C' }, { x: 3, label: 'D' }] },
       why: '$AC = 2$, $BD = 2$, $BC = 1$, $AD = 3$. Oran $(2 \\cdot 2)/(1 \\cdot 3) = 4/3$. Eşit aralıklı noktalar için $1$ beklemek, uzunluk oranıyla çapraz oranı karıştırmaktır.',
     },
     {
@@ -653,12 +999,26 @@ const projektif: Lesson = {
       tag: 'tarih',
       when: '1639',
       who: 'Girard Desargues',
-      text: 'Rönesans ressamları 15. yüzyılda kaçış noktasıyla perspektif çizmeyi öğrenmişti. Mimar ve mühendis Desargues bu çizim kurallarını geometriye çevirdi: paralel doğrulara sonsuzda ortak bir nokta ekledi.\n\nÇalışması uzun süre unutuldu; 19. yüzyılda projektif geometri yeniden doğdu.',
+      viz: floor(),
+      text: 'Rönesans ressamları 15. yüzyılda kaçış noktasıyla perspektif çizmeyi öğrenmişti (tahtada bir döşeme). Mimar ve mühendis Desargues bu çizim kurallarını geometriye çevirdi: paralel doğrulara sonsuzda ortak bir nokta ekledi.\n\nÇalışması uzun süre unutuldu; 19. yüzyılda projektif geometri yeniden doğdu.',
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Bilgisayar grafiğinde her köşe $(x, y, z, w)$ homojen koordinatla tutulur; ekran kartı perspektifi tek bir $4 \\times 4$ matris çarpımıyla yapar.\n- Panorama fotoğraflar, iki görüntüyü eşleyen projektif dönüşümle (homografi) birleştirilir.\n- Futbol yayınlarında ofsayt çizgisi, sahanın perspektifine bu yolla oturtulur.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1.6, 0], C: [1.6, 1.6], D: [0, 1.6], P: [2.6, 0], Q: [4.6, 0], R: [4.1, 1], S: [3.1, 1] },
+        polys: [{ p: 'ABCD', tone: 'ok' }, { p: 'PQRS', tone: 'acc' }],
+        segs: [
+          { s: 'AC', tone: 'dim', dash: true },
+          { s: 'BD', tone: 'dim', dash: true },
+          { s: 'PR', tone: 'dim', dash: true },
+          { s: 'QS', tone: 'dim', dash: true },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'P', 'Q', 'R', 'S'],
+        note: 'Karenin merkezi, köşegenlerin kesişimine gider.',
+      },
     },
     {
       k: 'explain',
@@ -753,6 +1113,48 @@ const projektif: Lesson = {
 
 // ---------------------------------------------------------------- Hiperbolik düzlem modelleri
 const SQ3 = Math.sqrt(3);
+type Pt = [number, number];
+/** the equilateral triangle of the Poincaré disk with vertices at Euclidean radius r: its picture and one angle (degrees) */
+const hypTri = (r: number, names = false): { plot: Plot; angle: number } => {
+  const V: Pt[] = [90, 210, 330].map((d) => [r * Math.cos(d * DEG), r * Math.sin(d * DEG)]);
+  // the circle through u and v that meets the unit circle at right angles: centre on the bisector, |c|² = 1 + ρ²
+  const centre = (u: Pt, v: Pt): Pt => {
+    const m = Math.atan2(u[1] + v[1], u[0] + v[0]);
+    const D = (r * r + 1) / r;
+    return [D * Math.cos(m), D * Math.sin(m)];
+  };
+  const side = (u: Pt, v: Pt) => {
+    const c = centre(u, v);
+    const rho = Math.hypot(u[0] - c[0], u[1] - c[1]);
+    const a1 = Math.atan2(u[1] - c[1], u[0] - c[0]);
+    let d = Math.atan2(v[1] - c[1], v[0] - c[0]) - a1;
+    if (d > Math.PI) d -= 2 * Math.PI;
+    if (d < -Math.PI) d += 2 * Math.PI;
+    return { p: (t: number): Pt => [c[0] + rho * Math.cos(a1 + d * t), c[1] + rho * Math.sin(a1 + d * t)], t: [0, 1] as Pt, tone: 'acc' as const };
+  };
+  // the unit tangent at u of the side towards v
+  const tangent = (u: Pt, v: Pt): Pt => {
+    const c = centre(u, v);
+    let t: Pt = [-(u[1] - c[1]), u[0] - c[0]];
+    const n = Math.hypot(t[0], t[1]);
+    t = [t[0] / n, t[1] / n];
+    return t[0] * (v[0] - u[0]) + t[1] * (v[1] - u[1]) < 0 ? [-t[0], -t[1]] : t;
+  };
+  const t1 = tangent(V[0], V[1]);
+  const t2 = tangent(V[0], V[2]);
+  const angle = Math.acos(Math.min(1, t1[0] * t2[0] + t1[1] * t2[1])) / DEG;
+  const plot: Plot = {
+    t: 'plot',
+    x: [-1.15, 1.15],
+    y: [-1.15, 1.15],
+    equal: true,
+    tick: 1,
+    curves: [{ p: (t) => [Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], tone: 'dim' }, side(V[0], V[1]), side(V[1], V[2]), side(V[2], V[0])],
+    pts: V.map(([x, y]) => ({ x, y, tone: 'acc' as const })),
+    ...(names ? { texts: [{ at: [0, r * 0.62] as Pt, s: 'α', tone: 'warn' as const }, { at: [-r * 0.6, -r * 0.33] as Pt, s: 'β', tone: 'warn' as const }, { at: [r * 0.6, -r * 0.33] as Pt, s: 'γ', tone: 'warn' as const }] } : {}),
+  };
+  return { plot, angle };
+};
 const hiperbolik: Lesson = {
   id: 'uni-hiperbolik',
   goal: 'Poincaré disk ve üst yarı düzlem modellerinde doğruları tanıyabilir, uzaklık hesaplayabilir ve hiperbolik üçgenin alanını açılarından bulabilirsin.',
@@ -781,7 +1183,8 @@ const hiperbolik: Lesson = {
       rule: 'Diskte merkezden uzaklık: $d = \\ln \\frac{1 + r}{1 - r}$. $r \\to 1$ iken $d \\to \\infty$.',
       viz: {
         t: 'dyn',
-        param: { label: 'r', min: 0, max: 0.95, step: 0.05, value: 0.5 },
+        param: { label: 'r', min: 0.05, max: 0.95, step: 0.1, value: 0.35 },
+        play: true,
         view: (rr) => ({ t: 'plot', x: [0, 1], y: [0, 5], fns: [{ f: (x) => Math.log((1 + x) / (1 - x)), to: 0.985, tone: 'acc', label: 'd(r)' }], pts: [{ x: rr, y: Math.log((1 + rr) / (1 - rr)), tone: 'acc' }], xLabel: 'r', yLabel: 'd' }),
         caption: (rr) => `$r = ${tex(rr)}$: $d \\approx ${tex(R2(Math.log((1 + rr) / (1 - rr))))}$`,
       },
@@ -791,16 +1194,36 @@ const hiperbolik: Lesson = {
       text: 'Poincaré diskinde merkezden Öklid uzaklığı $\\tfrac{1}{2}$ olan noktanın hiperbolik uzaklığı hangisidir?',
       options: ['$\\tfrac{1}{2}$', '$\\ln 2$', '$1$', '$\\ln 3$', '$\\ln \\tfrac{3}{2}$'],
       answer: 3,
+      viz: { t: 'geo', pts: { O: [0, 0], P: [0.5, 0] }, circles: [{ c: 'O', r: 1, tone: 'dim', dash: true }], segs: [{ s: 'OP', label: '1/2' }], ptTone: { P: 'warn' } },
       why: '$\\frac{1 + 1/2}{1 - 1/2} = \\frac{3/2}{1/2} = 3$; $d = \\ln 3 \\approx 1,10$. $\\tfrac{1}{2}$, Öklid uzaklığıdır. $\\ln \\tfrac{3}{2}$ paydayı unutmaktır.',
     },
     {
       k: 'explain',
-      text: 'Önceki çizimde $l$ yayı bir doğrudur. Merkezden geçen iki çap $l$\'yi kesmez. Aradaki her çap da kesmez.\n\nDemek ki $l$\'nin dışındaki bir noktadan $l$\'ye paralel **sonsuz** doğru geçer. Öklid\'in paralel aksiyomu burada geçersizdir.',
+      text: 'Tahtadaki $l$ yayı bir doğrudur. Merkezden geçen iki çap $l$\'yi kesmez. Aradaki her çap da kesmez.\n\nDemek ki $l$\'nin dışındaki bir noktadan $l$\'ye paralel **sonsuz** doğru geçer. Öklid\'in paralel aksiyomu burada geçersizdir.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], C: [2 / SQ3, 0], A: [SQ3 / 2, -0.5], B: [SQ3 / 2, 0.5], P: [Math.SQRT1_2, Math.SQRT1_2], Q: [-Math.SQRT1_2, -Math.SQRT1_2], S: [-Math.SQRT1_2, Math.SQRT1_2], T: [Math.SQRT1_2, -Math.SQRT1_2], U: [0, 1], V: [0, -1] },
+        circles: [{ c: 'O', r: 1, tone: 'dim' }],
+        arcs: [{ c: 'C', from: 'B', to: 'A', tone: 'acc', label: 'l' }],
+        segs: [{ s: 'PQ', tone: 'info' }, { s: 'ST', tone: 'info' }, { s: 'UV', tone: 'info' }],
+        ptTone: { O: 'warn' },
+        hide: ['C', 'A', 'B', 'P', 'Q', 'S', 'T', 'U', 'V'],
+      },
     },
     {
       k: 'explain',
-      text: 'Bu modelde Gauss eğriliği $K = -1$. Bir üçgenin açıları $\\alpha, \\beta, \\gamma$ ise **Gauss–Bonnet** teoremi alanı verir:\n\n$$\\text{Alan} = \\pi - (\\alpha + \\beta + \\gamma)$$\n\nAlan pozitif olduğu için açılar toplamı $\\pi$\'den küçüktür.',
+      text: 'Bu modelde Gauss eğriliği $K = -1$. Bir üçgenin açıları $\\alpha, \\beta, \\gamma$ ise **Gauss–Bonnet** teoremi alanı verir:\n\n$$\\text{Alan} = \\pi - (\\alpha + \\beta + \\gamma)$$\n\nAlan pozitif olduğu için açılar toplamı $\\pi$\'den küçüktür. Sürgüyle köşeleri sınıra götür.',
       rule: 'Hiperbolik üçgen ($K = -1$): alan $= \\pi - (\\alpha + \\beta + \\gamma)$. Açılar toplamı $\\pi$\'den küçüktür.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Köşelerin uzaklığı $r$', min: 0.1, max: 0.95, step: 0.05, value: 0.3 },
+        play: true,
+        view: (r) => hypTri(r).plot,
+        caption: (r) => {
+          const a = hypTri(r).angle;
+          return `Açılar toplamı $\\approx ${Math.round(3 * a)}^\\circ$, alan $\\approx ${tex(N2(Math.PI - 3 * a * DEG))}$.`;
+        },
+      },
     },
     {
       k: 'example',
@@ -831,6 +1254,16 @@ const hiperbolik: Lesson = {
       text: 'Üst yarı düzlemde $(3, 2)$ ile $(3, 18)$ arasındaki hiperbolik uzaklık hangisidir?',
       options: ['$16$', '$\\ln 16$', '$\\ln 9$', '$9$', '$\\ln 2$'],
       answer: 2,
+      viz: {
+        t: 'plot',
+        x: [0, 6],
+        y: [0, 20],
+        segs: [{ a: [3, 2], b: [3, 18], tone: 'warn', label: '?' }],
+        pts: [
+          { x: 3, y: 2, tone: 'info', label: '(3, 2)' },
+          { x: 3, y: 18, tone: 'info', label: '(3, 18)' },
+        ],
+      },
       why: 'Aynı dikey doğrudalar: $d = \\ln(18/2) = \\ln 9$. $16$ Öklid uzaklığıdır; $\\ln 16$ farkı oranla karıştırır. Uzaklık oranla ölçülür: aşağıya inildikçe aynı Öklid adımı daha uzundur.',
     },
     {
@@ -838,7 +1271,8 @@ const hiperbolik: Lesson = {
       tag: 'tarih',
       when: '1829 – 1832',
       who: 'Nikolay Lobaçevski ve János Bolyai',
-      text: 'İki matematikçi birbirinden habersiz, paralel aksiyomu olmayan çelişkisiz bir geometri kurdu. Üçgenin açıları toplamı $180^\\circ$\'den küçüktü.\n\nModeller sonra geldi: Beltrami 1868\'de, Poincaré 1880\'lerde bugün adını taşıyan modelleri verdi.',
+      viz: hypTri(0.6, true).plot,
+      text: 'İki matematikçi birbirinden habersiz, paralel aksiyomu olmayan çelişkisiz bir geometri kurdu. Üçgenin açıları toplamı $180^\\circ$\'den küçüktü (tahtada Poincaré diskinde bir üçgen).\n\nModeller sonra geldi: Beltrami 1868\'de, Poincaré 1880\'lerde bugün adını taşıyan modelleri verdi.',
     },
     {
       k: 'explain',
