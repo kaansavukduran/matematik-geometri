@@ -52,6 +52,11 @@ const fq = (o: Parameters<typeof fracQ>[0]) => {
 
 /** a rounded number for captions */
 const rd = (x: number, k = 3) => tex(Math.round(x * 10 ** k) / 10 ** k);
+/** a + bi rounded, for captions */
+const cr = (a: number, b: number, k = 2) => `${rd(a, k)} ${Math.round(b * 10 ** k) < 0 ? '-' : '+'} ${rd(Math.abs(b), k)}i`;
+/** a circle as a parametric curve (use t in [0, 2π]) */
+const circ = (cx: number, cy: number, r: number) => (t: number): [number, number] => [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+const TAU = 2 * Math.PI;
 
 // ---------------------------------------------------------------- Karmaşık türev ve holomorf fonksiyon
 const holomorf: Lesson = {
@@ -62,10 +67,32 @@ const holomorf: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Gerçel türevde $h$ yalnız sağdan ve soldan sıfıra gider. Karmaşık düzlemde $h$ sıfıra **sonsuz** yönden, hatta sarmal çizerek yaklaşabilir.\n\nTürev varsa her yönden aynı sayı çıkmalı. Bu çok güçlü bir koşul; ödülü de büyük olacak.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2],
+        y: [-1.6, 1.6],
+        equal: true,
+        segs: [
+          { a: [1.8, 0], b: [0.15, 0], arrow: true, tone: 'info', label: 'gerçel' },
+          { a: [0, 1.5], b: [0, 0.15], arrow: true, tone: 'info', label: 'sanal' },
+          { a: [-1.5, -1.2], b: [-0.12, -0.1], arrow: true, tone: 'info' },
+        ],
+        curves: [{ p: (t) => [1.4 * Math.exp(-0.25 * t) * Math.cos(t + 2), 1.4 * Math.exp(-0.25 * t) * Math.sin(t + 2)], t: [0, 11.5], arrow: true, tone: 'acc', label: 'h: sarmal yol' }],
+        pts: [{ x: 0, y: 0, label: '0', tone: 'fg' }],
+      },
     },
     {
       k: 'explain',
       text: '$U \\subseteq \\mathbb{C}$ açık, $f: U \\to \\mathbb{C}$, $z_0 \\in U$ olsun.\n\n$$f\'(z_0) = \\lim_{h \\to 0} \\frac{f(z_0 + h) - f(z_0)}{h}$$\n\nlimiti ($h$ karmaşık sayı, her yönden) varsa $f$, $z_0$\'da **karmaşık türevli**dir.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [6, 0], Z: [-0.7, -0.4], H: [0.6, 0.5], F: [5.4, -0.6], G: [6.9, 0.4], P: [2.2, 1.3], Q: [3.8, 1.3] },
+        ellipses: [{ c: 'A', rx: 1.9, ry: 1.4, tone: 'dim', dash: true }, { c: 'B', rx: 1.9, ry: 1.4, tone: 'dim', dash: true }],
+        segs: [{ s: 'ZH', arrow: true, tone: 'info', label: 'h' }, { s: 'FG', arrow: true, tone: 'acc', label: 'Δf' }, { s: 'PQ', arrow: true, tone: 'dim', label: 'f' }],
+        texts: [{ at: [-0.7, -0.75], s: 'z₀' }, { at: [5.4, -0.95], s: 'f(z₀)' }, { at: [0, -1.75], s: 'U' }],
+        hide: ['A', 'B', 'Z', 'H', 'F', 'G', 'P', 'Q'],
+        note: 'Türev: Δf / h oranının h → 0 iken limiti.',
+      },
       rule: 'Karmaşık türev: $f\'(z_0) = \\lim_{h \\to 0} \\frac{f(z_0 + h) - f(z_0)}{h}$; $h$ her yönden sıfıra gittiğinde limit aynı olmalı.',
     },
     {
@@ -81,7 +108,9 @@ const holomorf: Lesson = {
             pts: { O: [0, 0], H: [Math.cos(t), Math.sin(t)], Q: [Math.cos(2 * t), -Math.sin(2 * t)] },
             segs: [{ s: 'OH', arrow: true, tone: 'info', label: 'h yönü' }, { s: 'OQ', arrow: true, tone: 'err', label: 'oran' }],
             circles: [{ c: 'O', r: 1, dash: true, tone: 'dim' }],
-            hide: ['O', 'H', 'Q'],
+            hide: ['O', 'H'],
+            noName: ['Q'],
+            ptTone: { Q: 'err' },
             axes: true,
           };
         },
@@ -91,6 +120,35 @@ const holomorf: Lesson = {
     {
       k: 'example',
       text: '$z^2$ türevli, $\\bar z$ hiçbir yerde türevli değil.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım $k$', min: 0, max: 12, step: 1, value: 0 },
+        play: true,
+        view: (k) => {
+          const m = 0.9 * 0.78 ** k;
+          const th = (k * 50 * Math.PI) / 180;
+          const h: Cx = [m * Math.cos(th), m * Math.sin(th)];
+          return {
+            t: 'plot',
+            x: [-1.3, 3.2],
+            y: [-1.4, 1.4],
+            equal: true,
+            curves: [{ p: circ(0, 0, 1), t: [0, TAU], tone: 'dim', dash: true }],
+            segs: [{ a: [0, 0], b: h, arrow: true, tone: 'info', label: 'h' }],
+            pts: [
+              { x: 2, y: 0, tone: 'ok' },
+              { x: 2 + h[0], y: h[1], tone: 'acc', label: 'z² oranı' },
+              { x: Math.cos(2 * th), y: -Math.sin(2 * th), tone: 'err', label: 'z̄ oranı' },
+            ],
+            texts: [{ at: [2, -0.4], s: '2z₀ = 2', tone: 'ok' }],
+          };
+        },
+        caption: (k) => {
+          const m = 0.9 * 0.78 ** k;
+          const th = (k * 50 * Math.PI) / 180;
+          return `$z_0 = 1$, $|h| \\approx ${rd(m, 2)}$: $z^2$ için oran $2 + h \\approx ${cr(2 + m * Math.cos(th), m * Math.sin(th))}$, $2$\'ye yaklaşır. $\\bar z$ için $\\frac{\\bar h}{h} \\approx ${cr(Math.cos(2 * th), -Math.sin(2 * th))}$: çember üzerinde dolaşır.`;
+        },
+      },
       lines: [
         '$\\frac{(z + h)^2 - z^2}{h} = \\frac{2zh + h^2}{h} = 2z + h \\to 2z$, yönden bağımsız.',
         '$\\bar z$ için oran $\\frac{\\bar h}{h}$.',
@@ -109,12 +167,42 @@ const holomorf: Lesson = {
     {
       k: 'explain',
       text: 'Açık $U$\'nun **her** noktasında karmaşık türevli $f$\'ye $U$\'da **holomorf** denir. Bütün $\\mathbb{C}$\'de holomorf olana **tam fonksiyon** denir.\n\nToplam, çarpım, bölüm ve zincir kuralları gerçeldekiyle aynıdır. Polinomlar tamdır; $\\frac{1}{z}$, $\\mathbb{C} \\setminus \\{0\\}$\'da holomorftur.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-2, 2],
+        equal: true,
+        curves: [
+          { p: circ(1.3, 0.9, 0.6), t: [0, TAU], tone: 'acc' },
+          { p: circ(-1.6, -0.7, 0.6), t: [0, TAU], tone: 'acc' },
+          { p: circ(0.6, -0.4, 0.35), t: [0, TAU], tone: 'acc' },
+        ],
+        pts: [
+          { x: 0, y: 0, open: true, tone: 'vio', label: '0: tanımsız' },
+          { x: 1.3, y: 0.9, tone: 'acc' },
+          { x: -1.6, y: -0.7, tone: 'acc' },
+          { x: 0.6, y: -0.4, tone: 'acc' },
+        ],
+        texts: [{ at: [-1.9, 1.4], s: '1/z: ℂ ∖ {0}' }],
+      },
       rule: 'Holomorf: açık bir kümenin her noktasında karmaşık türevli. Polinomlar, $e^z$, $\\sin z$ tam fonksiyonlardır.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Bir noktada türevli olmak holomorf olmak değildir. $f(z) = |z|^2$ yalnız $z = 0$\'da türevlidir: $\\frac{|h|^2}{h} = \\bar h \\to 0$.\n\nBaşka bir $z$\'de fark oranı $\\bar z + z\\frac{\\bar h}{h} + \\bar h$ olur; $\\frac{\\bar h}{h}$ yine yöne bağlı. Hiçbir açık kümede holomorf değil.',
+      viz: {
+        t: 'plot',
+        x: [-0.8, 2.8],
+        y: [-1.4, 1.5],
+        equal: true,
+        curves: [{ p: circ(1, 0, 1), t: [0, TAU], tone: 'err', label: 'z = 1: olası limitler' }],
+        pts: [
+          { x: 2, y: 0, tone: 'info', label: 'h gerçel: 2' },
+          { x: 0, y: 0, tone: 'vio', label: 'h sanal: 0' },
+          { x: 1, y: -1, tone: 'acc', label: 'θ = 45°: 1 − i' },
+        ],
+      },
     },
     {
       k: 'input',
@@ -126,6 +214,17 @@ const holomorf: Lesson = {
     {
       k: 'explain',
       text: '$e^{z} = e^{x}(\\cos y + i\\sin y)$, $z = x + iy$. Bu fonksiyon tamdır ve $(e^z)\' = e^z$.\n\nYakında göreceğin şaşırtıcı sonuç: holomorf bir fonksiyon **sonsuz kez** türevlidir ve kuvvet serisine açılır. Gerçelde böyle bir şey yok: $x|x|$ bir kez türevli, iki kez değil.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2],
+        y: [-4, 4.5],
+        fns: [
+          { f: (x) => x * Math.abs(x), tone: 'acc', label: 'y = x|x|' },
+          { f: (x) => 2 * Math.abs(x), tone: 'info', label: 'y′ = 2|x|' },
+        ],
+        pts: [{ x: 0, y: 0, tone: 'err' }],
+        texts: [{ at: [0.95, -1.4], s: 'köşe: y″(0) yok', tone: 'err' }],
+      },
       rule: 'Holomorf fonksiyon sonsuz kez türevlidir ve her noktanın çevresinde kuvvet serisine eşittir.',
     },
     {
@@ -151,6 +250,16 @@ const holomorf: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Karmaşık türev: fark oranı her yönden aynı limite gitmeli.\n- Holomorf: açık kümenin her noktasında türevli.\n- $z^n$, $e^z$ holomorf; $\\bar z$, $|z|$, $\\mathrm{Re}\\, z$ değil.\n\nKarıştırma: **bir noktada türevli** ile **holomorf** aynı değil; $|z|^2$ yalnız $0$\'da türevli.',
+      viz: {
+        t: 'table',
+        head: ['Fonksiyon', 'Holomorf mu?'],
+        rows: [
+          ['$z^n$, $e^z$', 'Evet, tam'],
+          ['$\\frac{1}{z}$', '$\\mathbb{C} \\setminus \\{0\\}$ üzerinde'],
+          ['$\\bar z$, $|z|$, $\\mathrm{Re}\\, z$', 'Hayır'],
+          ['$|z|^2$', 'Yalnız $0$\'da türevli'],
+        ],
+      },
     },
   ],
   gens: [
@@ -245,11 +354,33 @@ const cauchyRiemann: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir fonksiyon $f(x + iy) = u(x, y) + i\\,v(x, y)$ biçiminde verilmiş. $u$ ve $v$ iki gerçel fonksiyon.\n\nHer seferinde limitle uğraşmak yerine, $u$ ile $v$\'nin kısmi türevlerine bakarak "holomorf mu?" sorusunu yanıtlayabilir miyiz?',
+      text: 'Bir fonksiyon $f(x + iy) = u(x, y) + i\\,v(x, y)$ biçiminde verilmiş. $u$ ve $v$ iki gerçel fonksiyon.\n\nHer seferinde limitle uğraşmak yerine, $u$ ile $v$\'nin kısmi türevlerine bakarak "holomorf mu?" sorusunu yanıtlayabilir miyiz?\n\nTabloda $f(z) = z^2$ için birkaç değer var.',
+      viz: {
+        t: 'table',
+        head: ['$z$', '$(x, y)$', '$z^2$', '$(u, v)$'],
+        rows: [
+          ['$1$', '$(1, 0)$', '$1$', '$(1, 0)$'],
+          ['$1 + i$', '$(1, 1)$', '$2i$', '$(0, 2)$'],
+          ['$2 + i$', '$(2, 1)$', '$3 + 4i$', '$(3, 4)$'],
+          ['$i$', '$(0, 1)$', '$-1$', '$(-1, 0)$'],
+        ],
+      },
     },
     {
       k: 'example',
       text: '$f$, $z_0$\'da türevliyse $h$\'yi iki farklı yönden sıfıra götür.',
+      viz: {
+        t: 'plot',
+        x: [-0.3, 3],
+        y: [-0.3, 2.6],
+        equal: true,
+        segs: [
+          { a: [2.4, 1], b: [1.08, 1], arrow: true, tone: 'info', label: 'h = t' },
+          { a: [1, 2.4], b: [1, 1.08], arrow: true, tone: 'vio', label: 'h = it' },
+        ],
+        pts: [{ x: 1, y: 1, tone: 'acc', label: 'z₀' }],
+        texts: [{ at: [1.5, 0.3], s: 'İki limit aynı olmalı.' }],
+      },
       lines: [
         '$h = t$ gerçel: $f\' = \\lim \\frac{f(z_0 + t) - f(z_0)}{t} = u_x + i v_x$',
         '$h = it$ sanal: $f\' = \\lim \\frac{f(z_0 + it) - f(z_0)}{it} = \\frac{u_y + i v_y}{i}$',
@@ -261,6 +392,14 @@ const cauchyRiemann: Lesson = {
     {
       k: 'explain',
       text: '**Cauchy–Riemann denklemleri**:\n\n$$u_x = v_y, \\qquad u_y = -v_x$$\n\n**Teorem**: $u, v$\'nin kısmi türevleri $U$\'da sürekli ve CR sağlanıyorsa $f$, $U$\'da holomorftur; $f\' = u_x + i v_x$. Örnek: $z^2 = (x^2 - y^2) + i(2xy)$; $u_x = 2x = v_y$ ve $u_y = -2y = -v_x$.',
+      viz: {
+        t: 'table',
+        head: ['$z^2$ için', 'Sol', 'Sağ'],
+        rows: [
+          ['$u_x = v_y$', '$u_x = 2x$', '$v_y = 2x$'],
+          ['$u_y = -v_x$', '$u_y = -2y$', '$-v_x = -2y$'],
+        ],
+      },
       rule: 'Cauchy–Riemann: $u_x = v_y$ ve $u_y = -v_x$. Kısmi türevler sürekliyse bu, holomorf olmaya denktir; $f\' = u_x + i v_x$.',
     },
     {
@@ -273,6 +412,17 @@ const cauchyRiemann: Lesson = {
     {
       k: 'explain',
       text: 'CR\'den bir türev daha al: $u_{xx} = v_{yx}$ ve $u_{yy} = -v_{xy}$. Karışık türevler eşit olduğundan\n\n$$u_{xx} + u_{yy} = 0$$\n\nBu denklemi sağlayan fonksiyona **harmonik** denir. Holomorf fonksiyonun gerçel ve sanal kısımları harmoniktir. $v$\'ye $u$\'nun **harmonik eşleniği** denir.',
+      viz: {
+        t: 'plot',
+        x: [-2.2, 2.2],
+        y: [-4.5, 4.5],
+        xLabel: 't',
+        fns: [
+          { f: (t) => t * t, tone: 'acc', label: 'u(t, 0) = t²' },
+          { f: (t) => -t * t, tone: 'info', label: 'u(0, t) = −t²' },
+        ],
+        texts: [{ at: [0, -3.3], s: 'u = x² − y²: 2 + (−2) = 0' }],
+      },
       rule: 'Harmonik: $u_{xx} + u_{yy} = 0$ (Laplace denklemi). Holomorf $f = u + iv$ ise $u$ ve $v$ harmoniktir.',
     },
     {
@@ -289,7 +439,7 @@ const cauchyRiemann: Lesson = {
             fns.push({ f: g, from: s, to: 3, tone: 'ok', label: `u = ${c}` }, { f: (x) => -g(x), from: s, to: 3, tone: 'ok' }, { f: g, from: -3, to: -s, tone: 'ok' }, { f: (x) => -g(x), from: -3, to: -s, tone: 'ok' });
           } else fns.push({ f: g, from: -3, to: 3, tone: 'ok', label: `u = ${c}` }, { f: (x) => -g(x), from: -3, to: 3, tone: 'ok' });
           fns.push({ f: (x) => 1 / (2 * x), from: 0.17, to: 3, tone: 'warn', label: 'v = 1' }, { f: (x) => 1 / (2 * x), from: -3, to: -0.17, tone: 'warn' });
-          return { t: 'plot', x: [-3, 3], y: [-3, 3], fns };
+          return { t: 'plot', x: [-3, 3], y: [-2.2, 2.2], equal: true, fns };
         },
         caption: (c) => `$x^2 - y^2 = ${tex(c)}$ ile $2xy = 1$: kesişim noktalarında açı $90^\\circ$.`,
       },
@@ -297,6 +447,19 @@ const cauchyRiemann: Lesson = {
     {
       k: 'example',
       text: '$u = x^2 - y^2 + 3x$ harmonik. Harmonik eşleniği $v$\'yi ve $f = u + iv$\'yi bul.',
+      viz: {
+        t: 'plot',
+        x: [-4, 1],
+        y: [-2, 2],
+        equal: true,
+        field: { f: (x, y) => [2 * x + 3, -2 * y], n: 13 },
+        fns: [
+          { f: (x) => 1 / (2 * x + 3), from: -1.4, to: 1, tone: 'vio', label: 'v = ±1; oklar ∇u, eğri boyunca' },
+          { f: (x) => 1 / (2 * x + 3), from: -4, to: -1.6, tone: 'vio' },
+          { f: (x) => -1 / (2 * x + 3), from: -1.4, to: 1, tone: 'vio' },
+          { f: (x) => -1 / (2 * x + 3), from: -4, to: -1.6, tone: 'vio' },
+        ],
+      },
       lines: [
         'Denetim: $u_{xx} + u_{yy} = 2 - 2 = 0$',
         'CR: $v_y = u_x = 2x + 3$. $y$\'ye göre integral: $v = 2xy + 3y + g(x)$',
@@ -316,6 +479,21 @@ const cauchyRiemann: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'CR bir **noktada** sağlanıyor diye $f$ orada holomorf olmaz. $f = |z|^2$ için $u = x^2 + y^2$, $v = 0$: CR yalnız $(0, 0)$\'da sağlanır. $f$ orada türevli ama holomorf değil.\n\nHolomorfluk için CR bir **açık kümede** ve sürekli kısmi türevlerle sağlanmalı.',
+      viz: {
+        t: 'plot',
+        x: [-2.5, 2.5],
+        y: [-2, 2],
+        equal: true,
+        segs: [
+          { a: [0, -1.9], b: [0, 1.9], tone: 'info' },
+          { a: [-2.4, 0], b: [2.4, 0], tone: 'vio' },
+        ],
+        texts: [
+          { at: [0.75, 1.5], s: '2x = 0', tone: 'info' },
+          { at: [1.8, -0.4], s: '2y = 0', tone: 'vio' },
+        ],
+        pts: [{ x: 0, y: 0, tone: 'ok', label: 'CR yalnız burada' }],
+      },
     },
     {
       k: 'quiz',
@@ -335,6 +513,18 @@ const cauchyRiemann: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- İki boyutlu ideal akışta hız potansiyeli $\\varphi$ ve akım fonksiyonu $\\psi$ bir holomorf fonksiyonun iki parçasıdır; $\\psi$ sabit eğrileri akım çizgileridir.\n- Durgun elektrikte potansiyel harmoniktir; eşpotansiyel çizgiler alan çizgilerine diktir.\n- Bir levhada denge sıcaklığı harmonik bir fonksiyondur.',
+      viz: {
+        t: 'plot',
+        x: [0, 3],
+        y: [0, 2.6],
+        equal: true,
+        field: { f: (x, y) => [2 * x, -2 * y], n: 9 },
+        fns: [
+          { f: (x) => 0.5 / (2 * x), from: 0.1, tone: 'acc', label: 'z²: köşe akışı, ψ = 2xy sabit' },
+          { f: (x) => 2 / (2 * x), from: 0.3, tone: 'acc' },
+          { f: (x) => 4 / (2 * x), from: 0.7, tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -437,6 +627,20 @@ const kontur: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Gerçel integralde $a$\'dan $b$\'ye tek yol var: sayı doğrusu. Karmaşık düzlemde $0$\'dan $1 + i$\'ye sonsuz yol var: düz çizgi, kırık çizgi, yay.\n\nİntegrali bir **yol** boyunca tanımlamalıyız. Sonra şunu soracağız: sonuç yola bağlı mı?',
+      viz: {
+        t: 'plot',
+        x: [-0.4, 1.7],
+        y: [-0.3, 1.35],
+        equal: true,
+        segs: [
+          { a: [0, 0], b: [1, 1], arrow: true, tone: 'acc' },
+          { a: [0, 0], b: [1, 0], tone: 'info' },
+          { a: [1, 0], b: [1, 1], arrow: true, tone: 'info' },
+        ],
+        curves: [{ p: (s) => [1 + Math.cos(Math.PI - s), Math.sin(Math.PI - s)], t: [0, Math.PI / 2], arrow: true, tone: 'vio' }],
+        pts: [{ x: 0, y: 0, tone: 'fg', label: '0' }, { x: 1, y: 1, tone: 'fg', label: '1 + i' }],
+        texts: [{ at: [0.62, 0.42], s: 'düz', tone: 'acc' }, { at: [1.3, 0.3], s: 'kırık', tone: 'info' }, { at: [0.05, 0.85], s: 'yay', tone: 'vio' }],
+      },
     },
     {
       k: 'explain',
@@ -446,6 +650,28 @@ const kontur: Lesson = {
     {
       k: 'example',
       text: 'Temel hesap: $\\oint_{|z| = 1} \\frac{dz}{z}$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$t$', min: 0, max: 360, step: 15, value: 60, unit: '°' },
+        play: true,
+        view: (d) => {
+          const t = (d * Math.PI) / 180;
+          const P: [number, number] = [Math.cos(t), Math.sin(t)];
+          return {
+            t: 'plot',
+            x: [-1.9, 1.9],
+            y: [-1.9, 1.9],
+            equal: true,
+            curves: [{ p: circ(0, 0, 1), t: [0, TAU], tone: 'dim', dash: true }, ...(d > 0 ? [{ p: circ(0, 0, 1), t: [0, t] as [number, number], tone: 'acc' as const, arrow: true }] : [])],
+            segs: [
+              { a: [0, 0], b: P, tone: 'info', label: 'γ(t)' },
+              { a: P, b: [P[0] - 0.7 * P[1], P[1] + 0.7 * P[0]], arrow: true, tone: 'vio', label: 'γ′(t)' },
+            ],
+            pts: [{ x: P[0], y: P[1], tone: 'acc' }],
+          };
+        },
+        caption: (d) => `$t = ${d}^\\circ$: $\\frac{1}{\\gamma(t)} \\cdot \\gamma\'(t) = e^{-it} \\cdot ie^{it} = i$, her $t$ için aynı.`,
+      },
       lines: [
         '$\\gamma(t) = e^{it}$, $\\gamma\'(t) = ie^{it}$, $0 \\le t \\le 2\\pi$',
         '$f(\\gamma(t)) = \\frac{1}{e^{it}} = e^{-it}$',
@@ -457,6 +683,14 @@ const kontur: Lesson = {
     {
       k: 'quiz',
       text: '$\\oint_{|z| = 3} \\frac{dz}{z}$ kaçtır?',
+      viz: {
+        t: 'plot',
+        x: [-4, 4],
+        y: [-3.6, 3.6],
+        equal: true,
+        curves: [{ p: circ(0, 0, 3), t: [0, TAU], tone: 'acc', arrow: true, label: '|z| = 3' }],
+        pts: [{ x: 0, y: 0, tone: 'vio', label: '0' }],
+      },
       options: ['$6\\pi i$', '$2\\pi i$', '$2\\pi$', '$0$', '$\\frac{2\\pi i}{3}$'],
       answer: 1,
       why: '$\\gamma = 3e^{it}$: $\\frac{1}{3e^{it}} \\cdot 3ie^{it} = i$. Yarıçap sadeleşir; sonuç yine $2\\pi i$. $2\\pi$, $i$\'yi unutmaktır; $6\\pi i$, yarıçapla çarpmaktır.',
@@ -472,7 +706,7 @@ const kontur: Lesson = {
           t: 'plot',
           x: [0, 6.5],
           y: [-1.3, 1.3],
-          fns: [{ f: (t) => Math.cos((n + 1) * t), from: 0, to: 2 * Math.PI, tone: 'acc', label: `cos(${n + 1}t)` }],
+          fns: [{ f: (t) => Math.cos((n + 1) * t), from: 0, to: 2 * Math.PI, tone: 'acc', label: n === -1 ? 'cos 0 = 1' : `cos(${n + 1}t)` }],
           area: { f: (t) => Math.cos((n + 1) * t), from: 0, to: 2 * Math.PI, tone: 'info' },
           vlines: [2 * Math.PI],
           xLabel: 't',
@@ -483,6 +717,21 @@ const kontur: Lesson = {
     {
       k: 'example',
       text: '$\\int \\bar z\\,dz$, $0$\'dan $1 + i$\'ye iki farklı yoldan.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Bükülme $k$', min: -1, max: 1, step: 0.25, value: 0.5 },
+        view: (k) => ({
+          t: 'plot',
+          x: [-0.4, 1.5],
+          y: [-0.4, 1.4],
+          equal: true,
+          segs: [{ a: [0, 0], b: [1, 1], tone: 'dim', dash: true }],
+          // gamma(t) = (1 + i)t + 2k(-1 + i)t(1 - t)
+          curves: [{ p: (t) => [t - 2 * k * t * (1 - t), t + 2 * k * t * (1 - t)], t: [0, 1], arrow: true, tone: 'acc' }],
+          pts: [{ x: 0, y: 0, tone: 'fg', label: '0' }, { x: 1, y: 1, tone: 'fg', label: '1 + i' }],
+        }),
+        caption: (k) => `${k === 0 ? 'Düz yol. ' : ''}$\\int_\\gamma z\\,dz = i$ hep aynı; $\\int_\\gamma \\bar z\\,dz = ${k === 0 ? '1' : `1 ${k > 0 ? '-' : '+'} ${fr(Math.abs(16 * k), 12) === '1' ? '' : fr(Math.abs(16 * k), 12)}i`}$ değişir.`,
+      },
       lines: [
         'Düz yol: $\\gamma = (1 + i)t$, $\\bar \\gamma = (1 - i)t$, $\\gamma\' = 1 + i$',
         '$\\int_0^1 (1 - i)(1 + i)\\,t\\,dt = \\int_0^1 2t\\,dt = 1$',
@@ -499,6 +748,16 @@ const kontur: Lesson = {
     {
       k: 'input',
       text: '$\\int_\\gamma z^2\\,dz$ integralini $0$\'dan $1 + i$\'ye giden herhangi bir yolda hesapla. Sonucun **gerçel kısmı** kaçtır? (Kesir yaz.)',
+      viz: {
+        t: 'plot',
+        x: [-0.4, 1.7],
+        y: [-0.3, 1.35],
+        equal: true,
+        segs: [{ a: [0, 0], b: [1, 1], arrow: true, tone: 'acc' }],
+        curves: [{ p: (s) => [1 + Math.cos(Math.PI - s), Math.sin(Math.PI - s)], t: [0, Math.PI / 2], arrow: true, tone: 'vio' }],
+        pts: [{ x: 0, y: 0, tone: 'fg', label: '0' }, { x: 1, y: 1, tone: 'fg', label: '1 + i' }],
+        texts: [{ at: [0.65, 0.4], s: 'γ₁', tone: 'acc' }, { at: [0.1, 0.85], s: 'γ₂', tone: 'vio' }],
+      },
       answer: '-2/3',
       hints: ['İlkel: $F(z) = \\frac{z^3}{3}$', '$(1 + i)^2 = 2i$, $(1 + i)^3 = 2i(1 + i)$'],
       solution: '$(1 + i)^3 = -2 + 2i$. Sonuç $\\frac{-2 + 2i}{3}$; gerçel kısım $-\\frac{2}{3}$.',
@@ -507,6 +766,17 @@ const kontur: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Yön önemlidir. Çemberi saat yönünde dolaşırsan $\\oint \\frac{dz}{z} = -2\\pi i$ olur: ters yön işareti değiştirir.\n\nAyrıca $|\\int_\\gamma f\\,dz| \\le L \\cdot \\max_\\gamma |f|$ ($L$: eğrinin uzunluğu). Bu "ML eşitsizliği" integrali hesaplamadan sınırlar.',
+      viz: {
+        t: 'plot',
+        x: [-2.2, 2.2],
+        y: [-1.9, 1.9],
+        equal: true,
+        curves: [
+          { p: circ(0, 0, 1), t: [0, TAU], arrow: true, tone: 'acc', label: 'saat yönü tersi: 2πi' },
+          { p: (t) => [1.6 * Math.cos(t), -1.6 * Math.sin(t)], t: [0, TAU], arrow: true, tone: 'err', label: 'saat yönü: −2πi' },
+        ],
+        pts: [{ x: 0, y: 0, tone: 'vio', label: '0' }],
+      },
       rule: 'ML eşitsizliği: $\\left|\\int_\\gamma f\\,dz\\right| \\le L \\cdot \\max_\\gamma |f|$. Yön tersine dönünce integralin işareti değişir.',
     },
     {
@@ -532,6 +802,18 @@ const kontur: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $\\int_\\gamma f\\,dz = \\int f(\\gamma(t))\\gamma\'(t)\\,dt$.\n- $\\oint z^n\\,dz = 0$ ($n \\ne -1$), $\\oint \\frac{dz}{z} = 2\\pi i$.\n- İlkel varsa integral yoldan bağımsızdır.\n\nKarıştırma: $\\frac{1}{z}$ sıfır dışında holomorftur ama **ilkeli yoktur**; $\\oint \\frac{dz}{z} \\ne 0$ bunun kanıtıdır.',
+      viz: {
+        t: 'plot',
+        x: [0, 7],
+        y: [-1.3, 1.5],
+        piTicks: true,
+        xLabel: 't',
+        fns: [
+          { f: () => 1, from: 0, to: 2 * Math.PI, tone: 'acc', label: 'n = −1: alan 2π' },
+          { f: (t) => Math.cos(2 * t), from: 0, to: 2 * Math.PI, tone: 'info', label: 'n = 1: alan 0' },
+        ],
+        areas: [{ f: (t) => Math.cos(2 * t), from: 0, to: 2 * Math.PI, tone: 'info' }],
+      },
     },
   ],
   gens: [
@@ -629,15 +911,44 @@ const cauchyTeoremi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$\\oint z^n\\,dz = 0$ çıktı ($n \\ge 0$). $\\oint e^z\\,dz$ ve $\\oint \\sin z\\,dz$ de $0$. Ama $\\oint \\frac{dz}{z} = 2\\pi i$.\n\nRastlantı mı? Fark şu: $\\frac{1}{z}$, çemberin içinde bir noktada tanımsız. Eğrinin içi "deliksiz" ise integral hep sıfır mı?',
+      viz: {
+        t: 'table',
+        head: ['$f$', '$\\oint_{|z| = 1} f\\,dz$', 'İçte tanımsız'],
+        rows: [
+          ['$z^n$, $n \\ge 0$', '$0$', 'yok'],
+          ['$e^z$', '$0$', 'yok'],
+          ['$\\sin z$', '$0$', 'yok'],
+          ['$\\frac{1}{z}$', '$2\\pi i$', '$z = 0$'],
+        ],
+      },
     },
     {
       k: 'explain',
       text: '**Cauchy teoremi**: $D$ basit bağlantılı (deliksiz) açık bir küme, $f$ $D$\'de holomorf, $\\gamma$ $D$ içinde kapalı bir eğri ise\n\n$$\\oint_\\gamma f(z)\\,dz = 0$$',
+      viz: {
+        t: 'plot',
+        x: [-2.8, 2.8],
+        y: [-1.9, 1.9],
+        equal: true,
+        curves: [
+          { p: (t) => [2.4 * Math.cos(t) + 0.3 * Math.cos(2 * t), 1.6 * Math.sin(t) + 0.15 * Math.sin(3 * t)], t: [0, TAU], tone: 'dim', dash: true, label: 'D: deliksiz, f holomorf' },
+          { p: (t) => [0.3 + 1.2 * Math.cos(t), 0.8 * Math.sin(t) + 0.15 * Math.sin(2 * t)], t: [0, TAU], tone: 'acc', arrow: true, label: 'γ: ∮ f dz = 0' },
+        ],
+      },
       rule: 'Cauchy teoremi: $f$, deliksiz bir bölgede holomorf ise o bölgedeki her kapalı eğri için $\\oint_\\gamma f\\,dz = 0$.',
     },
     {
       k: 'example',
       text: 'İspat fikri ($f\'$ sürekli varsayımıyla): Green teoremi ve Cauchy–Riemann.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2],
+        y: [-1.6, 1.6],
+        equal: true,
+        areas: [{ f: (x) => Math.sqrt(Math.max(0, 1.44 - x * x)), g: (x) => -Math.sqrt(Math.max(0, 1.44 - x * x)), from: -1.2, to: 1.2, tone: 'info' }],
+        curves: [{ p: circ(0, 0, 1.2), t: [0, TAU], tone: 'acc', arrow: true, label: 'sınırda: ∮ f dz' }],
+        texts: [{ at: [0, 0.15], s: 'içeride: ∬ 0 dA', tone: 'info' }],
+      },
       lines: [
         '$f = u + iv$, $dz = dx + i\\,dy$: $f\\,dz = (u\\,dx - v\\,dy) + i(v\\,dx + u\\,dy)$',
         'Green: $\\oint (P\\,dx + Q\\,dy) = \\iint (Q_x - P_y)\\,dA$',
@@ -659,6 +970,7 @@ const cauchyTeoremi: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'r', min: 0.5, max: 3, step: 0.25, value: 1 },
+        play: true,
         view: (rr) => ({
           t: 'geo',
           pts: { O: [0, 0], P: [POLE, 0] },
@@ -672,11 +984,37 @@ const cauchyTeoremi: Lesson = {
     {
       k: 'explain',
       text: '**Cauchy integral formülü**: $f$, kapalı diskte holomorf, $a$ diskin içinde ise\n\n$$f(a) = \\frac{1}{2\\pi i}\\oint_{\\gamma} \\frac{f(z)}{z - a}\\,dz$$\n\nŞaşırtıcı: diskin içindeki her değer, yalnız sınırdaki değerlerden belirlenir.',
+      viz: {
+        t: 'plot',
+        x: [-2.2, 2.2],
+        y: [-1.9, 1.9],
+        equal: true,
+        curves: [{ p: circ(0, 0, 1.6), t: [0, TAU], tone: 'ok', arrow: true, label: 'γ: f burada biliniyor' }],
+        segs: [0, 1, 2, 3, 4, 5].map((k) => ({ a: [1.6 * Math.cos((k * Math.PI) / 3 + 0.3), 1.6 * Math.sin((k * Math.PI) / 3 + 0.3)] as [number, number], b: [0.5, 0.3] as [number, number], tone: 'dim' as const, dash: true })),
+        pts: [{ x: 0.5, y: 0.3, tone: 'warn', label: 'f(a) = ?' }],
+      },
       rule: 'Cauchy integral formülü: $\\oint_\\gamma \\frac{f(z)}{z - a}\\,dz = 2\\pi i\\,f(a)$ ($a$, $\\gamma$\'nın içinde, $f$ holomorf).',
     },
     {
       k: 'example',
       text: 'Formülün ispat fikri.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 10, step: 1, value: 0 },
+        play: true,
+        view: (k) => ({
+          t: 'plot',
+          x: [-2.2, 2.4],
+          y: [-1.7, 1.7],
+          equal: true,
+          curves: [
+            { p: (t) => [0.3 + 1.7 * Math.cos(t) + 0.2 * Math.cos(2 * t), 1.4 * Math.sin(t)], t: [0, TAU], tone: 'dim', dash: true, label: 'γ' },
+            { p: circ(0.4, 0, 1.1 * 0.72 ** k), t: [0, TAU], tone: 'acc', arrow: true, label: '|z − a| = ε' },
+          ],
+          pts: [{ x: 0.4, y: 0, tone: 'warn', label: 'a' }],
+        }),
+        caption: (k) => `$\\varepsilon \\approx ${rd(1.1 * 0.72 ** k)}$: integral değişmez. İkinci terimin sınırı $2\\pi \\max |f(z) - f(a)|$ küçülür.`,
+      },
       lines: [
         '$\\frac{f(z)}{z - a}$, $a$ dışında holomorf: $\\gamma$\'yı $a$ çevresinde küçük bir $|z - a| = \\varepsilon$ çemberine büzebilirsin.',
         'Yaz: $\\frac{f(z)}{z - a} = \\frac{f(a)}{z - a} + \\frac{f(z) - f(a)}{z - a}$',
@@ -688,6 +1026,14 @@ const cauchyTeoremi: Lesson = {
     {
       k: 'input',
       text: '$\\oint_{|z| = 3} \\frac{z^2}{z - 2}\\,dz = k\\pi i$ ise $k$ kaçtır?',
+      viz: {
+        t: 'plot',
+        x: [-3.8, 3.8],
+        y: [-3.5, 3.5],
+        equal: true,
+        curves: [{ p: circ(0, 0, 3), t: [0, TAU], tone: 'acc', arrow: true, label: '|z| = 3' }],
+        pts: [{ x: 2, y: 0, tone: 'vio', label: 'a = 2' }],
+      },
       answer: 8,
       hints: ['$a = 2$, çemberin içinde. $f(z) = z^2$ tam fonksiyon.', 'Formül: $2\\pi i\\,f(2)$'],
       solution: '$2\\pi i \\cdot 2^2 = 8\\pi i$. $k = 8$.',
@@ -695,6 +1041,16 @@ const cauchyTeoremi: Lesson = {
     {
       k: 'explain',
       text: 'Formülü $a$\'ya göre türevle (integralin içinde):\n\n$$f^{(n)}(a) = \\frac{n!}{2\\pi i}\\oint_\\gamma \\frac{f(z)}{(z - a)^{n+1}}\\,dz$$\n\nSağ taraf her $n$ için anlamlı: holomorf bir fonksiyon **sonsuz kez** türevlidir. Gerçel analizde böyle bir garanti yok.',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$\\oint_\\gamma \\frac{f(z)}{(z - a)^{n+1}}\\,dz$'],
+        rows: [
+          ['$0$', '$2\\pi i\\,f(a)$'],
+          ['$1$', '$2\\pi i\\,f\'(a)$'],
+          ['$2$', '$\\pi i\\,f\'\'(a)$'],
+          ['$3$', '$\\frac{\\pi i}{3}\\,f\'\'\'(a)$'],
+        ],
+      },
       rule: 'Türev formülü: $\\oint_\\gamma \\frac{f(z)}{(z - a)^{n+1}}\\,dz = \\frac{2\\pi i}{n!} f^{(n)}(a)$.',
     },
     {
@@ -810,15 +1166,47 @@ const rezidu: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$\\int_{-\\infty}^{\\infty} \\frac{dx}{x^4 + 1}$ gibi integrallerin ilkeli çok uğraştırır. Karmaşık düzleme çıkınca bunlar birkaç satırda biter.\n\nAnahtar: bir fonksiyonun kutbu çevresindeki tek bir katsayı, **rezidü**.',
+      viz: {
+        t: 'plot',
+        x: [-4, 4],
+        y: [-0.2, 1.3],
+        fns: [{ f: (x) => 1 / (x ** 4 + 1), tone: 'acc', label: 'y = 1/(x⁴ + 1)' }],
+        area: { f: (x) => 1 / (x ** 4 + 1), from: -4, to: 4, tone: 'acc' },
+        texts: [{ at: [0, 0.3], s: 'alan = ?', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
       text: '$f$, $0 < |z - a| < R$ halkasında holomorf olsun. O zaman $f$ negatif kuvvetleri de içeren bir seriye açılır:\n\n$$f(z) = \\sum_{n = -\\infty}^{\\infty} c_n (z - a)^n$$\n\nBu, **Laurent serisi**dir. Örnek: $\\frac{e^z}{z^2} = \\frac{1}{z^2} + \\frac{1}{z} + \\frac{1}{2} + \\frac{z}{6} + \\dots$',
+      viz: {
+        t: 'plot',
+        x: [-2.2, 2.2],
+        y: [-1.8, 1.8],
+        equal: true,
+        areas: [{ f: (x) => Math.sqrt(Math.max(0, 2.25 - x * x)), g: (x) => -Math.sqrt(Math.max(0, 2.25 - x * x)), from: -1.5, to: 1.5, tone: 'acc' }],
+        curves: [{ p: circ(0, 0, 1.5), t: [0, TAU], tone: 'dim', dash: true }],
+        segs: [{ a: [0, 0], b: [1.06, 1.06], tone: 'dim', label: 'R' }],
+        pts: [{ x: 0, y: 0, open: true, tone: 'vio', label: 'a: kutup' }],
+        texts: [{ at: [0, -0.8], s: '0 < |z − a| < R' }],
+      },
       rule: 'Laurent serisi: kutbun çevresindeki halkada $f = \\sum_{n = -\\infty}^{\\infty} c_n (z - a)^n$.',
     },
     {
       k: 'explain',
       text: '$c_{-1}$ katsayısına $f$\'nin $a$\'daki **rezidüsü** denir: $\\mathrm{Res}(f, a)$. Neden özel? Seriyi terim terim integralle: $\\oint (z - a)^n dz$, yalnız $n = -1$ için sıfırdan farklı.\n\n**Rezidü teoremi**: $\\oint_\\gamma f\\,dz = 2\\pi i \\sum \\mathrm{Res}(f, a_k)$, toplam $\\gamma$\'nın içindeki kutuplar üzerinden.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-2, 2],
+        equal: true,
+        curves: [{ p: (t) => [2.1 * Math.cos(t), 1.35 * Math.sin(t)], t: [0, TAU], tone: 'acc', arrow: true, label: 'γ' }],
+        pts: [
+          { x: -1, y: 0.4, tone: 'vio', label: 'a₁' },
+          { x: 0.9, y: -0.5, tone: 'vio', label: 'a₂' },
+          { x: 2.5, y: 1.5, tone: 'dim', label: 'a₃: dışarıda' },
+        ],
+        texts: [{ at: [0, -1.75], s: '∮ = 2πi (Res a₁ + Res a₂)' }],
+      },
       rule: 'Rezidü teoremi: $\\oint_\\gamma f\\,dz = 2\\pi i \\sum_{\\text{içerideki } a_k} \\mathrm{Res}(f, a_k)$; rezidü, Laurent serisinde $c_{-1}$.',
     },
     {
@@ -831,6 +1219,16 @@ const rezidu: Lesson = {
     {
       k: 'explain',
       text: '**Basit kutup** ($(z - a)^{-1}$ en düşük terim): $\\mathrm{Res}(f, a) = \\lim_{z \\to a} (z - a) f(z)$. $f = \\frac{g}{h}$, $h(a) = 0$, $h\'(a) \\ne 0$ ise $\\mathrm{Res} = \\frac{g(a)}{h\'(a)}$.\n\n$m.$ mertebeden kutupta: $\\mathrm{Res} = \\frac{1}{(m - 1)!}\\lim \\frac{d^{m-1}}{dz^{m-1}}\\left[(z - a)^m f\\right]$.',
+      viz: {
+        t: 'plot',
+        x: [-0.3, 3],
+        y: [-5, 8],
+        fns: [
+          { f: (x) => (x + 3) / (x * x - 1), tone: 'dim', dash: true, label: 'f = (z + 3)/(z² − 1)' },
+          { f: (x) => (x + 3) / (x + 1), tone: 'acc', label: '(z − 1)f = (z + 3)/(z + 1)' },
+        ],
+        pts: [{ x: 1, y: 2, open: true, tone: 'ok', label: 'Res(f, 1) = 2' }],
+      },
       rule: 'Basit kutupta $\\mathrm{Res}(f, a) = \\lim_{z \\to a}(z - a)f(z) = \\frac{g(a)}{h\'(a)}$.',
     },
     {
@@ -839,12 +1237,15 @@ const rezidu: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'R', min: 1.5, max: 6, step: 0.5, value: 2 },
+        play: true,
         view: (R) => ({
           t: 'geo',
           pts: { O: [0, 0], A: [R, 0], B: [-R, 0], P: [0, 1] },
           segs: [{ s: 'BA', arrow: true, tone: 'acc' }],
           arcs: [{ c: 'O', from: 'A', to: 'B', tone: 'info' }],
           hide: ['O', 'A', 'B'],
+          noName: ['P'],
+          ptTone: { P: 'vio' },
           texts: [{ at: [0.35, 1], s: 'i' }],
           axes: true,
         }),
@@ -854,6 +1255,14 @@ const rezidu: Lesson = {
     {
       k: 'example',
       text: '$\\int_{-\\infty}^{\\infty} \\frac{dx}{1 + x^2}$\'yi rezidüyle hesapla.',
+      viz: {
+        t: 'plot',
+        x: [-5, 5],
+        y: [-0.15, 1.25],
+        fns: [{ f: (x) => 1 / (1 + x * x), tone: 'acc', label: 'y = 1/(1 + x²)' }],
+        area: { f: (x) => 1 / (1 + x * x), from: -5, to: 5, tone: 'acc' },
+        texts: [{ at: [0, 0.3], s: '−∞..∞ alan = π' }],
+      },
       lines: [
         '$f(z) = \\frac{1}{(z - i)(z + i)}$. Üst yarı düzlemdeki kutup: $i$',
         '$\\mathrm{Res}(f, i) = \\frac{1}{i + i} = \\frac{1}{2i}$',
@@ -865,6 +1274,18 @@ const rezidu: Lesson = {
     {
       k: 'input',
       text: '$\\int_{-\\infty}^{\\infty} \\frac{dx}{x^2 + 4} = k\\pi$ ise $k$ kaçtır? (Kesir yaz.)',
+      viz: {
+        t: 'plot',
+        x: [-3.8, 3.8],
+        y: [-2.6, 3.6],
+        equal: true,
+        segs: [{ a: [-3, 0], b: [3, 0], tone: 'acc', arrow: true }],
+        curves: [{ p: circ(0, 0, 3), t: [0, Math.PI], tone: 'acc', arrow: true }],
+        pts: [
+          { x: 0, y: 2, tone: 'vio', label: '2i' },
+          { x: 0, y: -2, tone: 'dim', label: '−2i' },
+        ],
+      },
       answer: '1/2',
       hints: ['Üst yarıdaki kutup $2i$.', '$\\mathrm{Res} = \\frac{1}{2 \\cdot 2i} = \\frac{1}{4i}$; sonra $2\\pi i$ ile çarp.'],
       solution: '$2\\pi i \\cdot \\frac{1}{4i} = \\frac{\\pi}{2}$. $k = \\frac{1}{2}$.',
@@ -873,6 +1294,18 @@ const rezidu: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Yalnız eğrinin **içindeki** kutuplar sayılır: yarım çember yönteminde alt yarı düzlemdeki $-i$ hesaba girmez.\n\nYay integralinin sıfıra gitmesi de denetlenmeli: paydanın derecesi payınkinden en az $2$ fazla olmalı. Yoksa yay bir katkı bırakır.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-1.8, 2.6],
+        equal: true,
+        segs: [{ a: [-2.3, 0], b: [2.3, 0], tone: 'acc', arrow: true }],
+        curves: [{ p: circ(0, 0, 2.3), t: [0, Math.PI], tone: 'acc', arrow: true }],
+        pts: [
+          { x: 0, y: 1, tone: 'vio', label: 'i: sayılır' },
+          { x: 0, y: -1, tone: 'err', label: '−i: sayılmaz' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -1005,6 +1438,19 @@ const konform: Lesson = {
     {
       k: 'explain',
       text: 'Kesişen iki eğri arasındaki açıyı, büyüklük ve yön olarak koruyan dönüşüme **konform** denir.\n\n**Teorem**: $f$ holomorf ve $f\'(z_0) \\ne 0$ ise $f$, $z_0$\'da konformdur. Neden: $f(z_0 + h) \\approx f(z_0) + f\'(z_0)h$. $f\'(z_0)$ ile çarpmak, $\\arg f\'(z_0)$ kadar döndürmek ve $|f\'(z_0)|$ kadar büyütmektir.',
+      viz: {
+        t: 'plot',
+        x: [-2.6, 2.6],
+        y: [-0.4, 2.9],
+        equal: true,
+        segs: [
+          { a: [0, 0], b: [1, 0], arrow: true, tone: 'info', label: '1' },
+          { a: [0, 0], b: [0, 1], arrow: true, tone: 'info', label: 'i' },
+          { a: [0, 0], b: [2, 2], arrow: true, tone: 'acc', label: '2 + 2i' },
+          { a: [0, 0], b: [-2, 2], arrow: true, tone: 'acc', label: '−2 + 2i' },
+        ],
+        texts: [{ at: [0, 2.65], s: '× (2 + 2i): 45° dönme, 2√2 kat', tone: 'acc' }],
+      },
       rule: '$f$ holomorf, $f\'(z_0) \\ne 0$ ise $f$ konformdur: yakında $\\arg f\'(z_0)$ kadar döndürür, $|f\'(z_0)|$ kadar ölçekler.',
     },
     {
@@ -1012,25 +1458,47 @@ const konform: Lesson = {
       text: '$w = z^2$ dönüşümü. Sürgüyle $c$\'yi seç: $x = c$ dikey doğrusunun görüntüsü (yeşil) ve $y = c$ yatay doğrusunun görüntüsü (sarı). İkisi de parabol.\n\nDoğrular dik kesişiyordu; görüntüler de dik kesişir.',
       viz: {
         t: 'dyn',
-        param: { label: 'c', min: 0.5, max: 2, step: 0.25, value: 1 },
+        param: { label: 'c', min: 0.5, max: 1.5, step: 0.25, value: 1 },
         view: (c) => ({
           t: 'plot',
-          x: [-6, 6],
+          x: [-5, 5],
           y: [-5, 5],
-          fns: [
-            { f: (v) => c * c - (v * v) / (4 * c * c), tone: 'ok', label: 'x = c' },
-            { f: (v) => (v * v) / (4 * c * c) - c * c, tone: 'warn', label: 'y = c' },
+          equal: true,
+          xLabel: 'u',
+          yLabel: 'v',
+          curves: [
+            { p: (y) => [c * c - y * y, 2 * c * y], t: [-3, 3], tone: 'ok', label: 'x = c görüntüsü' },
+            { p: (x) => [x * x - c * c, 2 * c * x], t: [-3, 3], tone: 'warn', label: 'y = c görüntüsü' },
           ],
-          pts: [{ x: 2 * c * c, y: 0, tone: 'info' }, { x: -2 * c * c, y: 0, tone: 'info' }],
-          xLabel: 'v',
-          yLabel: 'u',
+          pts: [{ x: 0, y: 2 * c * c, tone: 'info' }, { x: 0, y: -2 * c * c, tone: 'info' }],
         }),
-        caption: (c) => `$c = ${tex(c)}$: parabollar $v = \\pm ${tex(2 * c * c)}$\'de kesişir; eğimler $\\mp 1$ ve $\\pm 1$, açı $90^\\circ$.`,
+        caption: (c) => `$c = ${tex(c)}$: parabollar $w = \\pm ${tex(2 * c * c)}i$ noktalarında dik kesişir.`,
       },
     },
     {
       k: 'example',
       text: '$f(z) = z^2$, $z_0 = 1 + i$ noktasında ne yapar? Ya $z_0 = 0$\'da?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'α', min: 10, max: 90, step: 5, value: 30, unit: '°' },
+        play: true,
+        view: (d) => {
+          const a = (d * Math.PI) / 180;
+          return {
+            t: 'plot',
+            x: [-1.7, 1.7],
+            y: [-0.3, 1.7],
+            equal: true,
+            segs: [
+              { a: [0, 0], b: [1.5, 0], tone: 'fg' },
+              { a: [0, 0], b: [1.2 * Math.cos(a), 1.2 * Math.sin(a)], arrow: true, tone: 'info', label: 'α' },
+              { a: [0, 0], b: [1.5 * Math.cos(2 * a), 1.5 * Math.sin(2 * a)], arrow: true, tone: 'acc', label: '2α' },
+            ],
+            pts: [{ x: 0, y: 0, tone: 'vio', label: '0' }],
+          };
+        },
+        caption: (d) => `$z_0 = 0$: $${d}^\\circ$ açılı ışın $z^2$ ile $${2 * d}^\\circ$ açılı ışına gider. Açı korunmaz.`,
+      },
       lines: [
         '$f\'(z) = 2z$, $f\'(1 + i) = 2 + 2i$',
         '$|2 + 2i| = 2\\sqrt{2}$: küçük şekiller yaklaşık $2\\sqrt{2}$ kat büyür.',
@@ -1049,11 +1517,50 @@ const konform: Lesson = {
     {
       k: 'explain',
       text: '**Möbius dönüşümü**: $T(z) = \\frac{az + b}{cz + d}$, $ad - bc \\ne 0$. Öteleme, döndürme-ölçekleme ve $\\frac{1}{z}$ dönüşümlerinin bileşkesidir.\n\n**Teorem**: Möbius dönüşümleri çember ve doğruları çember ya da doğrulara götürür (doğru, sonsuzdan geçen çember sayılır).',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Merkez $a$', min: 1.5, max: 4, step: 0.25, value: 2 },
+        play: true,
+        view: (a) => ({
+          t: 'plot',
+          x: [-0.6, 5.2],
+          y: [-1.6, 1.6],
+          equal: true,
+          xLabel: 'Re',
+          yLabel: 'Im',
+          curves: [
+            { p: circ(0, 0, 1), t: [0, TAU], tone: 'dim', dash: true },
+            { p: circ(a, 0, 1), t: [0, TAU], tone: 'info', label: '|z − a| = 1' },
+            { p: circ(a / (a * a - 1), 0, 1 / (a * a - 1)), t: [0, TAU], tone: 'acc', label: '1/z altında görüntüsü' },
+          ],
+        }),
+        caption: (a) => `$a = ${tex(a)}$: görüntü yine çember, yarıçapı $\\approx ${rd(1 / (a * a - 1), 2)}$.`,
+      },
       rule: 'Möbius: $T(z) = \\frac{az + b}{cz + d}$, $ad - bc \\ne 0$. Çember ve doğruları çember ya da doğrulara götürür; konformdur.',
     },
     {
       k: 'example',
       text: '$T(z) = \\frac{z - i}{z + i}$, üst yarı düzlemi birim diske götürür.',
+      viz: {
+        t: 'plot',
+        x: [-1.7, 1.7],
+        y: [-1.4, 1.4],
+        equal: true,
+        xLabel: 'Re w',
+        yLabel: 'Im w',
+        areas: [{ f: (x) => Math.sqrt(Math.max(0, 1 - x * x)), g: (x) => -Math.sqrt(Math.max(0, 1 - x * x)), from: -1, to: 1, tone: 'acc' }],
+        curves: [{ p: circ(0, 0, 1), t: [0, TAU], tone: 'acc', label: 'gerçel eksenin görüntüsü' }],
+        pts: [
+          { x: 0, y: 0, tone: 'ok' },
+          { x: -1, y: 0, tone: 'info' },
+          { x: 1, y: 0, tone: 'vio' },
+        ],
+        texts: [
+          { at: [0, 0.3], s: 'T(i) = 0', tone: 'ok' },
+          { at: [-1.05, -0.35], s: 'T(0) = −1', tone: 'info' },
+          { at: [1.05, 0.3], s: 'T(∞) = 1', tone: 'vio' },
+        ],
+      },
       lines: [
         '$|T(z)| = \\frac{|z - i|}{|z + i|}$: $z$\'nin $i$\'ye ve $-i$\'ye uzaklıklarının oranı.',
         '$\\mathrm{Im}\\, z > 0$ ise $z$, $i$\'ye $-i$\'den daha yakın: $|T(z)| < 1$',
@@ -1073,6 +1580,19 @@ const konform: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Konform, **uzunluk** ya da **alan** korur demek değildir. Yalnız açılar korunur; ölçek $|f\'(z)|$ noktadan noktaya değişir. Grönland bu yüzden büyük görünür.\n\n$f\'(z_0) = 0$ olan noktada konformluk bozulur: $z^n$, $0$\'da açıları $n$ katına çıkarır.',
+      viz: {
+        t: 'plot',
+        x: [-2.4, 2.4],
+        y: [0, 4.6],
+        equal: true,
+        xLabel: 'u',
+        yLabel: 'v',
+        curves: [
+          ...[0.5, 1, 1.5].map((c) => ({ p: (y: number): [number, number] => [c * c - y * y, 2 * c * y], t: [0, 1.5] as [number, number], tone: 'ok' as const, label: c === 0.5 ? 'x = 0,5; 1; 1,5' : undefined })),
+          ...[0.5, 1, 1.5].map((c) => ({ p: (x: number): [number, number] => [x * x - c * c, 2 * c * x], t: [0, 1.5] as [number, number], tone: 'warn' as const, label: c === 0.5 ? 'y = 0,5; 1; 1,5' : undefined })),
+        ],
+        texts: [{ at: [1.6, 3.6], s: 'z² ile ızgara' }],
+      },
     },
     {
       k: 'quiz',
@@ -1087,6 +1607,26 @@ const konform: Lesson = {
       when: '1569 ve 1910',
       who: 'Gerardus Mercator ve Nikolay Jukovski',
       text: 'Mercator denizciler için açıları koruyan dünya haritasını çizdi; matematiği sonradan anlaşıldı.\n\nJukovski, $w = z + \\frac{1}{z}$ dönüşümüyle çemberi uçak kanadı kesitine çevirdi. Çemberin çevresindeki kolay akış, kanadın çevresindeki akışa dönüştü.',
+      viz: {
+        t: 'plot',
+        x: [-2.3, 2.3],
+        y: [-1.2, 1.5],
+        equal: true,
+        curves: [
+          { p: circ(-0.08, 0.08, Math.hypot(1.08, 0.08)), t: [0, TAU], tone: 'info', label: 'çember' },
+          {
+            p: (t) => {
+              const x = -0.08 + Math.hypot(1.08, 0.08) * Math.cos(t);
+              const y = 0.08 + Math.hypot(1.08, 0.08) * Math.sin(t);
+              const q = x * x + y * y;
+              return [x + x / q, y - y / q];
+            },
+            t: [0, TAU],
+            tone: 'acc',
+            label: 'w = z + 1/z: kanat kesiti',
+          },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -1097,6 +1637,15 @@ const konform: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $f\'(z_0) \\ne 0$ ise $f$ konform: $\\arg f\'$ kadar döndürür, $|f\'|$ kadar ölçekler.\n- Möbius dönüşümleri çember ve doğruları çember ya da doğrulara götürür.\n- $\\frac{z - i}{z + i}$: üst yarı düzlem $\\to$ birim disk.\n\nKarıştırma: **açı korumak** ile **uzunluk korumak** farklıdır.',
+      viz: {
+        t: 'table',
+        head: ['Dönüşüm', 'Ne yapar?'],
+        rows: [
+          ['$f\'(z_0) \\ne 0$', 'Açıyı korur'],
+          ['$z^2$, $z_0 = 0$', 'Açıyı ikiye katlar'],
+          ['$\\frac{z - i}{z + i}$', 'Üst yarı düzlem → disk'],
+        ],
+      },
     },
   ],
   gens: [
