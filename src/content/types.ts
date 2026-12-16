@@ -143,6 +143,8 @@ export interface Plot {
   curves?: { p: (t: number) => [number, number]; t: [number, number]; tone?: Tone; dash?: boolean; label?: string; arrow?: boolean }[];
   /** a field of small arrows: f(x, y) gives the direction (gradyan, yön alanı, akış). `n` = arrows in one row (default 11). */
   field?: { f: (x: number, y: number) => [number, number]; n?: number; tone?: Tone };
+  /** free text at a point of the plane (plain text and Unicode, no LaTeX) */
+  texts?: { at: [number, number]; s: string; tone?: Tone }[];
   /** the x axis is labelled in multiples of π (π/2, π, 3π/2, ...) */
   piTicks?: boolean;
   /** one unit has the same length on both axes (circles stay round) */

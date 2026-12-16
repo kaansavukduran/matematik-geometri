@@ -108,6 +108,7 @@ Zorunlu olanlar (kod denetler):
   areas: [{ f, from, to, tone? }, ...],                  // birden çok bölge (Riemann dikdörtgenleri, olasılık)
   curves: [{ p: (t) => [Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], arrow?, label?, tone?, dash? }],   // parametrik eğri
   field: { f: (x, y) => [-y, x], n?: 11, tone? },        // ok alanı: gradyan, yön alanı, akış (oklar eş boydadır, yalnız yönü gösterir)
+  texts: [{ at: [1, 2], s: 'A', tone? }],               // düzlemde serbest yazı (LaTeX yok)
   piTicks?: true,                                        // x ekseni π/2, π, 3π/2 ... ile etiketlenir
   equal?: true,                                          // iki eksende bir birim eş uzunlukta (çember yuvarlak kalır)
   vlines: [1], hlines: [2], tick?, xLabel?, yLabel? }
@@ -129,7 +130,7 @@ Zorunlu olanlar (kod denetler):
   note: 'Şekil ölçekli değildir.' }
 
 // Sürgülü çizim: öğrenci bir sayıyı değiştirir, çizim ve alt yazı değişir
-{ t: 'dyn', param: { label: 'Adım', min: 1, max: 6, step?: 1, value: 2, unit? },
+{ t: 'dyn', param: { label: 'Adım',  /* etikette $n$ gibi formül olabilir */ min: 1, max: 6, step?: 1, value: 2, unit? },
   view: (v) => ({ t: 'numline', min: 0, max: 24, jumps: [...] }),
   caption: (v) => `...`,
   play?: true }                                          // oynat düğmesi: değer min'den max'a kendiliğinden yürür (animasyon)

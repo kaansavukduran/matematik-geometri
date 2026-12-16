@@ -75,7 +75,8 @@ export function renderViz(v: Visual): HTMLElement {
   range.max = String(v.param.max);
   range.step = String(v.param.step ?? 1);
   range.value = String(v.param.value);
-  name.textContent = v.param.label;
+  // the label may hold a formula: 'Sayı $n$'
+  name.innerHTML = mdInline(v.param.label);
   label.append(name, range, out);
   const fit = fitWidth(pic);
   const draw = () => {

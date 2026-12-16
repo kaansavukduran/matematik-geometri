@@ -151,6 +151,7 @@ export function plot(v: Plot): string {
     s += circle(X(p.x), Y(p.y), 4, { tone: p.tone ?? 'warn', fill: p.open ? 'var(--board)' : col(p.tone ?? 'warn'), w: 2 });
     if (p.label) s += text(X(p.x) + 7, Y(p.y) - 8, p.label, { size: 12, tone: p.tone ?? 'warn', bold: true, anchor: X(p.x) > W - 70 ? 'end' : 'start', halo: true });
   }
+  for (const t of v.texts ?? []) s += text(X(t.at[0]), Y(t.at[1]) + 4, t.s, { size: 12, tone: t.tone ?? 'fg', bold: true, halo: true });
   legend.forEach(([label, tone, dash], i) => {
     const ly = pt + 6 + i * 16;
     s += line(pl + 8, ly, pl + 26, ly, { tone, w: 2.2, dash }) + text(pl + 31, ly + 4, label, { size: 11.5, tone, anchor: 'start', bold: true, halo: true });
