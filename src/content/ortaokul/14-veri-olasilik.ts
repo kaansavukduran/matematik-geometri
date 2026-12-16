@@ -40,12 +40,20 @@ const ortalama: Lesson = {
     },
     {
       k: 'example',
-      text: 'Bir öğrencinin beş sınav notu $6, 9, 7, 10, 8$. Ortalaması kaçtır?',
+      text: 'Bir öğrencinin beş sınav notu $6, 9, 7, 10, 8$. Ortalaması kaçtır? Oynat: fazla olan not eksik olana akar.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Dengeleme', min: 0, max: 10, value: 0 },
+        view: (v) => ({ t: 'chart', kind: 'bar', yMax: 10, data: [6, 9, 7, 10, 8].map((x, i) => ({ label: `${i + 1}. not`, value: Math.round((x + ((8 - x) * v) / 10) * 10) / 10, tone: (v === 10 ? 'ok' : 'acc') as 'ok' | 'acc' })) }),
+        caption: (v) => (v === 0 ? 'Notlar: $6, 9, 7, 10, 8$. Toplam $40$.' : v === 10 ? 'Bütün sütunlar eşit: her biri $8$. Toplam yine $40$.' : 'Yüksek sütunlar alçalır, alçaklar yükselir. Toplam hep $40$.'),
+        play: true,
+      },
       lines: ['Notları topla: $6 + 9 + 7 + 10 + 8 = 40$', 'Not sayısı: $5$', 'Ortalama: $40 \\div 5 = 8$', 'Kontrol: 8, notların arasında. Ortalama en küçük ile en büyük değer arasında kalır.'],
     },
     {
       k: 'input',
       text: '$7, 9, 12, 4$ sayılarının ortalaması kaçtır?',
+      viz: { t: 'chart', kind: 'bar', short: true, data: [7, 9, 12, 4].map((x) => ({ label: `${x}`, value: x })) },
       answer: 8,
       hints: ['Önce dört sayıyı topla.', 'Toplam $32$. Kaç sayı var?'],
       solution: '$7 + 9 + 12 + 4 = 32$. Dört sayı var: $32 \\div 4 = 8$.',
@@ -65,6 +73,7 @@ const ortalama: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'chart', kind: 'bar', short: true, title: '2, 5, 5, 7: her değer kaç kez?', yMax: 3, data: [2, 3, 4, 5, 6, 7].map((x) => ({ label: `${x}`, value: x === 5 ? 2 : x === 2 || x === 7 ? 1 : 0, tone: (x === 5 ? 'warn' : 'acc') as 'warn' | 'acc' })) },
       text: '**Tepe değer**, en çok tekrar eden değerdir: $2, 5, 5, 7$ için tepe değer $5$.\n\n**Açıklık**, en büyük değerle en küçük değerin farkıdır: $7 - 2 = 5$. Verinin ne kadar yayıldığını gösterir.',
       rule: 'Tepe değer: en çok tekrar eden değer. Açıklık: en büyük $-$ en küçük.',
     },
@@ -79,12 +88,19 @@ const ortalama: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Ortalama uç değerden etkilenir. Beş çalışanın maaşı (bin TL): $10, 10, 10, 10, 60$. Ortalama $20$, ortanca $10$.\n\nÇalışanların çoğu 10 kazanıyor. Bu durumda ortanca durumu daha doğru anlatır.',
-      viz: { t: 'table', head: ['Ölçü', 'Değer'], rows: [['Ortalama', '20'], ['Ortanca', '10'], ['Tepe değer', '10']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Beşinci maaş (bin TL)', min: 10, max: 60, step: 5, value: 60 },
+        view: (v) => ({ t: 'chart', kind: 'bar', short: true, yMax: 60, data: [10, 10, 10, 10, v].map((x, i) => ({ label: `${i + 1}.`, value: x, tone: (i === 4 ? 'err' : 'acc') as 'err' | 'acc' })) }),
+        caption: (v) => `Ortalama $${(40 + v) / 5}$, ortanca $10$. Uç değer büyüdükçe yalnız ortalama kayar.`,
+        play: true,
+      },
       rule: 'Uç değerler ortalamayı çeker, ortancayı çekmez.',
     },
     {
       k: 'quiz',
       text: 'Bir sokaktaki evlerin biri çok pahalı, öbürleri benzer fiyatlı. Tipik ev fiyatını hangisi daha iyi anlatır?',
+      viz: { t: 'chart', kind: 'bar', short: true, hideValues: true, title: 'Ev fiyatları', data: [3, 4, 3, 4, 15].map((x, i) => ({ label: `${i + 1}. ev`, value: x, tone: (i === 4 ? 'err' : 'acc') as 'err' | 'acc' })) },
       options: ['Ortanca', 'Açıklık', 'Ortalama', 'Fiyatların toplamı'],
       answer: 0,
       why: 'Pahalı ev ortalamayı yukarı çeker; ortanca ise ortadaki evin fiyatıdır. Açıklık yayılımı gösterir, tipik değeri değil.',
@@ -99,11 +115,13 @@ const ortalama: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'chart', kind: 'bar', short: true, title: 'Bir günde satılan ayakkabı numaraları (örnek)', data: [[37, 3], [38, 6], [39, 9], [40, 5], [41, 2]].map(([x, c]) => ({ label: `${x}`, value: c, tone: (x === 39 ? 'warn' : 'acc') as 'warn' | 'acc' })) },
       text: 'Karne ortalaması, günlük ortalama sıcaklık ve oyundaki ortalama puan aritmetik ortalamadır. Gelir istatistiklerinde ortanca kullanılır.\n\nAyakkabı mağazası hangi numarayı çok stoklayacağını tepe değere bakarak seçer.',
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'table', head: ['$2, 4, 4, 10$', 'Nasıl?', 'Sonuç'], rows: [['Ortalama', '$20 \\div 4$', '$5$'], ['Ortanca', '$(4 + 4) \\div 2$', '$4$'], ['Tepe değer', 'iki kez $4$', '$4$'], ['Açıklık', '$10 - 2$', '$8$']] },
       text: '- Ortalama: toplam bölü sayı.\n- Ortanca: sıralanınca ortadaki.\n- Tepe değer: en çok tekrar eden. Açıklık: en büyük eksi en küçük.\n\nKarıştırma: ortancayı bulmadan önce veriyi sırala.',
     },
   ],
@@ -224,6 +242,13 @@ const grafikler: Lesson = {
     },
     {
       k: 'explain',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Salı sıcaklığı', min: 4, max: 20, value: 14, unit: '°C' },
+        view: (v) => ({ t: 'chart', kind: 'line', short: true, yMax: 20, unit: '°C', data: [{ label: 'Pzt', value: 12 }, { label: 'Sal', value: v, tone: 'warn' }] }),
+        caption: (v) => (v > 12 ? `Artış $${v - 12}$°C: çizgi yükselir.` : v < 12 ? `Azalış $${12 - v}$°C: çizgi alçalır.` : 'Değişim yok: çizgi yatay.') + (Math.abs(v - 12) >= 6 ? ' Fark büyük, çizgi dik.' : ''),
+        play: true,
+      },
       text: '**Çizgi grafiği**, zaman içindeki değişimi gösterir. Yatay eksen zamandır, dikey eksen ölçülen değerdir. Noktalar çizgiyle birleşir.\n\nÇizgi yukarı gidiyorsa değer artıyor, aşağı gidiyorsa azalıyor. Çizgi ne kadar dikse değişim o kadar hızlıdır.',
       rule: 'Çizgi grafiği zaman içindeki değişimi gösterir: yükselen çizgi artış, alçalan çizgi azalıştır.',
     },
@@ -238,17 +263,25 @@ const grafikler: Lesson = {
     {
       k: 'explain',
       text: '**Daire grafiği**, bir bütünün parçalarını gösterir. Bütün tam bir turdur: $360^\\circ$. Her dilimin açısı, bütünden aldığı pay kadardır.\n\n100 öğrenciden 40\'ı futbolu seviyorsa dilim $\\frac{40}{100} \\cdot 360^\\circ = 144^\\circ$ olur.',
-      viz: { t: 'chart', kind: 'pie', data: [{ label: 'Futbol', value: 40 }, { label: 'Basketbol', value: 30 }, { label: 'Voleybol', value: 20 }, { label: 'Yüzme', value: 10 }], unit: 'kişi' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Futbolu seven (kişi)', min: 5, max: 95, step: 5, value: 40 },
+        view: (v) => ({ t: 'chart', kind: 'pie', unit: 'kişi', data: [{ label: 'Futbol', value: v, tone: 'acc' }, { label: 'Diğer', value: 100 - v, tone: 'dim' }] }),
+        caption: (v) => `$\\frac{${v}}{100} \\cdot 360^\\circ = ${tex((v * 36) / 10)}^\\circ$`,
+        play: true,
+      },
       rule: 'Dilimin açısı $= \\dfrac{\\text{parça}}{\\text{bütün}} \\cdot 360^\\circ$.',
     },
     {
       k: 'example',
       text: '120 öğrencinin 30\'u yüzmeyi seviyor. Daire grafiğinde yüzme diliminin açısı kaç derecedir?',
+      viz: { t: 'frac', shape: 'pie', items: [{ n: 1, d: 4, label: 'yüzme: 1/4' }] },
       lines: ['Pay: $\\frac{30}{120} = \\frac{1}{4}$', 'Açı: $\\frac{1}{4} \\cdot 360^\\circ = 90^\\circ$', 'Yüzdesi de bellidir: $\\frac{1}{4}$, yüzde 25 eder.', 'Kontrol: tüm dilimlerin açıları toplamı $360^\\circ$ olmalıdır.'],
     },
     {
       k: 'input',
       text: 'Daire grafiğinde bir dilimin açısı $72^\\circ$. Grafik 150 kişiyi gösteriyor. Bu dilimde kaç kişi vardır?',
+      viz: { t: 'chart', kind: 'pie', unit: '°', data: [{ label: 'Dilim', value: 72, tone: 'warn' }, { label: 'Kalan', value: 288, tone: 'dim' }] },
       answer: 30,
       unit: 'kişi',
       hints: ['Dilim, tam turun kaçta kaçı? $\\frac{72}{360}$ sadeleşir.', '$\\frac{72}{360} = \\frac{1}{5}$. 150 kişinin beşte biri kaç?'],
@@ -257,12 +290,19 @@ const grafikler: Lesson = {
     {
       k: 'explain',
       text: 'Grafik yanıltabilir. Sütun grafiğinde eksen $0$\'dan başlamazsa küçük fark büyük görünür.\n\nİki sütun $98$ ve $100$ olsun. Eksen $96$\'dan başlarsa yükseklikler $2$ ve $4$ olur: ikinci sütun iki kat görünür. Oysa fark yalnız yüzde 2.',
-      viz: { t: 'chart', kind: 'bar', data: [{ label: 'A', value: 98 }, { label: 'B', value: 100 }], title: 'Gerçek değerler' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eksenin başladığı değer', min: 0, max: 96, step: 4, value: 0 },
+        view: (v) => ({ t: 'plot', short: true, x: [0, 4], y: [v, 100.5], hideNums: ['x'], xLabel: ' ', yLabel: ' ', areas: [{ f: () => 98, g: () => v, from: 0.6, to: 1.4, tone: 'info' }, { f: () => 100, g: () => v, from: 2.6, to: 3.4, tone: 'acc' }], texts: [{ at: [1, (v + 98) / 2], s: 'A = 98' }, { at: [3, (v + 100) / 2], s: 'B = 100' }] }),
+        caption: (v) => `Görünen boylar $${98 - v}$ ve $${100 - v}$: B, A'nın $${tex(Math.round(((100 - v) / (98 - v)) * 100) / 100)}$ katı görünür.`,
+        play: true,
+      },
       rule: 'Eksen sıfırdan başlamıyorsa sütunların boy oranı gerçek oranı göstermez.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: { t: 'table', head: ['Ne göstermek istiyorsun?', 'Grafik'], rows: [['Zaman içinde değişim', { s: 'Çizgi', tone: 'acc' }], ['Bütünün parçaları', { s: 'Daire', tone: 'info' }], ['Grupları karşılaştırma', { s: 'Sütun', tone: 'ok' }]] },
       text: 'Daire grafiği yalnız bir bütünün parçaları için kullanılır; parçaların toplamı bütündür.\n\nZaman içindeki değişimi daire grafiğiyle gösteremezsin. Onun için çizgi grafiği seç. Grafiği okurken önce eksenlere ve başlangıç değerine bak.',
     },
     {
@@ -282,11 +322,13 @@ const grafikler: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'chart', kind: 'bar', short: true, unit: 'saat', title: 'Ekran süresi raporu (örnek)', data: [['Pzt', 3], ['Sal', 2], ['Çar', 4], ['Per', 3], ['Cum', 5], ['Cmt', 6], ['Paz', 4]].map(([l, x]) => ({ label: l as string, value: x as number })) },
       text: 'Telefonundaki ekran süresi raporu bir sütun ve çizgi grafiğidir. Bütçe uygulamaları harcamayı daire grafiğiyle gösterir.\n\nSeçim sonuçları ve hava raporları da grafikle verilir.',
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'table', head: ['Grafik', 'Ne gösterir?', 'Dikkat'], rows: [['Çizgi', 'değişim', 'eğim = hız'], ['Daire', 'bütünün payı', 'toplam $360^\\circ$'], ['Sütun', 'karşılaştırma', 'eksen $0$\'dan']] },
       text: '- Çizgi grafiği: zaman içinde değişim.\n- Daire grafiği: bütünün parçaları. Açı $= \\frac{\\text{parça}}{\\text{bütün}} \\cdot 360^\\circ$.\n- Eksen sıfırdan başlamazsa grafik yanıltır.\n\nKarıştırma: değişimi çizgiyle, payı daireyle göster.',
     },
   ],
@@ -434,6 +476,7 @@ const olasilik: Lesson = {
     {
       k: 'quiz',
       text: 'Bir torbada 3 kırmızı ve 5 mavi bilye var. Torbadan rastgele çekilen bilyenin kırmızı olma olasılığı kaçtır?',
+      viz: { t: 'dots', groups: [3, 5], perRow: 5, labels: ['kırmızı', 'mavi'], tones: ['err', 'info'] },
       options: ['$\\frac{3}{5}$', '$\\frac{5}{8}$', '$\\frac{3}{8}$', '$\\frac{8}{3}$'],
       answer: 2,
       why: 'Tüm çıktılar $3 + 5 = 8$ bilye. İstenen 3 kırmızı. Olasılık $\\frac{3}{8}$. $\\frac{3}{5}$ yalnız maviye bölmektir; paydaya bütün alınmaz.',
@@ -441,6 +484,13 @@ const olasilik: Lesson = {
     {
       k: 'example',
       text: '1\'den 20\'ye kadar numaralı kartlardan biri çekiliyor. Kartın 4\'ün katı olma olasılığı kaçtır?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Katı aranan sayı', min: 2, max: 10, value: 4 },
+        view: (v) => ({ t: 'table', rows: [0, 10].map((o) => Array.from({ length: 10 }, (_, i) => (o + i + 1) % v === 0 ? { s: `${o + i + 1}`, tone: 'acc' as const } : `${o + i + 1}`)) }),
+        caption: (v) => `${v}'${['', '', 'nin', 'ün', 'ün', 'in', 'nın', 'nin', 'in', 'un', 'un'][v]} katları: $${Array.from({ length: Math.floor(20 / v) }, (_, i) => (i + 1) * v).join(', ')}$. Olasılık $\\frac{${Math.floor(20 / v)}}{20}$.`,
+        play: true,
+      },
       lines: ['Tüm çıktılar: $20$ kart.', 'İstenen: $4, 8, 12, 16, 20$. Bunlar $5$ kart.', 'Olasılık: $\\frac{5}{20}$', 'Sadeleştir: $\\frac{1}{4}$'],
     },
     {
@@ -452,18 +502,32 @@ const olasilik: Lesson = {
     {
       k: 'input',
       text: 'Bir zar atılıyor. Üst yüze gelen sayının $7$\'den küçük olma olasılığı kaçtır?',
+      viz: { t: 'numline', min: 0, max: 8, step: 1, labelEvery: 1, marks: [{ x: 1 }, { x: 2 }, { x: 3 }, { x: 4 }, { x: 5 }, { x: 6 }, { x: 7, label: '7', tone: 'warn' }] },
       answer: 1,
       hints: ['Zarın hangi yüzleri 7\'den küçüktür?', 'Altı yüzün hepsi 7\'den küçük. İstenen çıktı sayısı kaç?'],
       solution: 'Tüm çıktılar 6 ve hepsi istenen: $\\frac{6}{6} = 1$. Bu kesin bir olaydır.',
     },
     {
       k: 'explain',
+      viz: {
+        t: 'dyn',
+        param: { label: 'İstenen çıktı sayısı', min: 0, max: 6, value: 1 },
+        view: (v) => ({ t: 'frac', items: [{ n: v, d: 6, label: `olur: ${v}/6` }, { n: 6 - v, d: 6, label: `olmaz: ${6 - v}/6`, tone: 'info' }] }),
+        caption: (v) => `$\\frac{${v}}{6} + \\frac{${6 - v}}{6} = 1$`,
+      },
       text: 'Bir olay ya olur ya olmaz. Olmama durumuna **tümleyen** olay denir. İkisinin olasılığı toplamı bütünü, yani $1$\'i verir.\n\nÖrnek: zarda 6 gelme olasılığı $\\frac{1}{6}$, gelmeme olasılığı $1 - \\frac{1}{6} = \\frac{5}{6}$.',
       rule: 'Tümleyen olay: $P(\\text{olmaması}) = 1 - P(\\text{olması})$.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Atış sayısı', min: 1, max: 12, value: 6 },
+        view: (v) => ({ t: 'chart', kind: 'bar', short: true, yMax: 100, unit: '%', data: [{ label: 'en az bir 6', value: Math.round(100 * (1 - (5 / 6) ** v)), tone: 'ok' }, { label: 'hiç 6 yok', value: 100 - Math.round(100 * (1 - (5 / 6) ** v)), tone: 'info' }] }),
+        caption: (v) => `${v} atışta en az bir 6 gelme olasılığı yaklaşık yüzde ${Math.round(100 * (1 - (5 / 6) ** v))}. Hiçbir zaman yüzde 100 olmaz.`,
+        play: true,
+      },
       text: 'Formül yalnız çıktılar eş olasılıklıysa çalışır. "Yarın yağmur yağar ya da yağmaz" iki çıktıdır ama olasılık $\\frac{1}{2}$ değildir.\n\nBir de şu yanılgı: 6 atışta mutlaka bir kez 6 gelmez. Her atış öncekinden bağımsızdır.',
     },
     {
@@ -483,11 +547,13 @@ const olasilik: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'grid', w: 10, h: 10, rects: [{ x: 0, y: 0, w: 10, h: 3, tone: 'info', label: '30 kare: yağış' }], note: '100 benzer günün 30\'unda yağmur yağar.' },
       text: 'Hava durumundaki "yağış ihtimali yüzde 30" bir olasılıktır. Sigorta şirketleri primi, kazanın olasılığına göre belirler.\n\nOyunlardaki nadir eşya düşme oranı ve ilaç denemeleri de olasılıkla hesaplanır.',
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'numline', min: 0, max: 1, step: 1 / 6, labelEvery: 6, marks: [{ x: 0, label: 'imkânsız', tone: 'err' }, { x: 1 / 3, label: 'P', tone: 'acc' }, { x: 1, label: 'kesin', tone: 'ok' }], jumps: [{ from: 1 / 3, to: 1, label: '1 − P', tone: 'info' }] },
       text: '- $P = \\frac{\\text{istenen çıktı}}{\\text{tüm çıktı}}$ (eş olasılıklı).\n- $0 \\le P \\le 1$. İmkânsız: $0$, kesin: $1$.\n- Tümleyen: $1 - P$.\n\nKarıştırma: payda tüm çıktıdır, yalnız "istenmeyenler" değil.',
     },
   ],
