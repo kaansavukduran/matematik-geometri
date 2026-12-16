@@ -30,6 +30,7 @@ const sayma: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Pul sayısı', min: 1, max: 9, value: 4, unit: '' }, play: true, view: (v) => ({ t: 'dots', groups: [v], perRow: 5, labels: [String(v)] }), caption: (v) => `${v} pul var. Rakamla yazılışı: **${v}**.` },
       text: 'Sayıları yazmak için on işaret kullanırız:\n\n$$0 \\quad 1 \\quad 2 \\quad 3 \\quad 4 \\quad 5 \\quad 6 \\quad 7 \\quad 8 \\quad 9$$\n\nBu işaretlere **rakam** denir. Rakamlar harflere benzer: harflerle kelime yazarız, rakamlarla sayı yazarız.',
       rule: 'On rakam vardır: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9.',
     },
@@ -61,11 +62,13 @@ const sayma: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dots', groups: [3, 3], perRow: 3, strike: 3, labels: ['sayılacak', 'sayıldı'] },
       tag: 'dikkat',
       text: 'Bir nesneyi iki kez sayma. Hiçbir nesneyi atlama.\n\nSaydığın nesneyi kenara ayır veya üstünü çiz. Böylece hata yapmazsın.',
     },
     {
       k: 'explain',
+      viz: { t: 'dots', groups: [3, 6, 4], perRow: 6, labels: ['3 çentik', '6 çentik', '4 çentik'] },
       tag: 'tarih',
       when: 'Yaklaşık 20 000 yıl önce',
       who: 'Ishango, Afrika',
@@ -78,6 +81,7 @@ const sayma: Lesson = {
     },
     {
       k: 'input',
+      viz: { t: 'numline', min: 14, max: 22, labelEvery: 2, marks: [{ x: 16 }, { x: 17 }, { x: 18 }, { x: 20 }, { x: 19, label: '?', tone: 'warn' }] },
       text: 'Sırayı tamamla:\n\n$$16, \\; 17, \\; 18, \\; \\square, \\; 20$$',
       answer: 19,
       hints: ['$18$\'den sonra hangi sayı gelir?'],
@@ -154,18 +158,20 @@ const basamak: Lesson = {
     {
       k: 'input',
       text: 'Tahtadaki bloklar hangi sayıyı gösteriyor?',
-      viz: { t: 'blocks', n: 36 },
+      viz: { t: 'grid', w: 7, h: 10, rects: [0, 1, 2].map((x) => ({ x, y: 0, w: 1, h: 10, tone: 'ok' as const })), cells: [[4, 0], [6, 0], [4, 2], [6, 2], [4, 4], [6, 4]] },
       answer: 36,
       hints: ['Önce çubukları (onlukları) say.', '3 onluk var. Küçük küpler birliklerdir; onları da say.'],
       solution: '3 onluk ve 6 birlik var. Sayı: $36$',
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Onluk sayısı', min: 1, max: 9, value: 4 }, play: true, view: (v) => ({ t: 'blocks', n: v * 10 + 7 }), caption: (v) => `${v} onluk ve 7 birlik: $${v * 10} + 7 = ${v * 10 + 7}$` },
       text: 'Bir rakamın bulunduğu yere göre aldığı değere **basamak değeri** denir.\n\n$47$ sayısında $4$\'ün basamak değeri $40$, $7$\'nin basamak değeri $7$\'dir.\n\n$$47 = 40 + 7$$',
       rule: 'Basamak değeri, rakamın bulunduğu yere göre aldığı değerdir: $47 = 40 + 7$',
     },
     {
       k: 'quiz',
+      viz: { t: 'blocks', n: 52 },
       text: '$52$ sayısında $5$\'in basamak değeri kaçtır?',
       options: ['$5$', '$50$', '$52$', '$2$'],
       answer: 1,
@@ -206,6 +212,7 @@ const basamak: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 0, max: 50, step: 5, labelEvery: 2, marks: [{ x: 5, label: '5 TL', tone: 'info' }, { x: 50, label: '50 TL', tone: 'acc' }] },
       tag: 'kullanim',
       text: 'Para, saat, ölçü, telefon numarası: hepsi basamak değeriyle yazılır. $5$ TL ile $50$ TL arasındaki fark tek bir sıfırdır.\n\nBilgisayarlar da aynı fikri kullanır. Ama 10\'luk değil 2\'lik gruplar yaparlar.',
     },
@@ -218,6 +225,7 @@ const basamak: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'blocks', n: 47 },
       tag: 'ozet',
       text: '- 10 birlik = 1 onluk.\n- Soldaki rakam onlukları, sağdaki rakam birlikleri sayar.\n- $47 = 40 + 7$\n\nKarıştırma: **rakam** $4$\'tür, **basamak değeri** $40$\'tır.',
     },
@@ -230,7 +238,7 @@ const basamak: Lesson = {
       const n = 10 * t + o;
       return numQ({
         text: 'Bloklar hangi sayıyı gösteriyor?',
-        viz: { t: 'blocks', n },
+        viz: { t: 'blocks', n, hideCount: true },
         ans: n,
         wrong: [10 * o + t, t + o, n + 10],
         sol: [`${t} onluk var: $${10 * t}$`, o ? `${o} birlik var: $${o}$` : 'Hiç birlik yok: birler basamağına $0$ yazılır.', `Sayı: $${n}$`],
@@ -290,6 +298,7 @@ const yuzler: Lesson = {
     },
     {
       k: 'quiz',
+      viz: { t: 'table', head: ['Yüzler', 'Onlar', 'Birler'], rows: [['4', '8', '2']] },
       text: '$482$ sayısında $8$\'in basamak değeri kaçtır?',
       options: ['$8$', '$80$', '$800$', '$48$'],
       answer: 1,
@@ -298,13 +307,14 @@ const yuzler: Lesson = {
     {
       k: 'input',
       text: 'Bloklar hangi sayıyı gösteriyor?',
-      viz: { t: 'blocks', n: 204 },
+      viz: { t: 'grid', w: 23, h: 10, rects: [0, 11].map((x) => ({ x, y: 0, w: 10, h: 10, tone: 'info' as const })), cells: [[22, 0], [22, 2], [22, 4], [22, 6]] },
       answer: 204,
       hints: ['Kareler yüzlük, küçük küpler birliktir. Onluk çubuğu var mı?', 'Onluk yok. Onlar basamağına $0$ yazılır.'],
       solution: '2 yüzlük, 0 onluk, 4 birlik var. Sayı: $204$',
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Onluk sayısı', min: 0, max: 9, value: 0 }, play: true, view: (v) => ({ t: 'blocks', n: 204 + v * 10 }), caption: (v) => `2 yüzlük, ${v === 0 ? '**0 onluk**' : `${v} onluk`}, 4 birlik: $${204 + v * 10}$` },
       tag: 'dikkat',
       text: 'Bir basamak boşsa oraya $0$ yazılır.\n\n2 yüzlük ve 4 birlik: $204$. Sıfırı yazmazsan sayı $24$ olur. Bu başka bir sayıdır.',
     },
@@ -316,6 +326,7 @@ const yuzler: Lesson = {
     },
     {
       k: 'example',
+      viz: { t: 'table', head: ['Binler', 'Yüzler', 'Onlar', 'Birler'], rows: [['2', '7', '3', '5']] },
       text: '$2735$ sayısını basamak değerlerine ayır.',
       lines: ['Binler basamağı $2$: değeri $2000$', 'Yüzler basamağı $7$: değeri $700$', 'Onlar basamağı $3$: değeri $30$', 'Birler basamağı $5$: değeri $5$', '$2735 = 2000 + 700 + 30 + 5$'],
     },
@@ -328,6 +339,7 @@ const yuzler: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['1', '10', '100', '1000'], rows: [['çizgi', 'kemer', 'kıvrık ip', 'lotus']] },
       tag: 'tarih',
       when: 'MÖ 3000 dolayı',
       who: 'Eski Mısır',
@@ -347,6 +359,7 @@ const yuzler: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'blocks', n: 204 },
       tag: 'ozet',
       text: '- 10 onluk = 1 yüzlük, 10 yüzlük = 1 binlik.\n- Her basamak sağındakinin 10 katıdır.\n- Boş basamağa $0$ yazılır.\n\nKarıştırma: $204$ ile $24$ farklı sayılardır.',
     },
@@ -387,7 +400,7 @@ const yuzler: Lesson = {
       const n = 100 * h + 10 * t + o;
       return numQ({
         text: 'Bloklar hangi sayıyı gösteriyor?',
-        viz: { t: 'blocks', n },
+        viz: { t: 'blocks', n, hideCount: true },
         ans: n,
         wrong: [100 * h + 10 * o + t, h + t + o, n + 10, 100 * t + 10 * h + o],
         sol: [`${h} yüzlük, ${t} onluk, ${o} birlik var.`, `Sayı: $${n}$`],
@@ -405,15 +418,17 @@ const karsilastir: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Ali\'nin 38, Ece\'nin 41 bilyesi var. Kimin bilyesi daha çok?\n\nBilyeleri tek tek eşleştirmek uzun sürer. Sayıları karşılaştırmak yeter.',
-      viz: { t: 'numline', min: 35, max: 45, marks: [{ x: 38, label: 'Ali' }, { x: 41, label: 'Ece', tone: 'info' }] },
+      viz: { t: 'numline', min: 35, max: 45, marks: [{ x: 38, label: 'Ali', tone: 'info' }, { x: 41, label: 'Ece', tone: 'acc' }] },
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 95, max: 110, labelEvery: 5, marks: [{ x: 98, label: '98', tone: 'info' }, { x: 105, label: '105', tone: 'acc' }] },
       text: 'Önce basamak sayısına bak. Basamağı çok olan sayı daha büyüktür.\n\n$105$ üç basamaklı, $98$ iki basamaklıdır. Öyleyse $105$ daha büyüktür.',
       rule: 'Basamak sayısı çok olan doğal sayı daha büyüktür.',
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 96, max: 102, marks: [{ x: 99, label: '99', tone: 'info' }, { x: 100, label: '100', tone: 'info' }] },
       text: 'Hangisi daha büyüktür?',
       options: ['$99$', '$100$'],
       answer: 1,
@@ -421,16 +436,19 @@ const karsilastir: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 36, max: 43, marks: [{ x: 38, label: '38', tone: 'info' }, { x: 41, label: '41', tone: 'acc' }] },
       text: 'Basamak sayıları eşitse en soldaki basamaktan başla.\n\n$38$ ve $41$: onlar basamağında $3$ ve $4$ var. $4$ daha büyük. Öyleyse $41$ daha büyüktür.',
       rule: 'Basamak sayıları eşitse soldan başla: ilk farklı basamak, büyük sayıyı gösterir.',
     },
     {
       k: 'explain',
+      viz: { t: 'table', head: ['İşaret', 'Okunuş', 'Örnek'], rows: [['$>$', 'büyüktür', '$41 > 38$'], ['$<$', 'küçüktür', '$38 < 41$'], ['$=$', 'eşittir', '$5 = 5$']] },
       text: 'Üç işaret kullanırız:\n- $>$ **büyüktür**\n- $<$ **küçüktür**\n- $=$ **eşittir**\n\nİşaretin açık ağzı her zaman büyük sayıya bakar: $41 > 38$ ve $38 < 41$',
       rule: 'İşaretin açık ağzı büyük sayıya bakar: $7 > 3$ ve $3 < 7$',
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 50, max: 70, labelEvery: 5, marks: [{ x: 56, label: '56', tone: 'info' }, { x: 65, label: '65', tone: 'info' }] },
       text: 'Kutuya hangi işaret gelir?\n\n$$56 \\; \\square \\; 65$$',
       options: ['$<$', '$>$', '$=$'],
       answer: 0,
@@ -438,11 +456,13 @@ const karsilastir: Lesson = {
     },
     {
       k: 'example',
+      viz: { t: 'numline', min: 464, max: 476, labelEvery: 4, marks: [{ x: 468, label: '468', tone: 'info' }, { x: 472, label: '472', tone: 'acc' }] },
       text: '$472$ ile $468$ sayılarını karşılaştır.',
       lines: ['İkisi de üç basamaklı. Soldan başla.', 'Yüzler: $4$ ve $4$. Eşit, sağa geç.', 'Onlar: $7$ ve $6$. $7$ daha büyük.', '$472 > 468$. Birler basamağına bakmaya gerek kalmadı.'],
     },
     {
       k: 'input',
+      viz: { t: 'numline', min: 0, max: 400, step: 50, labelEvery: 2, marks: [{ x: 93, tone: 'info' }, { x: 309, tone: 'info' }, { x: 390, tone: 'info' }] },
       text: 'Şu sayıların en büyüğünü yaz:\n\n$$309, \\quad 390, \\quad 93$$',
       answer: 390,
       hints: ['$93$ iki basamaklıdır; diğerleri üç basamaklı.', '$309$ ve $390$: yüzler eşit. Onlar basamağına bak: $0$ ve $9$.'],
@@ -450,11 +470,13 @@ const karsilastir: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Sayı', min: 24, max: 38, value: 29 }, play: true, view: (v) => ({ t: 'numline', min: 24, max: 38, labelEvery: 2, marks: [{ x: v, label: String(v), tone: 'info' }, { x: 31, label: '31', tone: 'acc' }] }), caption: (v) => (v === 31 ? '$31 = 31$: ikisi eşit.' : `$${v} ${v < 31 ? '<' : '>'} 31$: sağda olan daha büyüktür.`) },
       tag: 'dikkat',
       text: 'Yalnız son rakama bakma.\n\n$29$\'un son rakamı $9$\'dur ama $31$ daha büyüktür; çünkü $31$\'de 3 onluk, $29$\'da 2 onluk vardır.',
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 0, max: 110, step: 10, labelEvery: 2, marks: [{ x: 18, label: '18', tone: 'info' }, { x: 81, label: '81', tone: 'info' }, { x: 108, label: '108', tone: 'info' }] },
       text: 'Hangi sıralama **küçükten büyüğe** doğrudur?',
       options: ['$18 < 81 < 108$', '$108 < 81 < 18$', '$81 < 18 < 108$', '$18 < 108 < 81$'],
       answer: 0,
@@ -474,6 +496,7 @@ const karsilastir: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 0, max: 10, marks: [{ x: 3, label: '3', tone: 'info' }, { x: 7, label: '7', tone: 'acc' }] },
       tag: 'ozet',
       text: '- Önce basamak sayısına bak.\n- Eşitse soldan başla, ilk farklı basamağı bul.\n- Açık ağız büyük sayıya bakar.\n\nKarıştırma: $<$ küçüktür, $>$ büyüktür.',
     },
@@ -585,12 +608,13 @@ const sayiDogrusu: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Adım', min: 1, max: 6, value: 2 },
-        view: (v) => ({ t: 'numline', min: 0, max: 24, labelEvery: v, jumps: Array.from({ length: Math.floor(24 / v) }, (_, i) => ({ from: i * v, to: (i + 1) * v })) }),
-        caption: (v) => `${v}'er sayarak $24$'e kadar **${Math.floor(24 / v)}** adım atılır.`,
+        view: (v) => ({ t: 'numline', min: 0, max: 24, labelEvery: v === 1 ? 2 : v, jumps: Array.from({ length: Math.floor(24 / v) }, (_, i) => ({ from: i * v, to: (i + 1) * v })) }),
+        caption: (v) => `${v}'${['er', 'şer', 'er', 'er', 'er', 'şar'][v - 1]} sayarak **${Math.floor(24 / v)}** adımda $${Math.floor(24 / v) * v}$ sayısına gelirsin.`,
       },
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 0, max: 60, step: 10, labelEvery: 1, marks: [{ x: 40, label: '40', tone: 'info' }] },
       text: 'Onar ritmik sayıyorsun. $40$\'tan sonra hangi sayı gelir?',
       options: ['$41$', '$45$', '$50$', '$60$'],
       answer: 2,
@@ -604,6 +628,7 @@ const sayiDogrusu: Lesson = {
     },
     {
       k: 'input',
+      viz: { t: 'numline', min: 0, max: 15, labelEvery: 5, jumps: [{ from: 15, to: 12, label: '−3' }, { from: 12, to: 9, label: '−3' }, { from: 9, to: 6, label: '?', tone: 'warn' }] },
       text: 'Üçer geri say. Kutuya hangi sayı gelir?\n\n$$15, \\; 12, \\; 9, \\; \\square$$',
       answer: 6,
       hints: ['Her adımda 3 azalıyor.'],
@@ -611,6 +636,7 @@ const sayiDogrusu: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 0, max: 8, marks: [{ x: 0, label: '0', tone: 'info' }, { x: 5, label: '5', tone: 'acc' }], jumps: [{ from: 0, to: 5, label: 'ileri' }] },
       tag: 'tarih',
       when: '1685',
       who: 'John Wallis',
@@ -618,11 +644,13 @@ const sayiDogrusu: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Zıplama', min: 1, max: 10, value: 4 }, play: true, view: (v) => ({ t: 'numline', min: 0, max: 30, labelEvery: 3, jumps: Array.from({ length: v }, (_, i) => ({ from: 3 * i, to: 3 * i + 3 })) }), caption: (v) => `Üçer sayarak ${v}. zıplamada **${3 * v}** sayısına gelirsin.` },
       tag: 'kullanim',
       text: 'Cetvel, termometre, hız göstergesi ve zaman çizelgesi birer sayı doğrusudur.\n\nRitmik sayma, çarpım tablosunun temelidir: üçer saymak, 3\'ün katlarını verir.',
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 0, max: 12, labelEvery: 2, jumps: [{ from: 0, to: 2 }, { from: 2, to: 4 }, { from: 4, to: 6 }] },
       tag: 'ozet',
       text: '- Sayı doğrusunda sağdaki sayı büyüktür.\n- Ritmik saymada adımlar eşittir.\n- İleri sayınca sayılar büyür, geri sayınca küçülür.\n\nKarıştırma: adım **sayısı** ile adım **büyüklüğü** farklı şeylerdir.',
     },
@@ -681,6 +709,7 @@ const yuvarlama: Lesson = {
   steps: [
     {
       k: 'explain',
+      viz: { t: 'numline', min: 20, max: 60, step: 5, labelEvery: 2, marks: [{ x: 31, label: '31', tone: 'info' }, { x: 48, label: '48', tone: 'acc' }] },
       tag: 'neden',
       text: 'Markette 48 TL ve 31 TL\'lik iki ürün aldın. Kasaya gitmeden "yaklaşık 80 TL eder" dersin.\n\nBuna **tahmin** denir. Tahmin etmek için sayıları **yuvarlarız**.',
     },
@@ -691,6 +720,7 @@ const yuvarlama: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'dyn', param: { label: 'Birler basamağı', min: 0, max: 9, value: 3 }, play: true, view: (v) => ({ t: 'numline', min: 40, max: 50, marks: [{ x: 40 + v, label: String(40 + v), tone: 'acc' }], jumps: v === 0 ? [] : [{ from: 40 + v, to: v < 5 ? 40 : 50, tone: 'ok' }] }), caption: (v) => (v === 0 ? '$40$ zaten bir onluktur: yerinde kalır.' : `$${40 + v} \\to ${v < 5 ? 40 : 50}$: birler basamağı ${v}, **${v < 5 ? 'aşağı' : 'yukarı'}**.`) },
       text: 'Kural kısadır. Birler basamağına bak:\n- $0, 1, 2, 3, 4$ ise **aşağı** yuvarla.\n- $5, 6, 7, 8, 9$ ise **yukarı** yuvarla.',
       rule: 'Onluğa yuvarlarken birler basamağına bak: 0–4 aşağı, 5–9 yukarı.',
     },
@@ -704,6 +734,7 @@ const yuvarlama: Lesson = {
     },
     {
       k: 'input',
+      viz: { t: 'numline', min: 80, max: 90, marks: [{ x: 87, label: '87', tone: 'acc' }] },
       text: '$87$ sayısını en yakın onluğa yuvarla.',
       answer: 90,
       hints: ['$87$ hangi iki onluk arasındadır?', '$80$ ile $90$ arasında. Birler basamağı $7$.'],
@@ -717,16 +748,19 @@ const yuvarlama: Lesson = {
     },
     {
       k: 'explain',
+      viz: { t: 'numline', min: 300, max: 400, step: 10, labelEvery: 5, marks: [{ x: 349, label: '349', tone: 'info' }, { x: 372, label: '372', tone: 'acc' }] },
       text: 'En yakın **yüzlüğe** yuvarlarken onlar basamağına bak.\n\n$372$: onlar basamağı $7$, yukarı: $400$\n\n$349$: onlar basamağı $4$, aşağı: $300$',
       rule: 'Yuvarlanacak basamağın sağındaki rakama bak: 5 ve üstü yukarı, 4 ve altı aşağı.',
     },
     {
       k: 'example',
+      viz: { t: 'numline', min: 0, max: 100, step: 10, jumps: [{ from: 0, to: 50, label: '48 → 50', tone: 'acc' }, { from: 50, to: 80, label: '31 → 30', tone: 'info' }] },
       text: '$48 + 31$ toplamını tahmin et.',
       lines: ['$48$ sayısını yuvarla: $48 \\to 50$', '$31$ sayısını yuvarla: $31 \\to 30$', 'Yuvarlanmış sayıları topla: $50 + 30 = 80$', 'Gerçek sonuç $79$\'dur. Tahmin çok yakın.'],
     },
     {
       k: 'quiz',
+      viz: { t: 'numline', min: 200, max: 300, step: 10, labelEvery: 5, marks: [{ x: 238, label: '238', tone: 'acc' }] },
       text: '$238$ en yakın yüzlüğe yuvarlanırsa kaç olur?',
       options: ['$200$', '$300$', '$240$', '$230$'],
       answer: 0,
@@ -746,6 +780,7 @@ const yuvarlama: Lesson = {
     },
     {
       k: 'input',
+      viz: { t: 'numline', min: 30, max: 60, step: 5, labelEvery: 2, marks: [{ x: 39, label: '39', tone: 'info' }, { x: 52, label: '52', tone: 'acc' }] },
       text: '$52 + 39$ toplamını tahmin et. Önce iki sayıyı da en yakın onluğa yuvarla, sonra topla.',
       answer: 90,
       hints: ['$52 \\to 50$. Peki $39$?', '$39 \\to 40$. Şimdi $50 + 40$ işlemini yap.'],

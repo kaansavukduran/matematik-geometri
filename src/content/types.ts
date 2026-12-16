@@ -37,6 +37,8 @@ export interface FracViz {
 export interface Blocks {
   t: 'blocks';
   n: number;
+  /** no text under the blocks ("2 onluk + 4 birlik"): use it when the learner must count them */
+  hideCount?: boolean;
 }
 
 /** groups of counters: [3, 4] draws 3 counters and then 4 counters */

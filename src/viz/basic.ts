@@ -157,6 +157,7 @@ export function blocks(v: Blocks): string {
   const used = Math.max(x, 1);
   const W = Math.max(used + 16, 200);
   const body = `<g transform="translate(${r2((W - used) / 2)} 0)">${s}</g>`;
+  if (v.hideCount) return svg(W, top + 10 * u + 8, body, 'Onluk taban blokları');
   const caption = text(W / 2, top + 10 * u + 19, parts.join(' + '), { size: 11.5, tone: 'dim' });
   return svg(W, top + 10 * u + 28, body + caption, `Onluk taban blokları: ${n}`);
 }

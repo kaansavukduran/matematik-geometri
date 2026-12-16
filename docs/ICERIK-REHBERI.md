@@ -82,7 +82,7 @@ Zorunlu olanlar (kod denetler):
 // Kesir: şerit veya daire
 { t: 'frac', items: [{ n: 3, d: 4, label: '3/4' }, { n: 2, d: 3, tone: 'info' }], shape?: 'bar' | 'pie' }
 
-{ t: 'blocks', n: 365 }                                  // onluk taban blokları (en çok 999 civarı)
+{ t: 'blocks', n: 365, hideCount?: true }               // onluk taban blokları (en çok 999 civarı); hideCount: altta döküm yazmaz (soru için)
 { t: 'dots', groups: [6, 5], perRow?: 5, strike?: 2, labels?: ['6', '5'] }   // pullar; strike: son n pul çizilir
 { t: 'array', rows: 3, cols: 5, markRows?: 1 }           // satır × sütun (çarpma, bölme)
 { t: 'grid', w: 8, h: 5, rects: [{ x: 1, y: 1, w: 4, h: 3, label: '12', tone? }], cells?: [[0, 0]], note? }  // kareli kâğıt
