@@ -39,6 +39,21 @@ const square = (n: number) => (x: number) => {
   return (4 / Math.PI) * s;
 };
 
+const PI = Math.PI;
+const SUB = '₀₁₂₃₄₅₆₇₈₉';
+/** a small whole number in subscript digits: 12 → ₁₂ */
+const sub = (n: number) => String(n).replace(/\d/g, (d) => SUB[Number(d)]);
+/** a number in plain text with a decimal comma */
+const dec = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',').replace('-', '−');
+/** sin(πξ)/(πξ): the transform of the pulse of width 1 */
+const sinc = (x: number) => (Math.abs(x) < 1e-9 ? 1 : Math.sin(PI * x) / (PI * x));
+/** the triangle 1 − |2x − 1| on [0, 1] as a sine series, each mode multiplied by m(n) */
+const triSeries = (m: (n: number) => number) => (x: number) => {
+  let s = 0;
+  for (let n = 1; n <= 99; n += 2) s += (8 / (n * n * PI * PI)) * Math.sin((n * PI) / 2) * m(n) * Math.sin(n * PI * x);
+  return s;
+};
+
 // ---------------------------------------------------------------- Fourier serisi
 const fourierSerisi: Lesson = {
   id: 'uni-fourier-serisi',
@@ -48,6 +63,17 @@ const fourierSerisi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Keman ve flüt aynı notayı çalınca ses aynı yükseklikte ama farklı renktedir. Fark, dalganın biçimindedir.\n\nFourier şunu iddia etti: periyodik her dalga, frekansları $1, 2, 3, \\dots$ katı olan sinüs ve kosinüslerin toplamıdır. Bu toplamın katsayılarını nasıl buluruz?',
+      viz: {
+        t: 'plot',
+        x: [-3.2, 3.2],
+        y: [-1.8, 1.8],
+        piTicks: true,
+        legend: 'br',
+        fns: [
+          { f: (x) => Math.sin(x), label: 'sin x', tone: 'info' },
+          { f: (x) => Math.sin(x) + Math.sin(2 * x) / 2 + Math.sin(3 * x) / 3, label: 'sin x + ½ sin 2x + ⅓ sin 3x', tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -56,13 +82,19 @@ const fourierSerisi: Lesson = {
     },
     {
       k: 'explain',
-      text: '$[-\\pi, \\pi]$ üzerinde $\\langle f, g \\rangle = \\int f g \\, dx$ bir iç çarpımdır. Bu iç çarpıma göre $\\cos nx$ ve $\\sin nx$ fonksiyonları birbirine **diktir**: $m \\ne n$ ise $\\int_{-\\pi}^{\\pi} \\sin mx \\sin nx \\, dx = 0$.\n\nÇizim: $\\sin x \\sin 2x$; artı ve eksi alanlar birbirini götürür.',
+      text: '$[-\\pi, \\pi]$ üzerinde $\\langle f, g \\rangle = \\int f g \\, dx$ bir iç çarpımdır. Bu iç çarpıma göre $\\cos nx$ ve $\\sin nx$ fonksiyonları birbirine **diktir**: $m \\ne n$ ise $\\int_{-\\pi}^{\\pi} \\sin mx \\sin nx \\, dx = 0$.\n\nSürgü: $\\sin x \\sin nx$. $n \\ne 1$ iken artı ve eksi alanlar birbirini götürür.',
       viz: {
-        t: 'plot',
-        x: [-3.2, 3.2],
-        y: [-1.2, 1.2],
-        fns: [{ f: (x) => Math.sin(x) * Math.sin(2 * x), label: 'sin x · sin 2x', tone: 'acc' }],
-        area: { f: (x) => Math.sin(x) * Math.sin(2 * x), from: -Math.PI, to: Math.PI, tone: 'info' },
+        t: 'dyn',
+        param: { label: '$n$', min: 1, max: 4, value: 2 },
+        view: (n) => ({
+          t: 'plot',
+          x: [-3.2, 3.2],
+          y: [-1.2, 1.2],
+          piTicks: true,
+          fns: [{ f: (x: number) => Math.sin(x) * Math.sin(n * x), label: n === 1 ? 'sin x · sin x' : `sin x · sin ${n}x`, tone: 'acc' }],
+          area: { f: (x: number) => Math.sin(x) * Math.sin(n * x), from: -Math.PI, to: Math.PI, tone: 'info' },
+        }),
+        caption: (n) => (n === 1 ? '$n = 1$: çarpım $\\sin^2 x \\ge 0$; eksi alan yok, integral $\\pi$.' : `$n = ${n}$: artı ve eksi alanlar eşit; integral $0$.`),
       },
       rule: '$m \\ne n$ için $\\int_{-\\pi}^{\\pi} \\sin mx \\sin nx \\, dx = 0$; $m = n \\ge 1$ için $\\pi$. Kosinüsler için de aynısı.',
     },
@@ -72,6 +104,17 @@ const fourierSerisi: Lesson = {
       options: ['$\\pi$', '$2\\pi$', '$0$', '$\\frac{1}{8}$', '$-\\pi$'],
       answer: 2,
       why: 'İntegrali alınan fonksiyon tektir (tek · çift = tek); simetrik aralıkta integrali $0$\'dır. Ayrıca sinüs ve kosinüs her zaman diktir.',
+      viz: {
+        t: 'plot',
+        x: [-3.2, 3.2],
+        y: [-1.3, 1.3],
+        piTicks: true,
+        legend: 'br',
+        fns: [
+          { f: (x) => Math.sin(3 * x), label: 'sin 3x', tone: 'acc' },
+          { f: (x) => Math.cos(5 * x), label: 'cos 5x', tone: 'info', dash: true },
+        ],
+      },
     },
     {
       k: 'example',
@@ -108,17 +151,46 @@ const fourierSerisi: Lesson = {
           for (let i = 1; i < 2000; i++) m = Math.max(m, S((i / 2000) * Math.PI));
           return `$${n}$ terim: en yüksek değer $\\approx ${tex(r3(m))}$. Kesikli çizgi: $1{,}179$.`;
         },
+        play: true,
       },
     },
     {
       k: 'explain',
       text: '**Dirichlet teoremi**: $f$ parça parça düzgünse (sonlu sayıda sıçrama, türevi parça parça sürekli) seri, $f$\'nin sürekli olduğu her noktada $f(x)$\'e yakınsar. Sıçrama noktasında ise iki yan limitin ortalamasına yakınsar.\n\nGibbs olayı yakınsamanın **düzgün** olmadığını gösterir.',
       rule: 'Dirichlet: seri sürekli noktada $f(x)$\'e, sıçramada $\\frac{f(x^+) + f(x^-)}{2}$ değerine yakınsar.',
+      viz: {
+        t: 'plot',
+        x: [-3.2, 3.2],
+        y: [-1.5, 1.5],
+        piTicks: true,
+        fns: [
+          { f: () => -1, tone: 'dim', dash: true, from: -PI, to: 0 },
+          { f: () => 1, tone: 'dim', dash: true, from: 0, to: PI },
+          { f: square(15), label: '15 terim', tone: 'acc' },
+        ],
+        pts: [
+          { x: 0, y: 1, open: true, tone: 'dim' },
+          { x: 0, y: -1, open: true, tone: 'dim' },
+          { x: 0, y: 0, label: 'ortalama 0', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'input',
       text: '$(-\\pi, \\pi)$ üzerinde $f(x) = x$ olsun (sonra $2\\pi$ periyotla sürdürülür). $b_2$ kaçtır? (Kısmi integrasyonla $b_n = \\frac{2(-1)^{n+1}}{n}$ bulunur.)',
       answer: -1,
+      viz: {
+        t: 'plot',
+        x: [-3.3, 9.6],
+        y: [-3.5, 3.5],
+        piTicks: true,
+        legend: 'br',
+        fns: [
+          { f: (x) => x, label: 'f(x) = x', tone: 'acc', from: -PI, to: PI },
+          { f: (x) => x - 2 * PI, tone: 'acc', from: PI, to: 3 * PI },
+          { f: (x) => Math.sin(2 * x), label: 'sin 2x', tone: 'info', dash: true },
+        ],
+      },
       hints: ['$n = 2$ koy.', '$(-1)^{3} = -1$.'],
       solution: '$b_2 = \\frac{2 \\cdot (-1)^3}{2} = -1$. Öyleyse $x \\sim 2\\sin x - \\sin 2x + \\frac{2}{3}\\sin 3x - \\dots$',
     },
@@ -132,6 +204,22 @@ const fourierSerisi: Lesson = {
       text: 'Kare dalganın ($0 < x < \\pi$ için $1$, $-\\pi < x < 0$ için $-1$) Fourier serisi $x = \\pi$ noktasında hangi değere yakınsar?',
       options: ['$1$', '$-1$', '$\\frac{4}{\\pi}$', '$0$', 'Iraksar'],
       answer: 3,
+      viz: {
+        t: 'plot',
+        x: [-0.2, 6.5],
+        y: [-1.5, 1.6],
+        piTicks: true,
+        fns: [
+          { f: () => 1, tone: 'acc', from: 0, to: PI },
+          { f: () => -1, tone: 'acc', from: PI, to: 2 * PI },
+        ],
+        pts: [
+          { x: PI, y: 1, open: true, tone: 'acc' },
+          { x: PI, y: -1, open: true, tone: 'acc' },
+        ],
+        vlines: [PI],
+        texts: [{ at: [PI + 0.45, 1.35], s: 'x = π ?', tone: 'warn' }],
+      },
       why: 'Periyodik sürdürmede $x = \\pi$ bir sıçramadır: soldan $1$, sağdan $-1$. Ortalama $0$. Ayrıca her terim $\\sin(n\\pi) = 0$ olduğu için toplam doğrudan $0$\'dır.',
     },
     {
@@ -145,6 +233,12 @@ const fourierSerisi: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Elektrik şebekesinde $50$ Hz\'in katlarındaki **harmonikler** ölçülür; trafoları ısıtan bunlardır.\n- Sentezleyiciler sesi sinüslerin toplamı olarak kurar.\n- Matematik: $f(x) = x^2$ serisi $\\sum \\frac{1}{n^2} = \\frac{\\pi^2}{6}$ sonucunu verir.',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        title: 'Kare dalganın harmonikleri (bₙ)',
+        data: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ label: `b${sub(n)}`, value: n % 2 ? 4 / (n * PI) : 0, tone: n % 2 ? ('acc' as const) : ('dim' as const) })),
+      },
     },
     {
       k: 'explain',
@@ -253,10 +347,27 @@ const fourierDonusumu: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir el çırpması ya da söylenen bir kelime periyodik değildir. Yine de içinde hangi frekansların ne kadar bulunduğunu sorabiliriz.\n\nFikir: periyodu sonsuza götür. Frekanslar $1, 2, 3, \\dots$ gibi ayrık olmaktan çıkar, sürekli bir eksen olur; toplam integrale döner.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Periyot $P$', min: 2, max: 10, step: 0.5, value: 2 },
+        view: (P) => {
+          const segs: { a: [number, number]; b: [number, number]; tone: 'acc' }[] = [];
+          for (let k = -Math.floor(3 * P); k <= Math.floor(3 * P); k++) segs.push({ a: [k / P, 0], b: [k / P, sinc(k / P)], tone: 'acc' });
+          return { t: 'plot', x: [-3, 3], y: [-0.35, 1.15], fns: [{ f: sinc, tone: 'dim', dash: true }], segs, xLabel: 'ξ' };
+        },
+        caption: (P) => `Çizgi aralığı $1/P = ${tex(r3(1 / P))}$.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: '**Fourier dönüşümü** ($\\xi$: "ksi", frekans):\n\n$$\\hat f(\\xi) = \\int_{-\\infty}^{\\infty} f(x)\\, e^{-2\\pi i x \\xi} \\, dx$$\n\n**Ters dönüşüm** $f(x) = \\int \\hat f(\\xi)\\, e^{2\\pi i x \\xi} \\, d\\xi$ fonksiyonu geri verir. $|\\hat f(\\xi)|$, $\\xi$ frekansının sinyaldeki payıdır.',
+      viz: {
+        t: 'plot',
+        x: [-2.5, 2.5],
+        y: [-0.1, 1.2],
+        fns: [{ f: (x) => Math.exp(-PI * x * x), label: 'f(x) = e^(−πx²), f̂(ξ) = e^(−πξ²)', tone: 'acc' }],
+      },
       rule: '$\\hat f(\\xi) = \\int f(x) e^{-2\\pi i x \\xi} dx$; ters dönüşüm $f(x) = \\int \\hat f(\\xi) e^{2\\pi i x \\xi} d\\xi$.',
     },
     {
@@ -280,13 +391,24 @@ const fourierDonusumu: Lesson = {
           pts: [{ x: 1 / a, y: 0, label: '1/a', tone: 'warn' }],
           xLabel: 'ξ',
         }),
-        caption: (a) => `$a = ${tex(a)}$: $\\hat f(0) = ${tex(a)}$, ilk sıfır $\\xi = ${tex(r3(1 / a))}$. Kısa darbe, geniş frekans bandı.`,
+        caption: (a) => `$\\hat f(0) = ${tex(a)}$, ilk sıfır $\\xi = ${tex(r3(1 / a))}$.`,
       },
       rule: 'Belirsizlik ilkesi: sinyal zamanda ne kadar dar ise frekansta o kadar geniştir.',
     },
     {
       k: 'example',
-      text: 'Dikdörtgen darbe: $|x| < a/2$ için $f(x) = 1$, dışarıda $0$. $\\hat f$\'yi hesapla.',
+      text: 'Dikdörtgen darbe: $|x| < a/2$ için $f(x) = 1$, dışarıda $0$. $\\hat f$\'yi hesapla.\n\nTahtada $a = 1$, $\\xi = 1$: $\\cos 2\\pi x$\'in artı ve eksi alanı eşit, $\\hat f(1) = 0$.',
+      viz: {
+        t: 'plot',
+        x: [-1, 1],
+        y: [-1.2, 1.3],
+        legend: 'tl',
+        fns: [
+          { f: (x) => (Math.abs(x) < 0.5 ? 1 : 0), label: 'f (a = 1)', tone: 'dim', dash: true },
+          { f: (x) => Math.cos(2 * PI * x), label: 'cos 2πx', tone: 'acc', from: -0.5, to: 0.5 },
+        ],
+        area: { f: (x) => Math.cos(2 * PI * x), from: -0.5, to: 0.5, tone: 'info' },
+      },
       lines: [
         '$\\hat f(\\xi) = \\int_{-a/2}^{a/2} e^{-2\\pi i x \\xi} \\, dx$.',
         '$\\xi \\ne 0$: ilkel $\\frac{e^{-2\\pi i x \\xi}}{-2\\pi i \\xi}$.',
@@ -298,13 +420,31 @@ const fourierDonusumu: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Temel özellikler:\n\n- Kaydırma: $f(x - x_0) \\to e^{-2\\pi i x_0 \\xi}\\, \\hat f(\\xi)$.\n- Ölçekleme ($c > 0$): $f(x/c) \\to c\\, \\hat f(c\\xi)$.\n- Türev: $f\' \\to 2\\pi i \\xi\\, \\hat f$.\n- **Evrişim** $(f * g)(x) = \\int f(y) g(x - y) dy$ için $\\widehat{f * g} = \\hat f \\cdot \\hat g$.',
+      text: 'Temel özellikler:\n\n- Kaydırma: $f(x - x_0) \\to e^{-2\\pi i x_0 \\xi}\\, \\hat f(\\xi)$.\n- Ölçekleme ($c > 0$): $f(x/c) \\to c\\, \\hat f(c\\xi)$.\n- Türev: $f\' \\to 2\\pi i \\xi\\, \\hat f$.\n- **Evrişim** $(f * g)(x) = \\int f(y) g(x - y) dy$ için $\\widehat{f * g} = \\hat f \\cdot \\hat g$.\n\nTahtada: iki eş darbenin evrişimi üçgendir; dönüşümü $\\hat f^{\\,2}$.',
+      viz: {
+        t: 'plot',
+        x: [-1.6, 1.6],
+        y: [-0.15, 1.3],
+        legend: 'tr',
+        fns: [
+          { f: (x) => (Math.abs(x) < 0.5 ? 1 : 0), label: 'f (darbe)', tone: 'info', dash: true },
+          { f: (x) => Math.max(0, 1 - Math.abs(x)), label: 'f * f (üçgen)', tone: 'acc' },
+        ],
+      },
       rule: 'Evrişim teoremi: $\\widehat{f * g} = \\hat f \\cdot \\hat g$. Türev, frekansta $2\\pi i \\xi$ ile çarpmaya döner.',
     },
     {
       k: 'input',
       text: 'Genişliği $a = 5$ olan dikdörtgen darbenin dönüşümü hangi pozitif $\\xi$ değerinde ilk kez sıfır olur?',
       answer: '1/5',
+      viz: {
+        t: 'plot',
+        x: [-4, 4],
+        y: [-0.2, 1.5],
+        fns: [{ f: (x) => (Math.abs(x) < 2.5 ? 1 : 0), label: 'f(x)', tone: 'acc' }],
+        segs: [{ a: [-2.5, 1.2], b: [2.5, 1.2], tone: 'ok', label: 'a = 5' }],
+        xLabel: 'x',
+      },
       hints: ['$\\sin(\\pi a \\xi) = 0$ olmalı.', '$\\pi \\cdot 5 \\cdot \\xi = \\pi$.'],
       solution: '$5\\pi\\xi = \\pi$, $\\xi = \\frac{1}{5} = 0{,}2$.',
     },
@@ -312,11 +452,45 @@ const fourierDonusumu: Lesson = {
       k: 'explain',
       text: 'Bilgisayar sinyali $N$ örnekle tutar: $x_0, \\dots, x_{N-1}$. **Ayrık Fourier dönüşümü** (DFT):\n\n$$X_k = \\sum_{n=0}^{N-1} x_n\\, e^{-2\\pi i k n / N}$$\n\nDoğrudan hesap yaklaşık $N^2$ işlem ister; **hızlı Fourier dönüşümü** (FFT) yaklaşık $N \\log_2 N$.',
       rule: 'DFT: $X_k = \\sum_{n=0}^{N-1} x_n e^{-2\\pi i kn/N}$. FFT bunu $N \\log N$ işlemle hesaplar.',
+      viz: {
+        t: 'table',
+        head: ['$N$', '$N^2$', '$N \\log_2 N$'],
+        rows: [
+          ['$8$', '$64$', '$24$'],
+          ['$1024$', '$1\\,048\\,576$', { s: '$10\\,240$', tone: 'ok' }],
+          ['$2^{20} \\approx 10^6$', '$\\approx 10^{12}$', { s: '$\\approx 2 \\cdot 10^{7}$', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Örnekleme hızı $f_s$ ise yalnız $f_s / 2$\'den küçük frekanslar doğru temsil edilir (**Nyquist** sınırı). Daha yüksek bir frekans, daha alçak bir frekans gibi görünür: **örtüşme**. Filmlerde geriye dönüyormuş gibi görünen tekerlek bunun örneğidir.\n\nAyrıca kitaplar $2\\pi$ çarpanını farklı yerlere koyar; formülleri karıştırma.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sinyal frekansı', min: 1, max: 9, step: 0.5, value: 3, unit: 'Hz' },
+        view: (f) => {
+          const fa = f <= 5 ? f : 10 - f;
+          const fns: { f: (x: number) => number; label?: string; tone: 'acc' | 'err'; dash?: boolean }[] = [{ f: (x: number) => Math.cos(2 * PI * f * x), label: `${dec(f)} Hz`, tone: 'acc' }];
+          if (f > 5) fns.push({ f: (x: number) => Math.cos(2 * PI * fa * x), label: `${dec(fa)} Hz (görünen)`, tone: 'err', dash: true });
+          return {
+            t: 'plot',
+            x: [0, 1],
+            y: [-1.3, 1.6],
+            legend: 'tr',
+            fns,
+            pts: Array.from({ length: 11 }, (_, n) => ({ x: n / 10, y: Math.cos(2 * PI * f * (n / 10)), tone: 'ok' as const })),
+            xLabel: 't (s)',
+          };
+        },
+        caption: (f) =>
+          f < 5
+            ? `$f_s = 10$ Hz: $${tex(f)}$ Hz doğru görünür.`
+            : f === 5
+              ? '$f_s = 10$ Hz: $5$ Hz tam sınırda.'
+              : `$f_s = 10$ Hz: $${tex(f)}$ Hz, $${tex(10 - f)}$ Hz gibi görünür.`,
+        play: true,
+      },
     },
     {
       k: 'quiz',
@@ -454,26 +628,97 @@ const isiDenklemi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Ortası ısıtılmış bir metal çubuğun uçlarını buza değdiriyorsun. Sıcaklık çubuk boyunca zamanla nasıl değişir?\n\nBilinmeyen artık tek değişkenli bir fonksiyon değil: $u(x, t)$, $x$ noktasında $t$ anındaki sıcaklık. Denklem iki değişkenli türevleri içerir: **kısmi türevli denklem** (KTD).',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Zaman $t$', min: 0, max: 0.1, step: 0.0025, value: 0 },
+        view: (t) => ({
+          t: 'plot',
+          x: [0, 1],
+          y: [-0.1, 1.15],
+          fns: [
+            { f: (x: number) => Math.max(0, 1 - Math.abs(2 * x - 1)), tone: 'dim', dash: true },
+            { f: triSeries((n) => Math.exp(-n * n * PI * PI * t)), label: 'u(x, t)', tone: 'err' },
+          ],
+          pts: [
+            { x: 0, y: 0, label: 'buz', tone: 'info' },
+            { x: 1, y: 0, label: 'buz', tone: 'info' },
+          ],
+          xLabel: 'x',
+        }),
+        caption: (t) => `$t = ${tex(t)}$: ortası $\\approx ${tex(r3(triSeries((n) => Math.exp(-n * n * PI * PI * t))(0.5)))}$.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Bir nokta, iki komşusunun ortalamasından sıcaksa soğur, soğuksa ısınır. Komşuların ortalaması ile noktanın farkı yaklaşık $\\frac{h^2}{2} u_{xx}$\'tir ($h$: komşu uzaklığı). Öyleyse:\n\n$$u_t = k\\, u_{xx}$$\n\n$k > 0$ ısı yayılım katsayısıdır; $u_t = \\frac{\\partial u}{\\partial t}$.',
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [-0.1, 1.2],
+        fns: [{ f: (x) => Math.sin(PI * x), label: 'u(x)', tone: 'err' }],
+        segs: [
+          { a: [0.25, Math.SQRT1_2], b: [0.75, Math.SQRT1_2], tone: 'dim', dash: true },
+          { a: [0.5, 1], b: [0.5, 0.75], tone: 'info', arrow: true },
+        ],
+        pts: [
+          { x: 0.25, y: Math.SQRT1_2, label: 'x − h', tone: 'acc' },
+          { x: 0.5, y: 1, label: 'x', tone: 'acc' },
+          { x: 0.75, y: Math.SQRT1_2, label: 'x + h', tone: 'acc' },
+          { x: 0.5, y: Math.SQRT1_2, label: 'ortalama', tone: 'warn' },
+        ],
+        xLabel: 'x',
+      },
       rule: 'Isı denklemi: $u_t = k\\, u_{xx}$. Sıcaklığın değişim hızı, profilin eğriliğiyle orantılıdır.',
     },
     {
       k: 'explain',
       text: 'Tek çözüm için ek koşullar gerekir. Uzunluğu $L$ olan çubuk:\n\n- **Sınır koşulu**: uçlar $0$ derecede, $u(0, t) = u(L, t) = 0$.\n- **Başlangıç koşulu**: $u(x, 0) = f(x)$.\n\nBu üçü birlikte iyi konmuş bir problemdir: çözüm vardır, tektir ve $f$\'ye sürekli bağlıdır.',
+      viz: {
+        t: 'plot',
+        x: [-0.05, 1.05],
+        y: [-0.1, 1.2],
+        hideNums: ['y'],
+        fns: [{ f: (x) => 4 * x * (1 - x), label: 'u(x, 0) = f(x)', tone: 'err', from: 0, to: 1 }],
+        pts: [
+          { x: 0, y: 0, label: 'u(0, t) = 0', tone: 'info' },
+          { x: 1, y: 0, label: 'u(L, t) = 0', tone: 'info' },
+        ],
+        xLabel: 'x',
+      },
     },
     {
       k: 'quiz',
       text: 'Bir noktada sıcaklık profili yerel bir tepe yapıyor ($u_{xx} < 0$). O noktada $u_t$ için ne söylenir?',
       options: ['$u_t > 0$: nokta ısınır', '$u_t = 0$', '$u_t < 0$: nokta soğur', '$u_t$ için bilgi yetmez', '$u_t = u_{xx}^2$'],
       answer: 2,
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [0, 1.1],
+        hideNums: ['y'],
+        fns: [{ f: (x) => 0.45 + 0.45 * Math.exp(-(((x - 0.5) / 0.13) ** 2)), label: 'u(x, t)', tone: 'err' }],
+        pts: [{ x: 0.5, y: 0.9, label: 'tepe', tone: 'warn' }],
+        xLabel: 'x',
+      },
       why: '$u_t = k u_{xx}$ ve $k > 0$: işaret $u_{xx}$\'inkiyle aynıdır. Tepe noktası komşularından sıcaktır; ısı dışarı akar, nokta soğur.',
     },
     {
       k: 'example',
       text: 'Değişkenlere ayırma: $u(x, t) = X(x)\\, T(t)$ biçiminde çözüm ara.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Mod $n$', min: 1, max: 5, value: 2 },
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 1],
+          y: [-1.2, 1.3],
+          fns: [{ f: (x: number) => Math.sin(n * PI * x), label: n === 1 ? 'X₁ = sin πx' : `X${sub(n)} = sin ${n}πx`, tone: 'acc' }],
+          pts: Array.from({ length: n - 1 }, (_, j) => ({ x: (j + 1) / n, y: 0, tone: 'warn' as const })),
+          xLabel: 'x (L = 1)',
+        }),
+        caption: (n) => `$\\lambda_{${n}} = ${n === 1 ? '' : n * n}\\pi^2$, $${n - 1}$ iç sıfır, çarpan $e^{-${n === 1 ? '' : n * n}\\pi^2 k t}$.`,
+      },
       lines: [
         'Denkleme koy: $X T\' = k X\'\' T$, yani $\\frac{T\'}{kT} = \\frac{X\'\'}{X}$.',
         'Sol yalnız $t$\'ye, sağ yalnız $x$\'e bağlı: ikisi aynı sabite eşittir, $-\\lambda$ de.',
@@ -500,13 +745,27 @@ const isiDenklemi: Lesson = {
           ],
           xLabel: 'x',
         }),
-        caption: (t) => `$k = 1$, $L = 1$, $t = ${tex(t)}$: 1. mod genliği $${tex(r3(Math.exp(-Math.PI * Math.PI * t)))}$, 3. mod genliği $${tex(r3(0.5 * Math.exp(-9 * Math.PI * Math.PI * t)))}$.`,
+        caption: (t) => `$t = ${tex(t)}$: 1. mod genliği $${tex(r3(Math.exp(-Math.PI * Math.PI * t)))}$, 3. mod genliği $${tex(r3(0.5 * Math.exp(-9 * Math.PI * Math.PI * t)))}$.`,
+        play: true,
       },
     },
     {
       k: 'input',
       text: '$L = \\pi$, $k = 1$, $f(x) = 3\\sin x + 2\\sin 2x$. $u\\left(\\frac{\\pi}{2}, \\ln 2\\right)$ kaçtır?',
       answer: '3/2',
+      viz: {
+        t: 'plot',
+        x: [0, 3.2],
+        y: [-2.3, 3.4],
+        piTicks: true,
+        legend: 'tr',
+        fns: [
+          { f: (x) => 3 * Math.sin(x), label: '3 sin x', tone: 'acc' },
+          { f: (x) => 2 * Math.sin(2 * x), label: '2 sin 2x', tone: 'info' },
+        ],
+        vlines: [PI / 2],
+        texts: [{ at: [PI / 2 + 0.25, -1.9], s: 'x = π/2', tone: 'warn' }],
+      },
       hints: ['$u = 3e^{-t}\\sin x + 2e^{-4t}\\sin 2x$.', '$\\sin \\pi = 0$ ve $e^{-\\ln 2} = \\frac{1}{2}$.'],
       solution: '$u\\left(\\frac{\\pi}{2}, t\\right) = 3e^{-t} \\cdot 1 + 2e^{-4t} \\cdot 0 = 3e^{-t}$. $t = \\ln 2$: $\\frac{3}{2}$.',
     },
@@ -514,6 +773,19 @@ const isiDenklemi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Yüksek modlar çok hızlı söner: üsteki $n^2$ yüzünden. Bu yüzden ısı her pürüzü hızla düzeltir; çözüm $t > 0$ için düzgündür.\n\nTersine çalışmaz: geçmişteki sıcaklığı bulmak ($t$\'yi geri almak) yüksek modları $e^{+n^2 t}$ ile büyütür. Geri ısı denklemi iyi konmuş değildir.',
+      viz: {
+        t: 'plot',
+        x: [0, 1.5],
+        y: [0, 1.1],
+        legend: 'tr',
+        fns: [
+          { f: (t) => Math.exp(-t), label: 'n = 1', tone: 'acc' },
+          { f: (t) => Math.exp(-4 * t), label: 'n = 2', tone: 'info' },
+          { f: (t) => Math.exp(-9 * t), label: 'n = 3', tone: 'ok' },
+        ],
+        xLabel: 't',
+        yLabel: 'genlik',
+      },
     },
     {
       k: 'quiz',
@@ -623,10 +895,43 @@ const dalgaDenklemi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Gitarın teli çekilince bir nota duyulur. Ama tek bir frekans yoktur: aynı anda iki katı, üç katı... frekanslar da titreşir. Telin boyu yarıya inince nota bir oktav yükselir.\n\nBunların hepsi tek bir denklemden çıkar.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Zaman $t$', min: 0, max: 2, step: 0.05, value: 0 },
+        view: (t) => ({
+          t: 'plot',
+          x: [0, 1],
+          y: [-1.2, 1.2],
+          hideNums: ['y'],
+          fns: [
+            { f: (x: number) => Math.max(0, 1 - Math.abs(2 * x - 1)), tone: 'dim', dash: true },
+            { f: triSeries((n) => Math.cos(n * PI * t)), label: 'tel', tone: 'acc' },
+          ],
+          xLabel: 'x',
+        }),
+        caption: (t) => `$t = ${tex(t)}$: tel $t = 1$\'de ters, $t = 2$\'de başta.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: '$u(x, t)$: telin $x$ noktasının dikey yer değiştirmesi. Küçük bir parçaya Newton\'un ikinci yasasını uygula: kütle $\\mu\\, dx$ ($\\mu$: birim boy kütlesi), net kuvvet yaklaşık $T u_{xx}\\, dx$ ($T$: gerilme).\n\n$$u_{tt} = c^2 u_{xx}, \\quad c = \\sqrt{T / \\mu}$$',
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [-0.02, 0.42],
+        bare: true,
+        fns: [
+          { f: (x) => 0.3 * Math.sin(PI * x), tone: 'dim' },
+          { f: (x) => 0.3 * Math.sin(PI * x), tone: 'acc', from: 0.2, to: 0.45 },
+        ],
+        segs: [
+          { a: [0.2, 0.1763], b: [0.081, 0.0853], tone: 'info', arrow: true, label: 'T' },
+          { a: [0.45, 0.2963], b: [0.598, 0.3182], tone: 'info', arrow: true, label: 'T' },
+          { a: [0.325, 0.2558], b: [0.325, 0.16], tone: 'err', arrow: true, label: 'net' },
+        ],
+        texts: [{ at: [0.3, 0.34], s: 'μ dx', tone: 'acc' }],
+      },
       rule: 'Dalga denklemi: $u_{tt} = c^2 u_{xx}$. Telde dalga hızı $c = \\sqrt{T/\\mu}$.',
     },
     {
@@ -646,6 +951,7 @@ const dalgaDenklemi: Lesson = {
           xLabel: 'x',
         }),
         caption: (t) => (t >= 1 ? `$t = ${tex(t)}$: iki yarı ayrıldı; tepeler $x = \\pm ${tex(t)}$ noktasında, yükseklik $\\frac{1}{2}$.` : `$t = ${tex(t)}$: iki yarı hâlâ üst üste.`),
+        play: true,
       },
       rule: 'd\'Alembert: $u = F(x - ct) + G(x + ct)$; iki yöne $c$ hızıyla giden dalgaların toplamı.',
     },
@@ -659,6 +965,17 @@ const dalgaDenklemi: Lesson = {
     {
       k: 'example',
       text: '$F(x - ct)$ neden çözümdür? Başlangıç koşulları verilince $F$ ve $G$ nasıl bulunur?',
+      viz: {
+        t: 'plot',
+        x: [-2, 4],
+        y: [-0.2, 1.5],
+        fns: [
+          { f: tri, label: 'F(x)', tone: 'dim', dash: true },
+          { f: (x) => tri(x - 2), label: 'F(x − ct)', tone: 'acc' },
+        ],
+        segs: [{ a: [0, 1.15], b: [2, 1.15], tone: 'info', arrow: true, label: 'ct' }],
+        xLabel: 'x',
+      },
       lines: [
         'Zincir kuralı: $\\partial_t F(x - ct) = -cF\'$, $\\partial_t^2 = c^2 F\'\'$.',
         '$\\partial_x^2 F(x - ct) = F\'\'$. Öyleyse $u_{tt} = c^2 u_{xx}$.',
@@ -672,14 +989,22 @@ const dalgaDenklemi: Lesson = {
       k: 'explain',
       text: 'Uçları sabit telde ($u(0, t) = u(L, t) = 0$) değişkenlere ayırma yine $\\sin \\frac{n\\pi x}{L}$ verir. Ama zaman kısmı sönmez, salınır: $\\cos \\frac{n\\pi c t}{L}$.\n\n$n$. modun frekansı $f_n = \\frac{nc}{2L}$: temel frekansın tam katları. Bunlara **harmonik** denir.',
       viz: {
-        t: 'plot',
-        x: [0, 1],
-        y: [-1.2, 1.2],
-        fns: [
-          { f: (x) => Math.sin(Math.PI * x), label: 'n = 1', tone: 'acc' },
-          { f: (x) => Math.sin(2 * Math.PI * x), label: 'n = 2', tone: 'info' },
-          { f: (x) => Math.sin(3 * Math.PI * x), label: 'n = 3', tone: 'ok' },
-        ],
+        t: 'dyn',
+        param: { label: 'Zaman $t$', min: 0, max: 2, step: 0.05, value: 0 },
+        view: (t) => ({
+          t: 'plot',
+          x: [0, 1],
+          y: [-1.2, 1.2],
+          legend: 'br',
+          fns: [
+            { f: (x: number) => Math.sin(PI * x) * Math.cos(PI * t), label: 'n = 1', tone: 'acc' },
+            { f: (x: number) => Math.sin(2 * PI * x) * Math.cos(2 * PI * t), label: 'n = 2', tone: 'info' },
+            { f: (x: number) => Math.sin(3 * PI * x) * Math.cos(3 * PI * t), label: 'n = 3', tone: 'ok' },
+          ],
+          xLabel: 'x',
+        }),
+        caption: (t) => `$n$. mod $\\cos n\\pi t$ ile salınır; düğümler kıpırdamaz.`,
+        play: true,
       },
       rule: 'Uçları sabit tel: $f_n = \\frac{n c}{2L}$, $n = 1, 2, 3, \\dots$ $n$. modda $n - 1$ iç düğüm vardır.',
     },
@@ -693,12 +1018,40 @@ const dalgaDenklemi: Lesson = {
         '$f_2 = 440$ Hz: bir oktav üstündeki La.',
         'Perdeye basıp boyu yarıya indirirsen $f_1$ iki katına çıkar.',
       ],
+      viz: {
+        t: 'plot',
+        x: [0, 0.65],
+        y: [-0.3, 0.3],
+        hideNums: ['y'],
+        fns: [
+          { f: (x) => 0.2 * Math.sin((PI * x) / 0.65), label: '1. mod', tone: 'acc' },
+          { f: (x) => -0.2 * Math.sin((PI * x) / 0.65), tone: 'acc', dash: true },
+        ],
+        segs: [{ a: [0, -0.25], b: [0.65, -0.25], tone: 'ok', label: 'L = 0,65 m' }],
+        texts: [{ at: [0.325, 0.25], s: 'dalga boyu 2L = 1,3 m', tone: 'info' }],
+        xLabel: 'x (m)',
+      },
     },
     {
       k: 'input',
       text: 'Aynı telin üçüncü harmoniğinin frekansı kaç Hz\'dir?',
       answer: 660,
       unit: 'Hz',
+      viz: {
+        t: 'plot',
+        x: [0, 0.65],
+        y: [-0.3, 0.3],
+        hideNums: ['y'],
+        fns: [
+          { f: (x) => 0.2 * Math.sin((3 * PI * x) / 0.65), label: '3. harmonik', tone: 'acc' },
+          { f: (x) => -0.2 * Math.sin((3 * PI * x) / 0.65), tone: 'acc', dash: true },
+        ],
+        pts: [
+          { x: 0.65 / 3, y: 0, tone: 'warn' },
+          { x: 1.3 / 3, y: 0, tone: 'warn' },
+        ],
+        xLabel: 'x (m)',
+      },
       hints: ['$f_n = n f_1$.'],
       solution: '$f_3 = 3 \\cdot 220 = 660$ Hz.',
     },
@@ -706,6 +1059,18 @@ const dalgaDenklemi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Dalga denklemi enerjiyi korur: modlar sönmez, yalnız salınır. Isı denkleminde ise her mod söner. Fark, zaman türevinin mertebesidir: $u_{tt}$ ile $u_t$.\n\nFrekans gerilmenin **karekökü** ile artar: gerilmeyi iki katına çıkarmak frekansı iki katına değil, $\\sqrt 2$ katına çıkarır.',
+      viz: {
+        t: 'plot',
+        x: [0, 10],
+        y: [-1.2, 1.5],
+        legend: 'tr',
+        fns: [
+          { f: (t) => Math.cos(2 * t), label: 'dalga: cos ωt', tone: 'acc' },
+          { f: (t) => Math.exp(-0.5 * t), label: 'ısı: e^(−λt)', tone: 'err' },
+        ],
+        xLabel: 't',
+        yLabel: 'mod genliği',
+      },
     },
     {
       k: 'quiz',
@@ -871,22 +1236,67 @@ const laplaceDenklemi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'İnce bir metal levhanın kenarlarını farklı sabit sıcaklıklarda tutuyorsun. Uzun süre sonra sıcaklık artık değişmez. Bu son durumu, zamanı hiç hesaba katmadan bulabilir miyiz?\n\nIsı denkleminde $u_t = 0$ koy: geriye yalnız uzay türevleri kalır.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [4, 0], C: [4, 4], D: [0, 4], M: [2, 2] },
+        polys: ['ABCD'],
+        segs: [{ s: 'DC', tone: 'err' }],
+        texts: [
+          { at: [2, 4.4], s: '100°', tone: 'err' },
+          { at: [2, -0.4], s: '0°', tone: 'info' },
+          { at: [-0.5, 2], s: '0°', tone: 'info' },
+          { at: [4.5, 2], s: '0°', tone: 'info' },
+          { at: [2, 1.5], s: 'u = ?', tone: 'warn' },
+        ],
+        hide: ['A', 'B', 'C', 'D'],
+        noName: ['M'],
+      },
     },
     {
       k: 'explain',
-      text: 'İki boyutta kararlı sıcaklık:\n\n$$\\Delta u = u_{xx} + u_{yy} = 0$$\n\n$\\Delta$ ("Laplasyen") ikinci kısmi türevlerin toplamıdır. Bu denklemi sağlayan fonksiyonlara **harmonik** denir. Örnekler: $x^2 - y^2$, $xy$, $e^x \\sin y$.',
+      text: 'İki boyutta kararlı sıcaklık:\n\n$$\\Delta u = u_{xx} + u_{yy} = 0$$\n\n$\\Delta$ ("Laplasyen") ikinci kısmi türevlerin toplamıdır. Bu denklemi sağlayan fonksiyonlara **harmonik** denir. Örnekler: $x^2 - y^2$, $xy$, $e^x \\sin y$.\n\nTahtada $x^2 - y^2$\'nin düzey eğrileri: tepe ya da çukur yok, eyer var.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-3, 3],
+        equal: true,
+        legend: 'tr',
+        curves: [
+          { p: (s) => [Math.cosh(s), Math.sinh(s)], t: [-1.85, 1.85], tone: 'err', label: 'u = 1' },
+          { p: (s) => [-Math.cosh(s), Math.sinh(s)], t: [-1.85, 1.85], tone: 'err' },
+          { p: (s) => [Math.sinh(s), Math.cosh(s)], t: [-1.85, 1.85], tone: 'info', label: 'u = −1' },
+          { p: (s) => [Math.sinh(s), -Math.cosh(s)], t: [-1.85, 1.85], tone: 'info' },
+        ],
+        segs: [
+          { a: [-3, -3], b: [3, 3], tone: 'dim', dash: true, label: 'u = 0' },
+          { a: [-3, 3], b: [3, -3], tone: 'dim', dash: true },
+        ],
+      },
       rule: 'Laplace denklemi: $\\Delta u = u_{xx} + u_{yy} = 0$. Çözümleri harmonik fonksiyonlardır.',
     },
     {
       k: 'explain',
       text: '**Ortalama değer özelliği**: $u$ harmonikse, merkezi $p$ olan her çember üzerinde $u$\'nun ortalaması $u(p)$\'dir.\n\nSonuç (**maksimum ilkesi**): sabit olmayan harmonik bir fonksiyon en büyük ve en küçük değerini bölgenin içinde değil, sınırında alır.',
       viz: {
-        t: 'geo',
-        pts: { P: [0, 0], A: [2, 0], B: [-1, 1.73], C: [-1, -1.73] },
-        circles: [{ c: 'P', r: 2, tone: 'info' }],
-        segs: [{ s: 'PA', label: 'r', dash: true }],
-        texts: [{ at: [0, -0.5], s: 'u(P) = ortalama' }],
-        hide: ['B', 'C'],
+        t: 'dyn',
+        param: { label: 'Açı $\\theta$', min: 0, max: 360, step: 15, value: 30, unit: '°' },
+        view: (d) => {
+          const a = (d * PI) / 180;
+          return {
+            t: 'plot',
+            x: [-1.6, 1.6],
+            y: [-1.6, 1.6],
+            equal: true,
+            curves: [{ p: (s: number) => [Math.cos(s), Math.sin(s)], t: [0, 2 * PI], tone: 'info' }],
+            segs: [{ a: [0, 0], b: [Math.cos(a), Math.sin(a)], tone: 'dim', dash: true }],
+            pts: [
+              { x: 0, y: 0, label: 'P', tone: 'ok' },
+              { x: Math.cos(a), y: Math.sin(a), label: `u = ${dec(Math.cos(2 * a) + 0)}`, tone: 'acc' },
+            ],
+          };
+        },
+        caption: (d) => `$x^2 - y^2 \\approx ${tex(r3(Math.cos((2 * d * PI) / 180)) + 0)}$; ortalama $0 = u(P)$.`,
+        play: true,
       },
       rule: 'Ortalama değer: $u(p) = \\frac{1}{2\\pi}\\int_0^{2\\pi} u(p + re^{i\\theta}) d\\theta$. Maksimum ilkesi: uç değerler sınırdadır.',
     },
@@ -899,7 +1309,24 @@ const laplaceDenklemi: Lesson = {
     },
     {
       k: 'example',
-      text: '$u = x^3 - 3xy^2$ harmonik midir? Karmaşık analizle bağı nedir?',
+      text: '$u = x^3 - 3xy^2$ harmonik midir? Karmaşık analizle bağı nedir?\n\nTahtada $u$\'nun işareti: üç doğru üzerinde $u = 0$, arada $+$ ve $-$ sırayla gelir.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2],
+        y: [-2, 2],
+        equal: true,
+        bare: true,
+        segs: [
+          { a: [0, -2], b: [0, 2], tone: 'dim', dash: true },
+          { a: [-2, -2 / Math.sqrt(3)], b: [2, 2 / Math.sqrt(3)], tone: 'dim', dash: true },
+          { a: [-2, 2 / Math.sqrt(3)], b: [2, -2 / Math.sqrt(3)], tone: 'dim', dash: true },
+        ],
+        texts: [0, 60, 120, 180, 240, 300].map((d, i) => ({
+          at: [1.35 * Math.cos((d * PI) / 180), 1.35 * Math.sin((d * PI) / 180)] as [number, number],
+          s: i % 2 ? '−' : '+',
+          tone: i % 2 ? ('info' as const) : ('err' as const),
+        })),
+      },
       lines: [
         '$u_x = 3x^2 - 3y^2$, $u_{xx} = 6x$.',
         '$u_y = -6xy$, $u_{yy} = -6x$.',
@@ -918,7 +1345,8 @@ const laplaceDenklemi: Lesson = {
           const g = jacobi(k);
           return { t: 'table', rows: g.map((row, i) => row.map((v, j) => ((i === 0 || i === 4) && (j === 0 || j === 4) ? '·' : `$${tex(Math.round(v * 10) / 10)}$`))) };
         },
-        caption: (k) => `$${k}$ adım: merkez $\\approx ${tex(Math.round(jacobi(k)[2][2] * 100) / 100)}$. Sınır değer: $25$.`,
+        caption: (k) => `$${k}$ adım: merkez $\\approx ${tex(Math.round(jacobi(k)[2][2] * 100) / 100)}$ (sonunda $25$).`,
+        play: true,
       },
       rule: 'Ayrık Laplace: her iç nokta dört komşusunun ortalamasıdır, $u_{i,j} = \\frac{1}{4}(u_{i\\pm1,j} + u_{i,j\\pm1})$.',
     },
@@ -932,18 +1360,55 @@ const laplaceDenklemi: Lesson = {
         'Toplamda her kenar $100$: tek çözüm sabit $100$ (maksimum ilkesi teklik verir).',
         'Öyleyse $4m = 100$, yani $m = 25$.',
       ],
+      viz: {
+        t: 'table',
+        head: ['', 'Üst', 'Sağ', 'Alt', 'Sol', 'Merkez'],
+        rows: [
+          ['1', { s: '$100$', tone: 'err' }, '$0$', '$0$', '$0$', '$m$'],
+          ['2', '$0$', { s: '$100$', tone: 'err' }, '$0$', '$0$', '$m$'],
+          ['3', '$0$', '$0$', { s: '$100$', tone: 'err' }, '$0$', '$m$'],
+          ['4', '$0$', '$0$', '$0$', { s: '$100$', tone: 'err' }, '$m$'],
+          ['Toplam', '$100$', '$100$', '$100$', '$100$', { s: '$4m$', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'input',
       text: 'Kare levhanın kenarları $100$, $60$, $20$ ve $0$ derecede tutuluyor. Kararlı durumda merkezin sıcaklığı kaç derecedir?',
       answer: 45,
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [4, 0], C: [4, 4], D: [0, 4], M: [2, 2] },
+        polys: ['ABCD'],
+        texts: [
+          { at: [2, 4.4], s: '100°', tone: 'ok' },
+          { at: [4.6, 2], s: '60°', tone: 'ok' },
+          { at: [2, -0.4], s: '20°', tone: 'ok' },
+          { at: [-0.5, 2], s: '0°', tone: 'ok' },
+          { at: [2, 1.5], s: '?', tone: 'warn' },
+        ],
+        hide: ['A', 'B', 'C', 'D'],
+        noName: ['M'],
+      },
       hints: ['Her kenarın merkeze katkısı, o kenarın sıcaklığının dörtte biridir.'],
       solution: '$\\frac{100 + 60 + 20 + 0}{4} = 45$ derece.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Ortalama değer özelliği yalnız harmonik fonksiyonlar için doğrudur. $u = x^2 + y^2$ için merkezde $0$, çember üzerinde ortalama $r^2$.\n\nKenar sıcaklıkları verilince (**Dirichlet problemi**) çözüm tektir: iki çözümün farkı sınırda $0$ olan harmonik bir fonksiyondur; maksimum ilkesiyle her yerde $0$.',
+      text: 'Ortalama değer özelliği yalnız harmonik fonksiyonlar için doğrudur. $u = x^2 + y^2$ için merkezde $0$, çember üzerinde ortalama $r^2$ (tahtada $y = 0$ kesiti, $r = 1$).\n\nKenar sıcaklıkları verilince (**Dirichlet problemi**) çözüm tektir: iki çözümün farkı sınırda $0$ olan harmonik bir fonksiyondur; maksimum ilkesiyle her yerde $0$.',
+      viz: {
+        t: 'plot',
+        x: [-1.5, 1.5],
+        y: [-0.3, 1.6],
+        fns: [{ f: (x) => x * x, tone: 'err' }],
+        pts: [
+          { x: 0, y: 0, label: 'merkez: 0', tone: 'warn' },
+          { x: -1, y: 1, label: 'çember: 1', tone: 'ok' },
+          { x: 1, y: 1, label: 'çember: 1', tone: 'ok' },
+        ],
+        hlines: [1],
+      },
     },
     {
       k: 'quiz',
