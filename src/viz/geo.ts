@@ -35,6 +35,11 @@ export function geo(v: Geo): string {
     grow(x - r, y - r);
     grow(x + r, y + r);
   }
+  for (const e of v.ellipses ?? []) {
+    const [x, y] = get(e.c);
+    grow(x - e.rx, y - e.ry);
+    grow(x + e.rx, y + e.ry);
+  }
   for (const a of v.arcs ?? []) {
     const [x, y] = get(a.c);
     const r = dist(get(a.c), get(a.from));
@@ -103,6 +108,12 @@ export function geo(v: Geo): string {
     const [x, y] = sp(c.c);
     s += circle(x, y, radius(c) * k, { tone: c.tone ?? 'fg', fill: c.fill ? col(c.fill) : 'none', op: 0.2, dash: c.dash, w: 1.8 });
   }
+  for (const e of v.ellipses ?? []) {
+    const [x, y] = sp(e.c);
+    const rx = r2(e.rx * k);
+    const ry = r2(e.ry * k);
+    s += path(`M${r2(x - rx)} ${r2(y)}A${rx} ${ry} 0 1 0 ${r2(x + rx)} ${r2(y)}A${rx} ${ry} 0 1 0 ${r2(x - rx)} ${r2(y)}Z`, { tone: e.tone ?? 'fg', fill: e.fill ? col(e.fill) : 'none', op: 0.2, dash: e.dash, w: 1.8 });
+  }
   for (const a of v.arcs ?? []) {
     const c = sp(a.c);
     const p0 = sp(a.from);
@@ -112,6 +123,7 @@ export function geo(v: Geo): string {
     while (a1 <= a0) a1 += 2 * Math.PI;
     const large = a1 - a0 > Math.PI ? 1 : 0;
     const end: P = [c[0] + r * Math.cos(a1), c[1] - r * Math.sin(a1)];
+    if (a.sector) s += path(`M${r2(c[0])} ${r2(c[1])}L${r2(p0[0])} ${r2(p0[1])}A${r2(r)} ${r2(r)} 0 ${large} 0 ${r2(end[0])} ${r2(end[1])}Z`, { tone: a.tone ?? 'acc', fill: col(a.tone ?? 'acc'), op: 0.22, w: 0 });
     s += path(`M${r2(p0[0])} ${r2(p0[1])}A${r2(r)} ${r2(r)} 0 ${large} 0 ${r2(end[0])} ${r2(end[1])}`, { tone: a.tone ?? 'acc', w: 2.6 });
     if (a.label) {
       const am = (a0 + a1) / 2;

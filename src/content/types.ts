@@ -108,7 +108,9 @@ export interface Geo {
   /** circles: the centre and a radius, or the centre and a point on the circle */
   circles?: { c: string; r?: number; through?: string; fill?: Tone; tone?: Tone; dash?: boolean }[];
   /** a part of a circle around `c`, counter-clockwise from point `from` to point `to` */
-  arcs?: { c: string; from: string; to: string; tone?: Tone; label?: string }[];
+  arcs?: { c: string; from: string; to: string; tone?: Tone; label?: string; /** fill the slice between the two radii (daire dilimi) */ sector?: boolean }[];
+  /** axis-aligned ellipses: the centre and the two half-axes (for cylinders, cones, sets) */
+  ellipses?: { c: string; rx: number; ry: number; fill?: Tone; tone?: Tone; dash?: boolean }[];
   /** angle marks */
   angles?: (string | AngSpec)[];
   /** right-angle marks: 'ABC' draws the small square at B */

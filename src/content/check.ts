@@ -40,7 +40,7 @@ function checkMd(src: Md, out: string[], block = true) {
   if (rest.split('$').some((part, i) => i % 2 === 1 && !part.trim())) out.push('boş formül');
   const dollars = (src.match(/\$/g) ?? []).length;
   if (dollars % 2) out.push('tek sayıda $ var: bir formül kapanmamış');
-  if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(src)) out.push('emoji kullanma');
+  if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{2712}\u{2714}-\u{2716}\u{2718}-\u{27BF}]/u.test(src)) out.push('emoji kullanma'); // ✓ and ✗ are plain marks
 }
 
 function checkViz(v: Visual | undefined, out: string[]) {
