@@ -20,16 +20,15 @@ export function math(texSrc: string, display = false): string {
 }
 
 function inline(s: string): string {
-  // math first, so that * and _ inside a formula stay as they are
-  const parts = s.split(/(\$[^$]+\$)/g);
-  return parts
-    .map((p) => {
-      if (p.length > 2 && p.startsWith('$') && p.endsWith('$')) return math(p.slice(1, -1));
-      return esc(p)
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>');
-    })
-    .join('');
+  // the formulas are taken out first, so that * and _ inside a formula stay as they are,
+  // and bold or italic text may hold a formula: "**eğer $P$ ise $Q$**"
+  const tex: string[] = [];
+  const text = s.replace(/\$[^$]+\$/g, (m) => `\u0000${tex.push(m.slice(1, -1)) - 1}\u0000`);
+  return esc(text)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>')
+    // a Turkish suffix after a formula ($Q$'ya) stays on the same line as the formula
+    .replace(/\u0000(\d+)\u0000((?:'|&#39;|’)[a-zçğıöşüâîû]+)?/g, (_, i: string, suf?: string) => (suf ? `<span class="nw">${math(tex[+i])}${suf}</span>` : math(tex[+i])));
 }
 
 /** block level: paragraphs, lists, centred formulas */

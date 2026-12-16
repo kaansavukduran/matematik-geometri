@@ -1,5 +1,5 @@
 // İleri · Matematikçi gibi düşünmek: ispat
-import type { Lesson } from '../types';
+import type { Lesson, Tone } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { isPrime, tex } from '../../core/num';
 
@@ -40,13 +40,20 @@ function ek(n: number, kind: 'e' | 'i' | 'de' | 'den' | 'in'): string {
 
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
 
-/** value of n² + n + 41 with a word about primality */
-function eulerRow(n: number): string {
-  const v = n * n + n + 41;
-  if (isPrime(v)) return 'asal';
-  const p = spf(v);
-  return `${p} · ${v / p}`;
-}
+/** n² + n + 41 for n = 0 … upTo on a chart with 10 columns: green = prime, red = not prime */
+const eulerChart = (upTo: number) => ({
+  t: 'grid' as const,
+  w: 10,
+  h: 5,
+  rects: Array.from({ length: upTo + 1 }, (_, i) => ({ x: i % 10, y: 4 - Math.floor(i / 10), w: 1, h: 1, tone: (isPrime(i * i + i + 41) ? 'ok' : 'err') as Tone, label: String(i) })),
+  note: 'Yeşil: asal. Kırmızı: asal değil.',
+});
+
+/** an even number n ≥ 4 as p + q with two primes, p as near to n/2 as possible */
+const goldbach = (n: number): [number, number] => {
+  for (let p = n / 2; p >= 2; p--) if (isPrime(p) && isPrime(n - p)) return [p, n - p];
+  return [2, n - 2];
+};
 
 // ---------------------------------------------------------------- İspat nedir?
 const ispatNedir: Lesson = {
@@ -65,12 +72,16 @@ const ispatNedir: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Sürgüyle $n$ değerini değiştir. $n = 0$\'dan $n = 39$\'a kadar 40 değerin hepsi asal çıkar.\n\nBu kadar çok örnek, "her zaman asal" demeye yeter mi? $n = 40$\'a bak.',
+      text: 'Sürgüyle $n$ değerini değiştir ya da oynat. $n = 0$\'dan $n = 39$\'a kadar 40 değerin hepsi asal çıkar.\n\nBu kadar çok örnek, "her zaman asal" demeye yeter mi? $n = 40$\'a bak.',
       viz: {
         t: 'dyn',
-        param: { label: '$n$', min: 0, max: 45, value: 5 },
-        view: (n) => ({ t: 'formula', tex: `${n}^2 + ${n} + 41 = ${n * n + n + 41}`, note: eulerRow(n) === 'asal' ? 'Asal' : `Asal değil: ${eulerRow(n)}` }),
-        caption: (n) => (isPrime(n * n + n + 41) ? `$n = ${n}$: sonuç asal.` : `$n = ${n}$: sonuç asal **değil**.`),
+        param: { label: 'n', min: 0, max: 49, value: 5 },
+        play: true,
+        view: (n) => eulerChart(n),
+        caption: (n) => {
+          const v = n * n + n + 41;
+          return isPrime(v) ? `$${n}^2 + ${n} + 41 = ${v}$: asal.` : `$${n}^2 + ${n} + 41 = ${v} = ${spf(v)} \\cdot ${v / spf(v)}$: asal **değil**.`;
+        },
       },
     },
     {
@@ -82,8 +93,9 @@ const ispatNedir: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Ders: örnekler bir önermeyi **destekler**, ama ispat etmez. Sonsuz çok $n$ var; hepsini tek tek deneyemezsin.\n\nBir önermenin **her** durumda doğru olduğunu ancak bir **ispat** gösterir: her durumu birden kapsayan bir akıl yürütme.',
+      text: 'Ders: örnekler bir önermeyi **destekler**, ama ispat etmez. Sonsuz çok $n$ var; hepsini tek tek deneyemezsin. Tahtada yeşil: denenen 40 değer.\n\nBir önermenin **her** durumda doğru olduğunu ancak bir **ispat** gösterir: her durumu birden kapsayan bir akıl yürütme.',
       rule: 'Örneklerle denemek ispat değildir. Bir önermenin her durumda doğru olduğunu yalnız ispat gösterir.',
+      viz: { t: 'numline', min: 0, max: 60, step: 10, ranges: [{ from: 0, to: 39, tone: 'ok' }], marks: [{ x: 40, label: 'n = 40', tone: 'err' }] },
     },
     {
       k: 'explain',
@@ -94,6 +106,7 @@ const ispatNedir: Lesson = {
     {
       k: 'quiz',
       text: '"İki noktadan bir ve yalnız bir doğru geçer." Öklid geometrisi bu cümleyi ispatlamadan, başlangıç olarak kabul eder. Bu cümle o sistemde nedir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 1.5] }, lines: ['AB'] },
       options: ['Teorem', 'Tanım', 'Sanı', 'Aksiyom', 'Karşı örnek'],
       answer: 3,
       why: 'İspatsız kabul edilen başlangıç önermesi aksiyomdur. Teorem ispatla elde edilir. Tanım bir sözcüğün anlamını verir; bu cümle bir sözcük tanımlamıyor, bir şeyin doğru olduğunu söylüyor.',
@@ -101,7 +114,15 @@ const ispatNedir: Lesson = {
     {
       k: 'example',
       text: 'Bir sayının **asal** olması: $1$\'den büyük olması ve $1$ ile kendisinden başka böleni olmaması. Bu tanımla $n = 41$ için ifadenin asal olmadığını ispatla.',
-      viz: { t: 'formula', tex: '41^2 + 41 + 41 = 41 \\cdot (41 + 1 + 1)', note: 'Her terimde 41 çarpanı var.' },
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [4, 0], C: [5.1, 0], D: [6.2, 0], E: [6.2, 2], F: [5.1, 2], G: [4, 2], H: [0, 2] },
+        polys: [{ p: 'ABGH', fill: 'acc' }, { p: 'BCFG', fill: 'info' }, { p: 'CDEF', fill: 'vio' }],
+        segs: [{ s: 'AH', label: '41' }, { s: 'AB', label: '41' }, { s: 'BC', label: '1' }, { s: 'CD', label: '1' }],
+        texts: [{ at: [2, 1], s: '41²' }, { at: [4.55, 1], s: '41' }, { at: [5.65, 1], s: '41' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+        note: 'Şekil ölçekli değildir.',
+      },
       lines: [
         '$n = 41$ koy: $41^2 + 41 + 41$',
         'Her terimde $41$ çarpanı var. Dışarı al: $41 \\cdot (41 + 1 + 1)$',
@@ -113,6 +134,15 @@ const ispatNedir: Lesson = {
     {
       k: 'input',
       text: 'Aynı fikirle: $n = 41$ iken $n^2 + n + 41 = 41 \\cdot 43$. Peki $n = 82$ iken $n^2 + n + 41$ sayısını $41 \\cdot m$ biçiminde yaz. $m$ kaçtır?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [4, 0], C: [5.1, 0], D: [6.2, 0], E: [6.2, 2], F: [5.1, 2], G: [4, 2], H: [0, 2] },
+        polys: [{ p: 'ABGH', fill: 'acc' }, { p: 'BCFG', fill: 'info' }, { p: 'CDEF', fill: 'vio' }],
+        segs: [{ s: 'AH', label: '41' }, { s: 'AD', label: 'm = ?' }],
+        texts: [{ at: [2, 1], s: '82²' }, { at: [4.55, 1], s: '82' }, { at: [5.65, 1], s: '41' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+        note: 'Şekil ölçekli değildir.',
+      },
       answer: 167,
       hints: ['$82 = 2 \\cdot 41$. Her terimde $41$ çarpanı var mı?', '$82^2 + 82 + 41 = 41 \\cdot (2 \\cdot 82 + 2 + 1)$'],
       solution: '$82^2 = 41 \\cdot 164$, $82 = 41 \\cdot 2$, $41 = 41 \\cdot 1$. Toplam: $41 \\cdot (164 + 2 + 1) = 41 \\cdot 167$. Yani $m = 167$.',
@@ -121,6 +151,7 @@ const ispatNedir: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Milyarlarca örnek bile ispat yerine geçmez. Bilgisayarla çok büyük sınırlara kadar denenmiş ama hâlâ ispatlanmamış önermeler vardır. Onlara **sanı** denir, teorem denmez.\n\nTersine, tek bir aykırı örnek bir önermeyi kesin olarak çürütür.',
+      viz: { t: 'dots', groups: [41], perRow: 14, strike: 1, labels: ['40 doğru örnek, 1 aykırı örnek'] },
     },
     {
       k: 'quiz',
@@ -134,7 +165,14 @@ const ispatNedir: Lesson = {
       tag: 'tarih',
       when: 'MÖ 300 dolayı',
       who: 'Öklid, İskenderiye',
-      text: 'Öklid, dönemin geometrisini 13 kitaplık *Elementler* (Elemanlar) adlı eserde topladı. Birkaç tanım ve aksiyomla başladı; yüzlerce önermeyi bunlardan tek tek ispatladı.\n\nBu düzen, "tanım, aksiyom, teorem, ispat" biçimi, bugünkü matematiğin de iskeletidir.',
+      text: 'Öklid, dönemin geometrisini 13 kitaplık *Elementler* (Elemanlar) adlı eserde topladı. Birkaç tanım ve aksiyomla başladı; yüzlerce önermeyi bunlardan tek tek ispatladı.\n\nBu düzen, "tanım, aksiyom, teorem, ispat" biçimi, bugünkü matematiğin de iskeletidir. Tahtada ilk önermesi: bir kenar üzerine eşkenar üçgen.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [2, 0], C: [1, 1.7321] },
+        circles: [{ c: 'A', through: 'B', tone: 'dim' }, { c: 'B', through: 'A', tone: 'dim' }],
+        polys: [{ p: 'ABC', fill: 'acc' }],
+        segs: [{ s: 'AB', tick: 1 }, { s: 'BC', tick: 1 }, { s: 'CA', tick: 1 }],
+      },
     },
     {
       k: 'explain',
@@ -226,11 +264,12 @@ const dogrudan: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$3 + 5 = 8$, $7 + 9 = 16$, $11 + 13 = 24$. İki tek sayının toplamı hep çift çıkıyor.\n\nAma örneklerin ispat olmadığını gördün. **Bütün** tek sayılar için bunu nasıl gösterirsin? Sonsuz çok tek sayı var.',
+      viz: { t: 'dots', groups: [3, 5, 8], perRow: 2, labels: ['3', '+ 5', '= 8'] },
     },
     {
       k: 'explain',
       text: 'Önce "çift" ve "tek" sözcüklerini kesinleştir. Pulları ikişer ikişer eşle.\n\n**Çift** sayı: bir $k$ tam sayısı için $2k$ biçiminde yazılabilen sayı. **Tek** sayı: $2k + 1$ biçimindeki sayı. Tek sayıda bir pul eşsiz kalır.',
-      viz: { t: 'dots', groups: [6, 7], perRow: 2, labels: ['6 = 2 · 3', '7 = 2 · 3 + 1'] },
+      viz: { t: 'dots', groups: [6, 7], perRow: 2, labels: ['6 = 2·3', '7 = 2·3+1'] },
       rule: 'Çift sayı $2k$, tek sayı $2k + 1$ biçimindedir ($k$ bir tam sayı).',
     },
     {
@@ -241,7 +280,23 @@ const dogrudan: Lesson = {
     },
     {
       k: 'example',
-      text: '**Teorem.** $a$ ve $b$ tek ise $a + b$ çifttir.',
+      text: '**Teorem.** $a$ ve $b$ tek ise $a + b$ çifttir. Tahtada $a = 7$; $b$\'yi sürgüyle değiştir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'b', min: 3, max: 13, step: 2, value: 5 },
+        view: (b) => ({
+          t: 'grid',
+          w: 4 + (b - 1) / 2,
+          h: 2,
+          rects: [
+            { x: 0, y: 0, w: 3, h: 2, tone: 'acc', label: '6' },
+            { x: 3, y: 0, w: 1, h: 1, tone: 'acc', label: '1' },
+            { x: 3, y: 1, w: 1, h: 1, tone: 'info', label: '1' },
+            { x: 4, y: 0, w: (b - 1) / 2, h: 2, tone: 'info', label: String(b - 1) },
+          ],
+        }),
+        caption: (b) => `$7 + ${b} = ${7 + b} = 2 \\cdot ${(7 + b) / 2}$. Artan iki kare bir sütun oldu.`,
+      },
       lines: [
         'Varsay: $a$ ve $b$ tek.',
         'Tanımı kullan: $a = 2m + 1$ ve $b = 2n + 1$; $m$, $n$ birer tam sayı.',
@@ -260,17 +315,34 @@ const dogrudan: Lesson = {
     },
     {
       k: 'explain',
-      text: 'İkinci teorem: **ardışık iki tam sayının çarpımı çifttir**. Sürgüyle $n$\'yi değiştir.\n\nNeden? $n$ ile $n + 1$\'den biri her zaman çifttir. Çarpımda bir çift çarpan varsa çarpım çifttir.',
+      text: 'İkinci teorem: **ardışık iki tam sayının çarpımı çifttir**. Sürgüyle $n$\'yi değiştir: $n$ satır, $n + 1$ sütun hep iki eş parçaya ayrılır.\n\nNeden? $n$ ile $n + 1$\'den biri her zaman çifttir. Çarpımda bir çift çarpan varsa çarpım çifttir.',
       viz: {
         t: 'dyn',
-        param: { label: '$n$', min: 1, max: 12, value: 4 },
-        view: (n) => ({ t: 'table', head: ['$n$', '$n + 1$', '$n(n+1)$'], rows: [[`$${n}$${n % 2 ? '' : ' (çift)'}`, `$${n + 1}$${(n + 1) % 2 ? '' : ' (çift)'}`, `$${n * (n + 1)}$`]] }),
-        caption: (n) => `$${n} \\cdot ${n + 1} = ${n * (n + 1)} = 2 \\cdot ${(n * (n + 1)) / 2}$`,
+        param: { label: 'n', min: 1, max: 10, value: 4 },
+        play: true,
+        view: (n) => {
+          const half = String((n * (n + 1)) / 2);
+          // the even side is cut in two: rows when n is even, columns when n + 1 is even
+          return n % 2 === 0
+            ? { t: 'grid', w: n + 1, h: n, rects: [{ x: 0, y: n / 2, w: n + 1, h: n / 2, tone: 'acc', label: half }, { x: 0, y: 0, w: n + 1, h: n / 2, tone: 'info', label: half }] }
+            : { t: 'grid', w: n + 1, h: n, rects: [{ x: 0, y: 0, w: (n + 1) / 2, h: n, tone: 'acc', label: half }, { x: (n + 1) / 2, y: 0, w: (n + 1) / 2, h: n, tone: 'info', label: half }] };
+        },
+        caption: (n) => `${n % 2 === 0 ? `$n = ${n}$ çift` : `$n + 1 = ${n + 1}$ çift`}: $${n} \\cdot ${n + 1} = ${n * (n + 1)} = 2 \\cdot ${(n * (n + 1)) / 2}$`,
       },
     },
     {
       k: 'example',
       text: '**Teorem.** Her $n$ tam sayısı için $n(n+1)$ çifttir. **Durum ayırma** ile ispatla: her olasılığı ayrı ayrı ele al.',
+      viz: {
+        t: 'tree',
+        root: {
+          label: 'n tam sayı',
+          kids: [
+            { label: 'n = 2k', edge: 'çift', kids: [{ label: 'n çift', tone: 'ok' }] },
+            { label: 'n = 2k + 1', edge: 'tek', kids: [{ label: 'n + 1 çift', tone: 'ok' }] },
+          ],
+        },
+      },
       lines: [
         'Her tam sayı ya çifttir ya tektir. İki durum var.',
         'Durum 1: $n = 2k$. O zaman $n(n+1) = 2 \\cdot [k(2k+1)]$: çift.',
@@ -282,6 +354,18 @@ const dogrudan: Lesson = {
     {
       k: 'input',
       text: '$n$ tek ise $n = 2k + 1$ ve $n^2 - 1 = 4k^2 + 4k = 4k(k + 1)$ olur. $k(k+1)$ çifttir (az önceki teorem). Öyleyse $n^2 - 1$, $4$\'ten büyük hangi sayıya **her zaman** bölünür?',
+      viz: {
+        t: 'grid',
+        w: 5,
+        h: 5,
+        rects: [
+          { x: 0, y: 0, w: 3, h: 2, tone: 'acc', label: '6' },
+          { x: 3, y: 0, w: 2, h: 3, tone: 'info', label: '6' },
+          { x: 2, y: 3, w: 3, h: 2, tone: 'ok', label: '6' },
+          { x: 0, y: 2, w: 2, h: 3, tone: 'vio', label: '6' },
+        ],
+        note: 'n = 5, k = 2: 5² − 1 = 4 · 6',
+      },
       answer: 8,
       hints: ['$k(k+1) = 2j$ diye yaz.', '$n^2 - 1 = 4 \\cdot 2j$'],
       solution: '$k(k+1) = 2j$ olduğundan $n^2 - 1 = 4 \\cdot 2j = 8j$. Her tek $n$ için $n^2 - 1$ sayısı $8$\'e bölünür. Dene: $3^2 - 1 = 8$, $5^2 - 1 = 24$, $7^2 - 1 = 48$.',
@@ -291,6 +375,21 @@ const dogrudan: Lesson = {
       tag: 'dikkat',
       text: '"$P$ ise $Q$" ispatlandı diye "$Q$ ise $P$" ispatlanmış olmaz. Buna önermenin **karşıtı** denir ve ayrı bir önermedir.\n\nİki tekin toplamı çifttir. Ama toplamı çift olan iki sayı tek olmak zorunda değildir: $2 + 4 = 6$.',
       rule: '"P ise Q" ile karşıtı "Q ise P" farklı önermelerdir; biri doğruyken öbürü yanlış olabilir.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], I: [-0.9, -0.1] },
+        ellipses: [
+          { c: 'O', rx: 3.2, ry: 1.7, tone: 'info', fill: 'info' },
+          { c: 'I', rx: 1.5, ry: 0.95, tone: 'acc', fill: 'acc' },
+        ],
+        texts: [
+          { at: [0.6, 1.25], s: 'a + b çift', tone: 'info' },
+          { at: [-0.9, 0.3], s: 'a ve b tek', tone: 'acc' },
+          { at: [-0.9, -0.45], s: '3 + 5' },
+          { at: [1.9, -0.3], s: '2 + 4', tone: 'warn' },
+        ],
+        hide: ['O', 'I'],
+      },
     },
     {
       k: 'quiz',
@@ -305,11 +404,28 @@ const dogrudan: Lesson = {
       when: 'MÖ 600 dolayı',
       who: 'Thales',
       text: 'Mısırlılar ve Babilliler çok şey hesaplıyordu ama nedenini yazmıyordu. Anlatılana göre Thales, bir bilginin **neden** doğru olduğunu göstermeye çalışan ilk kişidir.\n\nÖrneğin çapın çemberi iki eş parçaya böldüğünü göstermek istedi.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [-2, 0], B: [2, 0] },
+        arcs: [
+          { c: 'O', from: 'B', to: 'A', sector: true, tone: 'acc' },
+          { c: 'O', from: 'A', to: 'B', sector: true, tone: 'info' },
+        ],
+        segs: [{ s: 'AB', label: 'çap' }],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Veri iletiminde **eşlik biti** kullanılır: her paketteki $1$ sayısı çift olacak biçimde sona bir bit eklenir. Alıcı sayıyı tek bulursa hata olduğunu anlar.\n\nBunun neden çalıştığı, tek ve çift sayıların toplama kurallarıyla doğrudan ispatlanır.',
+      text: 'Veri iletiminde **eşlik biti** kullanılır: her paketteki $1$ sayısı çift olacak biçimde sona bir bit eklenir (tahtada kalın yazılan bit). Alıcı sayıyı tek bulursa hata olduğunu anlar.\n\nBunun neden çalıştığı, tek ve çift sayıların toplama kurallarıyla doğrudan ispatlanır.',
+      viz: {
+        t: 'table',
+        head: ['Veri', '1 sayısı', 'Gönderilen'],
+        rows: [
+          ['1011001', '4 (çift)', '1011001**0**'],
+          ['1101011', '5 (tek)', '1101011**1**'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -401,6 +517,22 @@ const ergi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir dedektif düşünür: "Şüpheli suçluysa saat 9\'da olay yerindeydi. Ama saat 9\'da başka şehirde görüldü."\n\nVarsayım imkânsız bir sonuca götürdü. Öyleyse varsayım yanlıştır: şüpheli suçlu değildir.',
+      viz: {
+        t: 'geo',
+        pts: { P: [0, 0], Q: [10, 2.2], A1: [1.6, 1.7], B1: [1.6, 0.75], A2: [8.4, 1.7], B2: [8.4, 0.75] },
+        segs: [
+          { s: 'A1B1', arrow: true, tone: 'acc' },
+          { s: 'A2B2', arrow: true, tone: 'info' },
+        ],
+        texts: [
+          { at: [1.6, 2.2], s: 'Varsayım: suçlu', tone: 'acc' },
+          { at: [1.6, 0.2], s: "9'da olay yerinde", tone: 'acc' },
+          { at: [8.4, 2.2], s: 'Bilinen gerçek', tone: 'info' },
+          { at: [8.4, 0.2], s: "9'da başka şehirde", tone: 'info' },
+          { at: [5, 0.2], s: 'çelişki', tone: 'err' },
+        ],
+        hide: ['P', 'Q', 'A1', 'B1', 'A2', 'B2'],
+      },
     },
     {
       k: 'explain',
@@ -410,7 +542,23 @@ const ergi: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Önce bir **yardımcı teorem**: $a^2$ çift ise $a$ çifttir.\n\nNeden? $a$ tek olsaydı $a = 2k + 1$ olurdu. O zaman $a^2 = 4k^2 + 4k + 1 = 2(2k^2 + 2k) + 1$, yani tek. Oysa $a^2$ çift. Öyleyse $a$ tek olamaz.',
+      text: 'Önce bir **yardımcı teorem**: $a^2$ çift ise $a$ çifttir.\n\nNeden? $a$ tek olsaydı $a = 2k + 1$ olurdu. O zaman $a^2 = 4k^2 + 4k + 1 = 2(2k^2 + 2k) + 1$, yani tek. Oysa $a^2$ çift. Öyleyse $a$ tek olamaz. Tahtada: kenarı tek olan karede hep $1$ kare artar.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'k', min: 1, max: 4, value: 2 },
+        view: (k) => ({
+          t: 'grid',
+          w: 2 * k + 1,
+          h: 2 * k + 1,
+          rects: [
+            { x: 0, y: 0, w: 2 * k, h: 2 * k, tone: 'acc', label: String(4 * k * k) },
+            { x: 2 * k, y: 0, w: 1, h: 2 * k, tone: 'info', label: String(2 * k) },
+            { x: 0, y: 2 * k, w: 2 * k, h: 1, tone: 'info', label: String(2 * k) },
+            { x: 2 * k, y: 2 * k, w: 1, h: 1, tone: 'warn', label: '1' },
+          ],
+        }),
+        caption: (k) => `$a = ${2 * k + 1}$: $a^2 = ${4 * k * k} + ${4 * k} + 1 = ${(2 * k + 1) ** 2}$. Çift + çift + $1$: tek.`,
+      },
       rule: 'Bir tam sayının karesi çift ise sayının kendisi de çifttir.',
     },
     {
@@ -430,7 +578,7 @@ const ergi: Lesson = {
       text: '**İspat** (olmayana ergi). Sürgüyle $b$\'yi değiştir: $a^2$ ile $2b^2$ hiç eşit çıkmıyor. Nedeni:',
       viz: {
         t: 'dyn',
-        param: { label: '$b$', min: 1, max: 30, value: 5 },
+        param: { label: 'b', min: 1, max: 30, value: 5 },
         view: (b) => {
           const a = Math.round(b * Math.SQRT2);
           return { t: 'table', head: ['$b$', '$a$ (en yakın)', '$a^2$', '$2b^2$'], rows: [[`$${b}$`, `$${a}$`, `$${a * a}$`, `$${2 * b * b}$`]] };
@@ -452,7 +600,26 @@ const ergi: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Aynı yöntem: **en büyük asal yoktur**. Tersini varsay: asallar sonlu, listesi $p_1, p_2, \\dots, p_k$.\n\n$N = p_1 p_2 \\cdots p_k + 1$ sayısını kur. $N$\'yi listedeki her asala bölünce kalan $1$\'dir. Ama $N > 1$\'in bir asal böleni olmalı. Listede olmayan bir asal: çelişki.',
+      text: 'Aynı yöntem: **en büyük asal yoktur**. Tersini varsay: asallar sonlu, listesi $p_1, p_2, \\dots, p_k$.\n\n$N = p_1 p_2 \\cdots p_k + 1$ sayısını kur. $N$\'yi listedeki her asala bölünce kalan $1$\'dir. Ama $N > 1$\'in bir asal böleni olmalı. Listede olmayan bir asal: çelişki. Tahtada liste $2, 3, 5$; $N = 31$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kaçıncı asal', min: 1, max: 3, value: 3 },
+        view: (i) => {
+          const p = [2, 3, 5][i - 1];
+          return {
+            t: 'numline',
+            min: 0,
+            max: 32,
+            labelEvery: 5,
+            jumps: [...Array.from({ length: 30 / p }, (_, j) => ({ from: j * p, to: (j + 1) * p })), { from: 30, to: 31, label: '+1', tone: 'warn' }],
+            marks: [{ x: 31, tone: 'warn' }],
+          };
+        },
+        caption: (i) => {
+          const p = [2, 3, 5][i - 1];
+          return `${["2'şer", "3'er", "5'er"][i - 1]} sayınca $30$'a varılır. $31 = ${p} \\cdot ${30 / p} + 1$: kalan $1$.`;
+        },
+      },
       rule: 'Asal sayıların sonu yoktur: her sonlu asal listesinin dışında bir asal daha vardır.',
     },
     {
@@ -466,6 +633,7 @@ const ergi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'En sık hata: değili yanlış kurmak. "**Her** $n$ için $P(n)$" önermesinin değili "**en az bir** $n$ için $P(n)$ değil"dir; "hiçbir $n$ için $P(n)$" değildir.\n\nYanlış varsayımdan yola çıkarsan bulduğun çelişki hiçbir şey ispatlamaz.',
+      viz: { t: 'dots', groups: [8], perRow: 8, strike: 1, labels: ['7 doğru, 1 karşı örnek'] },
       rule: '"Her n için P(n)" önermesinin değili "en az bir n için P(n) değil"dir.',
     },
     {
@@ -480,12 +648,42 @@ const ergi: Lesson = {
       tag: 'tarih',
       when: 'MÖ 450 dolayı',
       who: 'Pisagorcular',
-      text: 'Pisagorcular her uzunluğun iki tam sayının oranı olduğuna inanırdı. Kenarı $1$ olan karenin köşegeni bu inancı yıktı.\n\nAnlatılana göre bu buluş okulu sarstı. **İrrasyonel** sayıların keşfi, olmayana erginin bilinen ilk büyük başarılarındandır.',
+      text: 'Pisagorcular her uzunluğun iki tam sayının oranı olduğuna inanırdı. Kenarı $1$ olan karenin köşegeni bu inancı yıktı. Tahtada: köşegen pergelle sayı doğrusuna indirilir.\n\nAnlatılana göre bu buluş okulu sarstı. **İrrasyonel** sayıların keşfi, olmayana erginin bilinen ilk büyük başarılarındandır.',
+      viz: {
+        t: 'plot',
+        x: [-0.25, 1.75],
+        y: [-0.25, 1.25],
+        equal: true,
+        tick: 0.5,
+        xLabel: '',
+        yLabel: '',
+        segs: [
+          { a: [0, 0], b: [1, 0], tone: 'ok' },
+          { a: [1, 0], b: [1, 1], tone: 'ok', label: '1' },
+          { a: [0, 0], b: [1, 1], tone: 'warn' },
+        ],
+        curves: [{ p: (t) => [Math.SQRT2 * Math.cos(t), Math.SQRT2 * Math.sin(t)], t: [0, Math.PI / 4], tone: 'warn', dash: true }],
+        pts: [{ x: Math.SQRT2, y: 0, label: '√2', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'A4 kâğıdının uzun kenarının kısa kenarına oranı $\\sqrt{2}$\'dir: kâğıdı ortadan katlayınca aynı oran korunur. Bu oran hiçbir tam sayı oranıyla tam yazılamaz.\n\nBilgisayar da $\\sqrt{2}$\'yi tam saklayamaz; hep yaklaşık bir değerle hesaplar.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1.4142, 0], C: [1.4142, 1], D: [0, 1], M: [0.7071, 0], N: [0.7071, 1] },
+        polys: [
+          { p: 'AMND', fill: 'acc' },
+          { p: 'MBCN', fill: 'info' },
+        ],
+        segs: [{ s: 'MN', dash: true }, { s: 'AB', label: '√2' }, { s: 'AD', label: '1' }, { s: 'DN', label: '√2/2' }],
+        texts: [
+          { at: [0.3536, 0.5], s: 'A5' },
+          { at: [1.0607, 0.5], s: 'A5' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'M', 'N'],
+      },
     },
     {
       k: 'explain',
@@ -581,6 +779,66 @@ const stairs = (n: number) => ({
   ]).flat(),
 });
 
+/** a row of dominoes: the first `fallen` of them lean to the right, each as far as the next one lets it */
+const dominoes = (fallen: number, total = 8) => {
+  const gap = 0.8; // from one domino to the next
+  const w = 0.2;
+  const h = 1.5;
+  // a domino turns about its lower right corner until its top touches the next one
+  const sin = (gap - w) / h;
+  const cos = Math.sqrt(1 - sin * sin);
+  const pts: Record<string, [number, number]> = { G1: [-0.3, 0], G2: [total * gap + 0.6, 0] };
+  const polys: { p: string; fill?: Tone; tone?: Tone }[] = [];
+  for (let i = 0; i < total; i++) {
+    const x = i * gap;
+    const corners: [number, number][] =
+      i < fallen
+        ? [
+            [x + w - w * cos, w * sin],
+            [x + w, 0],
+            [x + w + h * sin, h * cos],
+            [x + w - w * cos + h * sin, w * sin + h * cos],
+          ]
+        : [
+            [x, 0],
+            [x + w, 0],
+            [x + w, h],
+            [x, h],
+          ];
+    corners.forEach((c, j) => (pts[`${'ABCD'[j]}${i}`] = c));
+    polys.push(i < fallen ? { p: `A${i}B${i}C${i}D${i}`, fill: 'acc', tone: 'acc' } : { p: `A${i}B${i}C${i}D${i}` });
+  }
+  return {
+    t: 'geo' as const,
+    pts,
+    polys,
+    segs: [{ s: 'G1G2', tone: 'dim' as const }],
+    texts: [...Array.from({ length: total }, (_, i) => ({ at: [i * gap + w / 2, -0.3] as [number, number], s: String(i + 1), tone: 'dim' as const })), { at: [total * gap + 0.3, 0.75] as [number, number], s: '…' }],
+    hide: Object.keys(pts),
+  };
+};
+
+const TONES4: Tone[] = ['acc', 'info', 'ok', 'vio'];
+/** the first n odd numbers as L shapes on a board: together they fill an n×n square */
+const oddLs = (n: number, board: number) => ({
+  t: 'grid' as const,
+  w: board,
+  h: board,
+  rects: Array.from({ length: n }, (_, i) =>
+    i === 0
+      ? [{ x: 0, y: 0, w: 1, h: 1, tone: TONES4[0], label: '1' }]
+      : [
+          { x: i, y: 0, w: 1, h: i + 1, tone: TONES4[i % 4] },
+          { x: 0, y: i, w: i, h: 1, tone: TONES4[i % 4], label: String(2 * i + 1) },
+        ],
+  ).flat(),
+});
+
+/** the first rows of Pascal's triangle; 3 + 3 = 6 is marked */
+const PASCAL = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]].flatMap((row, r) =>
+  row.map((v, j) => ({ at: [j - r / 2, -0.75 * r] as [number, number], s: String(v), tone: (r === 3 && (j === 1 || j === 2) ? 'ok' : r === 4 && j === 2 ? 'warn' : 'fg') as Tone })),
+);
+
 const tumevarim: Lesson = {
   id: 'ileri-tumevarim',
   goal: 'Tümevarım ilkesini anlatabilir; taban adımı ve tümevarım adımıyla bir toplam formülünü ispatlayabilirsin.',
@@ -588,23 +846,53 @@ const tumevarim: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Sonsuz uzunlukta bir sıra domino taşı düşün. Hepsinin devrileceğinden nasıl emin olursun? Hepsini tek tek izleyemezsin.\n\nİki şey yeter: **ilk taş** devrilir ve **her taş** devrilince bir sonrakini devirir.',
-      viz: { t: 'numline', min: 0, max: 6, marks: [{ x: 1, label: 'ilk taş', tone: 'ok' }], jumps: [{ from: 1, to: 2 }, { from: 2, to: 3 }, { from: 3, to: 4 }, { from: 4, to: 5 }, { from: 5, to: 6 }] },
+      text: 'Sonsuz uzunlukta bir sıra domino taşı düşün. Hepsinin devrileceğinden nasıl emin olursun? Hepsini tek tek izleyemezsin.\n\nİki şey yeter: **ilk taş** devrilir ve **her taş** devrilince bir sonrakini devirir. Oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Devrilen taş', min: 0, max: 8, value: 0 },
+        play: true,
+        view: (v) => dominoes(v),
+        caption: (v) => (v === 0 ? 'Henüz hiçbir taş devrilmedi.' : v < 8 ? `İlk $${v}$ taş devrildi; $${v}$. taş $${v + 1}$. taşı devirir.` : 'Her taş sonrakini devirir: sıra ne kadar uzun olsa da hepsi devrilir.'),
+      },
     },
     {
       k: 'explain',
       text: 'Bir formül bul: $1 + 2 + \\dots + n$. Merdiveni iki kez çiz; ikincisini ters çevir. İkisi birlikte $n \\times (n+1)$ dikdörtgeni olur.\n\nMerdiven dikdörtgenin yarısıdır. Sürgüyle $n$\'yi değiştir.',
-      viz: { t: 'dyn', param: { label: '$n$', min: 1, max: 8, value: 4 }, view: (n) => stairs(n), caption: (n) => `$1 + \\dots + ${n} = \\frac{${n} \\cdot ${n + 1}}{2} = ${(n * (n + 1)) / 2}$` },
+      viz: { t: 'dyn', param: { label: 'n', min: 1, max: 8, value: 4 }, view: (n) => stairs(n), caption: (n) => `$1 + \\dots + ${n} = \\frac{${n} \\cdot ${n + 1}}{2} = ${(n * (n + 1)) / 2}$` },
       rule: '$1 + 2 + \\dots + n = \\frac{n(n+1)}{2}$',
     },
     {
       k: 'explain',
       text: '$P(n)$, $n$\'ye bağlı bir önerme olsun. **Tümevarım ilkesi**:\n\n- **Taban adımı**: $P(1)$ doğru.\n- **Tümevarım adımı**: her $k \\geq 1$ için, $P(k)$ doğruysa $P(k+1)$ de doğru.\n\nİkisi ispatlanırsa $P(n)$ her $n \\geq 1$ için doğrudur. $P(k)$ varsayımına **tümevarım hipotezi** denir.',
       rule: 'Tümevarım: P(1) doğruysa ve her k için P(k) ⇒ P(k+1) ise, P(n) her n ≥ 1 için doğrudur.',
+      viz: {
+        t: 'geo',
+        pts: { A1: [0.6, 0], B1: [1.4, 0], A2: [2.6, 0], B2: [3.4, 0], A3: [4.6, 0], B3: [5.4, 0], A4: [6.6, 0], B4: [7.4, 0] },
+        segs: [
+          { s: 'A1B1', arrow: true, tone: 'acc' },
+          { s: 'A2B2', arrow: true, tone: 'acc' },
+          { s: 'A3B3', arrow: true, tone: 'acc' },
+          { s: 'A4B4', arrow: true, tone: 'acc' },
+        ],
+        texts: [
+          { at: [0, 0], s: 'P(1)', tone: 'ok' },
+          { at: [2, 0], s: 'P(2)' },
+          { at: [4, 0], s: 'P(3)' },
+          { at: [6, 0], s: 'P(4)' },
+          { at: [8, 0], s: '…' },
+          { at: [0, -0.7], s: 'taban', tone: 'ok' },
+          { at: [1, 0.55], s: 'adım', tone: 'acc' },
+          { at: [3, 0.55], s: 'adım', tone: 'acc' },
+          { at: [5, 0.55], s: 'adım', tone: 'acc' },
+          { at: [7, 0.55], s: 'adım', tone: 'acc' },
+        ],
+        hide: ['A1', 'B1', 'A2', 'B2', 'A3', 'B3', 'A4', 'B4'],
+      },
     },
     {
       k: 'quiz',
       text: 'Biri tümevarım adımını ($P(k) \\Rightarrow P(k+1)$) ispatladı ama taban adımını hiç denetlemedi. Ne söylenebilir?',
+      viz: dominoes(0),
       options: ['Önerme her $n$ için doğrudur.', 'Önerme yalnız çift $n$ için doğrudur.', 'Hiçbir şey: hiçbir taşın devrildiği bilinmiyor.', 'Önerme her $n$ için yanlıştır.', 'Önerme $n = 2$\'den başlayarak doğrudur.'],
       answer: 2,
       why: 'Adım yalnız "bir taş devrilirse sonraki de devrilir" der. İlk taş devrilmezse zincir başlamaz. Örnek: "$n = n + 1$" önermesi için adım çalışır ($k = k + 1$ ise $k + 1 = k + 2$) ama önerme hiçbir $n$ için doğru değildir.',
@@ -624,32 +912,54 @@ const tumevarim: Lesson = {
     {
       k: 'input',
       text: '$1 + 2 + 3 + \\dots + 100$ toplamı kaçtır?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [3, 0], C: [3, 1.2], D: [0, 1.2] },
+        polys: [
+          { p: 'ABC', fill: 'acc' },
+          { p: 'ACD', fill: 'info' },
+        ],
+        segs: [
+          { s: 'AB', label: '100' },
+          { s: 'BC', label: '101' },
+        ],
+        texts: [
+          { at: [2.1, 0.3], s: '1 + 2 + … + 100', tone: 'acc' },
+          { at: [0.85, 0.9], s: 'aynı toplam', tone: 'info' },
+        ],
+        hide: ['A', 'B', 'C', 'D'],
+        note: 'Şekil ölçekli değildir.',
+      },
       answer: 5050,
       hints: ['Formül: $\\frac{n(n+1)}{2}$, burada $n = 100$.'],
       solution: '$\\frac{100 \\cdot 101}{2} = 5050$',
     },
     {
       k: 'explain',
-      text: 'Tek sayıları topla: $1 = 1$, $1 + 3 = 4$, $1 + 3 + 5 = 9$. Hep tam kare çıkıyor.\n\nŞekilde her renk bir L harfidir. Bir kareye L eklemek onu bir büyük kareye çevirir: $k^2 + (2k + 1) = (k+1)^2$.',
+      text: 'Tek sayıları topla: $1 = 1$, $1 + 3 = 4$, $1 + 3 + 5 = 9$. Hep tam kare çıkıyor.\n\nŞekilde her renk bir L harfidir. Oynat: bir kareye L eklemek onu bir büyük kareye çevirir: $k^2 + (2k + 1) = (k+1)^2$.',
       viz: {
-        t: 'grid',
-        w: 4,
-        h: 4,
-        rects: [
-          { x: 0, y: 0, w: 1, h: 1, tone: 'acc', label: '1' },
-          { x: 1, y: 0, w: 1, h: 2, tone: 'info' },
-          { x: 0, y: 1, w: 1, h: 1, tone: 'info', label: '3' },
-          { x: 2, y: 0, w: 1, h: 3, tone: 'ok' },
-          { x: 0, y: 2, w: 2, h: 1, tone: 'ok', label: '5' },
-          { x: 3, y: 0, w: 1, h: 4, tone: 'vio' },
-          { x: 0, y: 3, w: 3, h: 1, tone: 'vio', label: '7' },
-        ],
+        t: 'dyn',
+        param: { label: 'n', min: 1, max: 9, value: 4 },
+        play: true,
+        view: (n) => oddLs(n, 9),
+        caption: (n) => (n === 1 ? '$1 = 1^2$' : `$1 + ${n === 2 ? '' : '\\dots + '}${2 * n - 1} = ${n}^2 = ${n * n}$`),
       },
       rule: '$1 + 3 + 5 + \\dots + (2n - 1) = n^2$',
     },
     {
       k: 'example',
       text: '**Teorem.** Her $n \\geq 1$ için $1 + 3 + \\dots + (2n - 1) = n^2$.',
+      viz: {
+        t: 'grid',
+        w: 4,
+        h: 4,
+        rects: [
+          { x: 0, y: 0, w: 3, h: 3, tone: 'acc', label: '9' },
+          { x: 3, y: 0, w: 1, h: 4, tone: 'info' },
+          { x: 0, y: 3, w: 3, h: 1, tone: 'info', label: '7' },
+        ],
+        note: 'k = 3: 9 + 7 = 16 = 4²',
+      },
       lines: [
         'Taban: $n = 1$. Sol yan $1$, sağ yan $1^2 = 1$. Doğru.',
         'Hipotez: $1 + 3 + \\dots + (2k - 1) = k^2$ olsun.',
@@ -662,6 +972,30 @@ const tumevarim: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Ünlü bir yanlış "ispat": "Her at sürüsünde bütün atlar aynı renktir." Adımda $k + 1$ at, ortak atları olan iki $k$\'lık gruba bölünür.\n\nHata: $k = 1$ iken iki grubun ortak atı yoktur. Adım **her** $k$ için çalışmalıdır; tek bir kopuk halka zinciri koparır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'k', min: 1, max: 6, value: 3 },
+        view: (k) => {
+          // k + 1 horses in a row: the first k in one group, the last k in the other
+          const pts: Record<string, [number, number]> = { P: [0.3, -1.25], Q: [7.7, 1.25], A: [(1 + k) / 2, 0.12], B: [(3 + k) / 2, -0.12] };
+          for (let i = 1; i <= k + 1; i++) pts[`H${i}`] = [i, 0];
+          return {
+            t: 'geo',
+            pts,
+            ellipses: [
+              { c: 'A', rx: (k - 1) / 2 + 0.45, ry: 0.62, tone: 'acc', fill: 'acc' },
+              { c: 'B', rx: (k - 1) / 2 + 0.45, ry: 0.62, tone: 'info', fill: 'info' },
+            ],
+            circles: Array.from({ length: k + 1 }, (_, i) => ({ c: `H${i + 1}`, r: 0.2, fill: 'fg' as const })),
+            texts: [
+              { at: [1, 1.05], s: `ilk ${k} at`, tone: 'acc' },
+              { at: [k + 1, -1.05], s: `son ${k} at`, tone: 'info' },
+            ],
+            hide: Object.keys(pts),
+          };
+        },
+        caption: (k) => (k === 1 ? '$k = 1$: $2$ at. İki grubun ortak atı **yok**; zincir burada kopar.' : `$k = ${k}$: $${k + 1}$ at. İki grubun $${k - 1}$ ortak atı var.`),
+      },
     },
     {
       k: 'quiz',
@@ -675,12 +1009,25 @@ const tumevarim: Lesson = {
       tag: 'tarih',
       when: '1000 dolayı – 17. yüzyıl',
       who: 'el-Kerecî, Pascal',
-      text: '1000 dolayında el-Kerecî, binom katsayıları ve küplerin toplamı için bir sonraki adımı öncekinden çıkaran akıl yürütmeler kullandı.\n\n17. yüzyılda Pascal, aritmetik üçgen üzerine yazdığı çalışmada yöntemi açıkça uyguladı: önce ilk durum, sonra "bir durumdan sonrakine".',
+      text: '1000 dolayında el-Kerecî, binom katsayıları ve küplerin toplamı için bir sonraki adımı öncekinden çıkaran akıl yürütmeler kullandı.\n\n17. yüzyılda Pascal, aritmetik üçgen (tahtada) üzerine yazdığı çalışmada yöntemi açıkça uyguladı: önce ilk durum, sonra "bir durumdan sonrakine".',
+      viz: { t: 'geo', pts: { P: [-2.6, -3.2], Q: [2.6, 0.2] }, texts: PASCAL, hide: ['P', 'Q'] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Bilgisayar programlarındaki döngülerin doğruluğu tümevarımla ispatlanır: döngü başında bir koşul doğrudur ve her tur onu korur. Öyleyse döngü bitince de doğrudur.\n\nBileşik faiz formülü $A(1 + r)^n$ da yıl yıl tümevarımla çıkar.',
+      text: 'Bilgisayar programlarındaki döngülerin doğruluğu tümevarımla ispatlanır: döngü başında bir koşul doğrudur ve her tur onu korur. Öyleyse döngü bitince de doğrudur.\n\nBileşik faiz formülü $A(1 + r)^n$ da yıl yıl tümevarımla çıkar. Tahtada her sütun bir öncekinin $1{,}1$ katı.',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        title: '1000 TL, yıllık %10 bileşik faiz',
+        unit: 'TL',
+        data: [
+          { label: 'başta', value: 1000 },
+          { label: '1. yıl', value: 1100 },
+          { label: '2. yıl', value: 1210 },
+          { label: '3. yıl', value: 1331 },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -802,6 +1149,25 @@ const tumevarim: Lesson = {
 };
 
 // ---------------------------------------------------------------- Güvercin yuvası
+const MONTHS = ['O', 'Ş', 'M', 'N', 'M', 'H', 'T', 'A', 'E', 'E', 'K', 'A'];
+/** 13 learners in the upper row, the 12 months under them: one learner has no month of her own */
+const classAndMonths = {
+  t: 'grid' as const,
+  w: 13,
+  h: 2,
+  cells: Array.from({ length: 13 }, (_, i) => [i, 1] as [number, number]),
+  rects: MONTHS.map((m, i) => ({ x: i, y: 0, w: 1, h: 1, tone: 'info' as const, label: m })),
+  note: 'Üstte 13 öğrenci, altta 12 ay',
+};
+/** five objects in four boxes, in different ways */
+const FIVE_IN_FOUR = [
+  [2, 1, 1, 1],
+  [1, 1, 1, 2],
+  [1, 3, 0, 1],
+  [0, 0, 5, 0],
+  [1, 2, 2, 0],
+];
+
 const guvercin: Lesson = {
   id: 'ileri-guvercin',
   goal: 'Güvercin yuvası ilkesini ve genelleştirilmiş biçimini ispatlayabilir, "en az kaç" sorularında kullanabilirsin.',
@@ -810,20 +1176,36 @@ const guvercin: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir sınıfta 13 öğrenci var. İkisinin aynı ayda doğduğundan emin olabilir misin?\n\nKimsenin doğum gününü bilmeden cevap: **evet**. Nasıl bu kadar emin olabiliyoruz?',
+      viz: classAndMonths,
     },
     {
       k: 'explain',
       text: '**Güvercin yuvası ilkesi**: $n + 1$ güvercin $n$ yuvaya girerse, en az bir yuvada en az $2$ güvercin vardır.\n\nŞekilde 5 güvercin, 4 yuva. Nasıl dağıtırsan dağıt, bir yuva kalabalık olur.',
-      viz: { t: 'dots', groups: [2, 1, 1, 1], perRow: 2, labels: ['1. yuva', '2. yuva', '3. yuva', '4. yuva'] },
+      viz: { t: 'dots', groups: [2, 1, 1, 1], perRow: 2, labels: ['1.', '2.', '3.', '4.'] },
       rule: 'Güvercin yuvası: n + 1 nesne n kutuya konursa bir kutuda en az 2 nesne olur.',
     },
     {
       k: 'explain',
-      text: '**İspat** (olmayana ergi): Her yuvada en çok $1$ güvercin olsun. O zaman toplam güvercin sayısı en çok $n$ olur.\n\nAma $n + 1$ güvercin var ve $n + 1 > n$. Çelişki. Öyleyse bir yuvada en az $2$ güvercin vardır.',
+      text: '**İspat** (olmayana ergi): Her yuvada en çok $1$ güvercin olsun. O zaman toplam güvercin sayısı en çok $n$ olur.\n\nAma $n + 1$ güvercin var ve $n + 1 > n$. Çelişki. Öyleyse bir yuvada en az $2$ güvercin vardır. Tahtada $n = 8$: oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Güvercin', min: 1, max: 9, value: 4 },
+        play: true,
+        view: (v) => ({
+          t: 'grid',
+          w: 8,
+          h: 2,
+          cells: Array.from({ length: Math.min(v, 8) }, (_, i) => [i, 0] as [number, number]),
+          rects: v > 8 ? [{ x: 3, y: 1, w: 1, h: 1, tone: 'warn', label: '9.' }] : [],
+          note: 'Her sütun bir yuva: 8 yuva',
+        }),
+        caption: (v) => (v <= 8 ? `$${v}$ güvercin, $8$ yuva: her yuvada en çok $1$ güvercin.` : '$9$. güvercine boş yuva yok: bir yuvada $2$ güvercin.'),
+      },
     },
     {
       k: 'quiz',
       text: '13 öğrenciyi doğdukları aya göre ayırıyorsun. Hangisi **kesin** doğrudur?',
+      viz: classAndMonths,
       options: ['Her ayda en az bir öğrenci doğmuştur.', 'En az iki öğrenci aynı ayda doğmuştur.', 'Ocak\'ta iki öğrenci doğmuştur.', 'En az üç öğrenci aynı ayda doğmuştur.', 'Hiçbir ayda ikiden çok öğrenci yoktur.'],
       answer: 1,
       why: 'Yuva: 12 ay. Güvercin: 13 öğrenci. $13 > 12$, öyleyse bir ayda en az 2 öğrenci vardır. Hangi ay olduğunu ilke söylemez; üç kişi olması da gerekmez.',
@@ -834,7 +1216,7 @@ const guvercin: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Nesne sayısı', min: 4, max: 21, value: 9 },
-        view: (n) => ({ t: 'dots', groups: [0, 1, 2, 3].map((i) => Math.floor(n / 4) + (i < n % 4 ? 1 : 0)), perRow: 3, labels: ['1. kutu', '2. kutu', '3. kutu', '4. kutu'] }),
+        view: (n) => ({ t: 'dots', groups: [0, 1, 2, 3].map((i) => Math.floor(n / 4) + (i < n % 4 ? 1 : 0)), perRow: 3, labels: n < 8 ? ['1.', '2.', '3.', '4.'] : ['1. kutu', '2. kutu', '3. kutu', '4. kutu'] }),
         caption: (n) => `$${n}$ nesne, $4$ kutu: en kalabalık kutuda en az $\\lceil ${n}/4 \\rceil = ${Math.ceil(n / 4)}$ nesne.`,
       },
       rule: 'Genel güvercin yuvası: n nesne k kutuya konursa bir kutuda en az ⌈n/k⌉ nesne olur.',
@@ -842,6 +1224,7 @@ const guvercin: Lesson = {
     {
       k: 'example',
       text: '100 kişi var. Aynı ayda doğmuş en az kaç kişi olduğu kesindir?',
+      viz: { t: 'chart', kind: 'hist', title: 'En eşit dağılım: 4 ayda 9, 8 ayda 8 kişi', data: MONTHS.map((m, i) => ({ label: m, value: i < 4 ? 9 : 8 })) },
       lines: [
         'Kutular aylar: $k = 12$. Nesneler kişiler: $n = 100$.',
         'Kişileri aylara olabildiğince eşit dağıt: $12 \\cdot 8 = 96$.',
@@ -861,6 +1244,17 @@ const guvercin: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'İlke **hangi** kutunun kalabalık olduğunu söylemez; yalnız böyle bir kutunun **var** olduğunu söyler.\n\nAyrıca nesne sayısı kutu sayısını aşmalı: 12 kişi 12 farklı ayda doğmuş olabilir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Dağılım', min: 1, max: 5, value: 1 },
+        view: (i) => ({ t: 'dots', groups: FIVE_IN_FOUR[i - 1], perRow: 3, labels: ['1.', '2.', '3.', '4.'] }),
+        caption: (i) => {
+          const d = FIVE_IN_FOUR[i - 1];
+          const most = Math.max(...d);
+          const boxes = d.flatMap((x, j) => (x === most ? [`${j + 1}.`] : []));
+          return `$5$ nesne, $4$ kutu. En kalabalık: ${boxes.join(' ve ')} kutu ($${most}$ nesne).`;
+        },
+      },
     },
     {
       k: 'explain',
@@ -876,6 +1270,18 @@ const guvercin: Lesson = {
     {
       k: 'quiz',
       text: 'Kenarı $2$ olan bir karenin içine $5$ nokta koyuyorsun. Hangisi **kesin** doğrudur?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [2, 0], C: [2, 2], D: [0, 2], E: [1, 0], F: [1, 2], G: [0, 1], H: [2, 1] },
+        polys: ['ABCD'],
+        segs: [
+          { s: 'EF', dash: true, tone: 'dim' },
+          { s: 'GH', dash: true, tone: 'dim' },
+          { s: 'AB', label: '2' },
+          { s: 'BC', label: '2' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+      },
       options: ['Noktalardan biri karenin merkezindedir.', 'Üç nokta aynı küçük karededir.', 'Her iki noktanın arası en az $1$\'dir.', 'Hiçbir iki noktanın arası $\\sqrt{2}$\'den küçük değildir.', 'Arası en çok $\\sqrt{2}$ olan iki nokta vardır.'],
       answer: 4,
       why: '4 küçük kare yuvadır, 5 nokta güvercindir. İki nokta aynı küçük karededir ve küçük karenin köşegeni $\\sqrt{2}$\'dir. Diğer seçenekler noktalar uygun yerleştirilince bozulur.',
@@ -885,12 +1291,52 @@ const guvercin: Lesson = {
       tag: 'tarih',
       when: '1834 dolayı',
       who: 'Peter Gustav Lejeune Dirichlet',
-      text: 'Fikir daha eskidir ama ilk kez açıkça Dirichlet\'nin sayılar kuramı çalışmalarında bir ilke olarak kullanıldı. Almancada adı "çekmece ilkesi"dir.\n\nDirichlet onu, kesirlerle gerçel sayılara ne kadar iyi yaklaşılabileceğini ispatlamak için kullandı.',
+      text: 'Fikir daha eskidir ama ilk kez açıkça Dirichlet\'nin sayılar kuramı çalışmalarında bir ilke olarak kullanıldı. Almancada adı "çekmece ilkesi"dir.\n\nDirichlet onu, kesirlerle gerçel sayılara ne kadar iyi yaklaşılabileceğini ispatlamak için kullandı. Tahtada $k\\sqrt{2}$\'nin kesir kısımları, $k = 0, \\dots, 5$: 6 sayı, 5 aralık.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 1,
+        step: 0.2,
+        marks: [
+          { x: 0, label: '0', tone: 'warn' },
+          { x: 0.0711, label: '5', tone: 'warn' },
+          { x: 0.2426, label: '3' },
+          { x: 0.4142, label: '1' },
+          { x: 0.6569, label: '4' },
+          { x: 0.8284, label: '2' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Her dosyayı küçülten kayıpsız sıkıştırma programı yoktur. $n$ bitlik $2^n$ dosya vardır; daha kısa dosyaların sayısı $2^n - 1$\'dir. İki dosya aynı çıktıya düşer ve geri açılamaz.\n\nŞifrelemedeki özet (hash) fonksiyonlarında çakışmaların var olması da aynı nedenledir.',
+      text: 'Her dosyayı küçülten kayıpsız sıkıştırma programı yoktur. $n$ bitlik $2^n$ dosya vardır; daha kısa dosyaların sayısı $2^n - 1$\'dir. İki dosya aynı çıktıya düşer ve geri açılamaz (tahtada $n = 2$).\n\nŞifrelemedeki özet (hash) fonksiyonlarında çakışmaların var olması da aynı nedenledir.',
+      viz: {
+        t: 'geo',
+        pts: { L: [0, 0], R: [4, -0.2], A1: [0.45, 1.5], B1: [3.35, 0.9], A2: [0.45, 0.5], B2: [3.6, -0.15], A3: [0.45, -0.5], B3: [3.6, -1.05], A4: [0.45, -1.5], B4: [3.6, -1.35] },
+        ellipses: [
+          { c: 'L', rx: 0.9, ry: 2.1, tone: 'acc' },
+          { c: 'R', rx: 0.9, ry: 1.7, tone: 'info' },
+        ],
+        segs: [
+          { s: 'A1B1', arrow: true },
+          { s: 'A2B2', arrow: true },
+          { s: 'A3B3', arrow: true },
+          { s: 'A4B4', arrow: true, tone: 'err' },
+        ],
+        texts: [
+          { at: [0, 2.5], s: '2 bitlik: 4 dosya', tone: 'acc' },
+          { at: [4, 2.5], s: 'daha kısa: 3 dosya', tone: 'info' },
+          { at: [0, 1.5], s: '00' },
+          { at: [0, 0.5], s: '01' },
+          { at: [0, -0.5], s: '10' },
+          { at: [0, -1.5], s: '11' },
+          { at: [4, 0.8], s: 'boş' },
+          { at: [4, -0.2], s: '0' },
+          { at: [4, -1.2], s: '1' },
+        ],
+        hide: ['L', 'R', 'A1', 'B1', 'A2', 'B2', 'A3', 'B3', 'A4', 'B4'],
+      },
     },
     {
       k: 'explain',
@@ -978,15 +1424,29 @@ const karsi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Arkadaşın diyor ki: "Her asal sayı tektir." $3, 5, 7, 11, 13$ hep tek.\n\nOnu yanıltmak için kaç örnek gerekir? Yalnız bir tane: $2$ asaldır ve çifttir.',
+      viz: {
+        t: 'numline',
+        min: 1,
+        max: 14,
+        labelEvery: 1,
+        marks: [
+          { x: 2, label: 'çift asal', tone: 'warn' },
+          { x: 3, tone: 'ok' },
+          { x: 5, tone: 'ok' },
+          { x: 7, tone: 'ok' },
+          { x: 11, tone: 'ok' },
+          { x: 13, tone: 'ok' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: '"**Her** $x$ için $P(x)$" biçimindeki önermeyi çürütmek için $P$\'nin yanlış olduğu **tek bir** $x$ yeter. Bu $x$\'e **karşı örnek** denir.\n\nSürgüyle dene: "$2^n > n^2$" önermesi $n = 1$\'de doğru, sonra bozuluyor.',
       viz: {
         t: 'dyn',
-        param: { label: '$n$', min: 1, max: 8, value: 3 },
-        view: (n) => ({ t: 'table', head: ['$n$', '$2^n$', '$n^2$', '$2^n > n^2$?'], rows: [[`$${n}$`, `$${2 ** n}$`, `$${n * n}$`, 2 ** n > n * n ? 'doğru' : '**yanlış**']] }),
-        caption: (n) => (2 ** n > n * n ? `$n = ${n}$ önermeyi sağlıyor.` : `$n = ${n}$ bir karşı örnektir.`),
+        param: { label: 'n', min: 1, max: 8, value: 3 },
+        view: (n) => ({ t: 'chart', kind: 'bar', data: [{ label: '2ⁿ', value: 2 ** n }, { label: 'n²', value: n * n }] }),
+        caption: (n) => `$2^{${n}} = ${2 ** n}$, $${n}^2 = ${n * n}$: ${2 ** n > n * n ? `$n = ${n}$ önermeyi sağlıyor.` : `$n = ${n}$ bir **karşı örnektir**.`}`,
       },
       rule: '"Her x için P(x)" önermesini çürütmek için tek bir karşı örnek yeter.',
     },
@@ -1003,11 +1463,12 @@ const karsi: Lesson = {
       when: '1966',
       who: 'L. J. Lander ve T. R. Parkin',
       text: 'Euler 18. yüzyılda şunu sandı: bir 5. kuvveti başka 5. kuvvetlerin toplamı olarak yazmak için en az 5 terim gerekir.\n\nSanı yaklaşık 200 yıl ayakta kaldı. 1966\'da bilgisayar aramasıyla 4 terimli bir karşı örnek bulundu. Tek bir eşitlik sanıyı yıktı.',
-      viz: { t: 'formula', tex: '27^5 + 84^5 + 110^5 + 133^5 = 144^5' },
+      viz: { t: 'formula', tex: '\\begin{gathered} 27^5 + 84^5 + 110^5 \\\\ + \\, 133^5 = 144^5 \\end{gathered}' },
     },
     {
       k: 'input',
       text: 'Karşı örneği kısmen denetle. $27^5 + 84^5 + 110^5 + 133^5$ toplamının **son basamağı** kaçtır? (İpucu: bir sayının 5. kuvveti, sayının son basamağıyla biter.)',
+      viz: { t: 'table', head: ['$d$', '$2$', '$3$', '$4$', '$7$'], rows: [['$d^5$', '$32$', '$243$', '$1024$', '$16807$']] },
       answer: 4,
       hints: ['Son basamaklar: $7$, $4$, $0$, $3$. Bunların 5. kuvvetleri de $7$, $4$, $0$, $3$ ile biter.', '$7 + 4 + 0 + 3 = 14$'],
       solution: 'Son basamaklar $7 + 4 + 0 + 3 = 14$, yani toplam $4$ ile biter. $144^5$ de $4^5 = 1024$ gibi $4$ ile biter. Denetim tutarlı.',
@@ -1015,6 +1476,7 @@ const karsi: Lesson = {
     {
       k: 'example',
       text: 'Bir "ispat": $1 = 2$. Hatayı bul.',
+      viz: { t: 'balance', left: '1 + 1', right: '1', tilt: -1 },
       lines: [
         '$a = b$ olsun; ikisi de $1$.',
         'İki yanı $a$ ile çarp: $a^2 = ab$',
@@ -1033,13 +1495,56 @@ const karsi: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Bir eşitliğin iki yanını bir ifadeyle bölmek ancak ifade sıfır değilse geçerlidir. Yanlış ispatların en sık gizli tuzağı budur.\n\nBir ispat yanlış bir sonuca varıyorsa, en az bir adımı hatalıdır. Hatayı bulmak da bir matematik becerisidir.',
+      text: 'Bir eşitliğin iki yanını bir ifadeyle bölmek ancak ifade sıfır değilse geçerlidir. Yanlış ispatların en sık gizli tuzağı budur. Tahtada: sıfırla çarpınca $2$ de $1$ de $0$ olur; geri dönüş yok.\n\nBir ispat yanlış bir sonuca varıyorsa, en az bir adımı hatalıdır. Hatayı bulmak da bir matematik becerisidir.',
+      viz: {
+        t: 'geo',
+        pts: { L: [0, 0], R: [3.6, 0], A1: [0.35, 0.6], B1: [3.2, 0.1], A2: [0.35, -0.6], B2: [3.2, -0.1] },
+        ellipses: [
+          { c: 'L', rx: 0.8, ry: 1.4, tone: 'acc' },
+          { c: 'R', rx: 0.7, ry: 0.8, tone: 'info' },
+        ],
+        segs: [
+          { s: 'A1B1', arrow: true, tone: 'acc' },
+          { s: 'A2B2', arrow: true, tone: 'acc' },
+        ],
+        texts: [
+          { at: [0, 0.6], s: '2' },
+          { at: [0, -0.6], s: '1' },
+          { at: [3.6, 0], s: '0' },
+          { at: [1.8, 1.1], s: '× 0', tone: 'acc' },
+        ],
+        hide: ['L', 'R', 'A1', 'B1', 'A2', 'B2'],
+        note: '2 · 0 = 1 · 0, ama 2 ≠ 1',
+      },
       rule: 'Bir eşitliği bir ifadeye bölmeden önce o ifadenin sıfır olmadığını göster.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Tersi doğru değildir: karşı örnek **bulamamak** ispat değildir. Goldbach sanısı ("$2$\'den büyük her çift sayı iki asalın toplamıdır") bilgisayarla $10^{18}$ mertebesindeki sayılara kadar denendi.\n\nKarşı örnek bulunmadı; yine de ispatlanmadığı için hâlâ bir sanıdır.',
+      text: 'Tersi doğru değildir: karşı örnek **bulamamak** ispat değildir. Goldbach sanısı ("$2$\'den büyük her çift sayı iki asalın toplamıdır") bilgisayarla $10^{18}$ mertebesindeki sayılara kadar denendi. Oynat: $60$\'a kadar dene.\n\nKarşı örnek bulunmadı; yine de ispatlanmadığı için hâlâ bir sanıdır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çift sayı', min: 4, max: 60, step: 2, value: 20 },
+        play: true,
+        view: (n) => {
+          const [p, q] = goldbach(n);
+          return {
+            t: 'numline',
+            min: 0,
+            max: 60,
+            step: 10,
+            jumps: [
+              { from: 0, to: p, label: String(p), tone: 'acc' },
+              { from: p, to: n, label: String(q), tone: 'info' },
+            ],
+            marks: [{ x: n, tone: 'warn' }],
+          };
+        },
+        caption: (n) => {
+          const [p, q] = goldbach(n);
+          return `$${n} = ${p} + ${q}$: karşı örnek değil. Ama denemek ispat değildir.`;
+        },
+      },
       rule: 'Karşı örnek bulamamak ispat değildir.',
     },
     {
@@ -1053,6 +1558,7 @@ const karsi: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: 'Yazılım testi karşı örnek aramaktır. Başarısız tek bir test, programın hatalı olduğunu kesin gösterir. Ama Dijkstra\'nın dediği gibi, test hatanın varlığını gösterebilir, yokluğunu asla.\n\nŞifrelemede de bir yöntemi çökertmek için tek bir başarılı saldırı yeter.',
+      viz: { t: 'dots', groups: [12], perRow: 12, strike: 1, labels: ['11 test geçti, 1 test kaldı'] },
     },
     {
       k: 'explain',
