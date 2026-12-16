@@ -685,18 +685,19 @@ const moduler: Lesson = {
     },
     // remainders of large powers
     (r, lv) => {
-      const m = lv === 3 ? r.pick([3, 7, 9, 11, 13]) : 10;
-      const a = lv === 3 ? r.int(2, 30) : r.int(2, 9);
+      const m = lv === 3 ? r.pick([7, 9, 11, 13]) : 10;
+      let a = lv === 3 ? r.int(2, 30) : r.pick([2, 3, 4, 7, 8, 9]);
+      while (gcd(a, m) !== 1) a++;
       const k = lv === 1 ? r.int(10, 60) : r.int(100, lv === 2 ? 999 : 9999);
-      const cyc = cycle(a, m);
+      const cyc = m === 10 && a % 2 === 0 ? cycle(a, m).slice(0) : cycle(a, m);
       const ans = modpow(a, k, m);
-      const start = cyc.indexOf(modpow(a, cyc.length + 1, m));
-      const L = cyc.length - Math.max(start, 0);
+      const L = cyc.length;
+      const e = k % L || L;
       return numQ({
         text: lv === 3 ? `$${a}^{${k}}$ sayısının $${m}$${ek(m, 'e')} bölümünden kalan kaçtır?` : `$${a}^{${k}}$ sayısının son basamağı kaçtır?`,
         ans,
         wrong: [modpow(a, k + 1, m), modpow(a, k - 1, m), mod(k, m), mod(a, m)].filter((w) => w !== ans),
-        sol: [`$${a}^1, ${a}^2, \\dots$ kalanları mod $${m}$: $${cyc.join(', ')}$, sonra tekrar.`, `Döngü uzunluğu $${L}$.`, `$${k}$ üssünde $${a}^{${k}} \\equiv ${ans} \\pmod{${m}}$`],
+        sol: [`$${a}^1, ${a}^2, \\dots$ kalanları mod $${m}$: $${cyc.join(', ')}$, sonra tekrar.`, `Döngü uzunluğu $${L}$: $${k} = ${L} \\cdot ${Math.floor((k - e) / L)} + ${e}$`, `$${a}^{${k}} \\equiv ${a}^{${e}} \\equiv ${ans} \\pmod{${m}}$`],
       });
     },
     // the day of the week
@@ -725,7 +726,7 @@ const moduler: Lesson = {
         text: `Bugün ${DAYS[s]}. Bugünden $${Ntex}$ gün sonra haftanın hangi günü olur?`,
         right,
         wrong: wrong.slice(0, 4),
-        sol: [N ? `Her 7 günde aynı güne dönülür. $${Ntex} = ${Math.floor(N / 7)} \\cdot 7 + ${N % 7}$` : `$${Ntex}$ sayısının mod $7$ kalanını kuvvet döngüsüyle bul: $${mod(off, 7)}$.`, `${DAYS[s]} gününden $${mod(off, 7)}$ gün ileri: ${right}.`],
+        sol: [N ? `Her 7 günde aynı güne dönülür. $${Ntex} = ${Math.floor(N / 7)} \\cdot 7 + ${N % 7}$` : `$${Ntex}$ sayısının mod $7$ kalanını kuvvet döngüsüyle bul: $${mod(off, 7)}$.`, off === 7 ? `Kalan $0$: tam haftalar geçer, gün değişmez. Yine ${right}.` : `${DAYS[s]} gününden $${off}$ gün ileri: ${right}.`],
       });
     },
   ],
@@ -1017,7 +1018,7 @@ const eulerPhi: Lesson = {
         text: `$\\varphi(${n})$ kaçtır?`,
         ans: f,
         wrong: [n - 1, n - fs.length, fs.reduce((x, [p]) => x * (p - 1), 1), Math.floor(n / 2)].filter((w) => w !== f),
-        sol: [`$${n} = ${fact}$`, ...fs.map(([p, k]) => `$\\varphi(${p}${k > 1 ? `^{${k}}` : ''}) = ${p ** k - p ** (k - 1)}$`), `Aralarında asal çarpanların $\\varphi$\'leri çarpılır: $\\varphi(${n}) = ${f}$`],
+        sol: fs.length === 1 && fs[0][1] === 1 ? [`$${n}$ asal: $1, \\dots, ${n - 1}$ sayılarının hepsi $${n}$ ile aralarında asal.`, `$\\varphi(${n}) = ${n} - 1 = ${f}$`] : [`$${n} = ${fact}$`, ...fs.map(([p, k]) => `$\\varphi(${p}${k > 1 ? `^{${k}}` : ''}) = ${p ** k - p ** (k - 1)}$`), `Aralarında asal çarpanların $\\varphi$\'leri çarpılır: $\\varphi(${n}) = ${f}$`],
       });
     },
     // powers modulo n with Euler
@@ -1063,6 +1064,17 @@ const eulerPhi: Lesson = {
 };
 
 // ---------------------------------------------------------------- RSA
+/** b^e mod n shown by repeated squaring, in at most three lines */
+function powSteps(b: number, e: number, n: number): string[] {
+  const sq: string[] = [];
+  const used: string[] = [];
+  for (let k = 1; k <= e; k *= 2) {
+    sq.push(`${b}^{${k}} \\equiv ${modpow(b, k, n)}`);
+    if (e & k) used.push(`${b}^{${k}}`);
+  }
+  return [`Kareler (mod $${n}$): $${sq.join(', \\; ')}$`, `$${e}$ üssünü ikinin kuvvetlerine ayır: $${b}^{${e}} = ${used.join(' \\cdot ')}$`, `Çarp ve mod al: $${b}^{${e}} \\equiv ${modpow(b, e, n)} \\pmod{${n}}$`];
+}
+
 /** small RSA keys */
 function rsaKey(r: { pick<T>(l: readonly T[]): T }, lv: 1 | 2 | 3) {
   const ps = lv === 1 ? [3, 5, 7, 11] : lv === 2 ? [5, 7, 11, 13, 17] : [11, 13, 17, 19, 23, 29];
@@ -1075,7 +1087,8 @@ function rsaKey(r: { pick<T>(l: readonly T[]): T }, lv: 1 | 2 | 3) {
     if (!es.length) continue;
     const e = r.pick(es);
     const d = inv(e, f);
-    if (d === e) continue;
+    // every message is a fixed point when e - 1 is a multiple of lcm(p - 1, q - 1)
+    if (d === e || (e - 1) % (f / gcd(p - 1, q - 1)) === 0) continue;
     return { p, q, n: p * q, f, e, d };
   }
 }
@@ -1184,25 +1197,27 @@ const rsa: Lesson = {
     // encrypt
     (r, lv) => {
       const k = rsaKey(r, lv);
-      const m = r.int(2, k.n - 2);
+      let m = r.int(2, k.n - 2);
+      while (modpow(m, k.e, k.n) === m) m = r.int(2, k.n - 2);
       const c = modpow(m, k.e, k.n);
       return numQ({
         text: `Açık anahtar $(n, e) = (${k.n}, ${k.e})$. $m = ${m}$ mesajını şifrele: $c = m^e \\bmod n$ kaçtır?`,
         ans: c,
         wrong: [mod(m * k.e, k.n), modpow(m, k.e - 1, k.n), modpow(m, k.e, k.f), mod(c + 1, k.n)].filter((w) => w !== c),
-        sol: [`$${m}^{${k.e}} = ${tex(m ** k.e)}$`, `$${tex(m ** k.e)} \\bmod ${k.n} = ${c}$`, `Şifreli mesaj $c = ${c}$`],
+        sol: [...powSteps(m, k.e, k.n), `Şifreli mesaj $c = ${c}$`],
       });
     },
     // decrypt
     (r, lv) => {
       const k = rsaKey(r, lv);
-      const m = r.int(2, k.n - 2);
+      let m = r.int(2, k.n - 2);
+      while (modpow(m, k.e, k.n) === m) m = r.int(2, k.n - 2);
       const c = modpow(m, k.e, k.n);
       return numQ({
         text: `Gizli anahtar: $n = ${k.n}$, $d = ${k.d}$. Gelen şifreli mesaj $c = ${c}$. Asıl mesaj $m = c^d \\bmod n$ kaçtır?`,
         ans: m,
         wrong: [modpow(c, k.e, k.n), modpow(c, k.d, k.f), mod(c * k.d, k.n), modpow(c, k.d - 1, k.n)].filter((w) => w !== m),
-        sol: [`$m = ${c}^{${k.d}} \\bmod ${k.n}$: kareleri alıp çarparak hesapla.`, `$m = ${m}$`, `Denetle: $${m}^{${k.e}} \\bmod ${k.n} = ${c}$, şifreli mesaj tutuyor.`],
+        sol: [...powSteps(c, k.d, k.n), `$m = ${m}$`, `Denetle: $${m}^{${k.e}} \\bmod ${k.n} = ${c}$, şifreli mesaj tutuyor.`],
       });
     },
   ],
