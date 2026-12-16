@@ -20,18 +20,25 @@ const yarimCeyrek: Lesson = {
     {
       k: 'explain',
       text: 'Parçalanmamış şeye **bütün** denir: bir pide, bir elma, bir kâğıt.\n\nBütünü aynı büyüklükte parçalara böleriz. Bu parçalara **eş parça** denir.',
-      viz: { t: 'frac', items: [{ n: 4, d: 4, label: 'Bir bütün, 4 eş parça' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eş parça sayısı', min: 1, max: 8, value: 4 },
+        view: (v) => ({ t: 'frac', items: [{ n: 1, d: v, label: v === 1 ? 'bütün' : v === 2 ? 'yarım' : v === 4 ? 'çeyrek' : `${v} parça` }] }),
+        caption: (v) => (v === 1 ? 'Bütün henüz bölünmedi: tek parça.' : `Bütün ${v} eş parçaya bölündü. Boyalı olan bir eş parça.`),
+        play: true,
+      },
       rule: 'Bütünü aynı büyüklükte parçalara bölersek eş parçalar elde ederiz.',
     },
     {
       k: 'explain',
       text: 'Bir bütün **2 eş parçaya** bölünürse her parçaya **yarım** denir.\n\nİki yarım birleşince bir bütün olur.',
-      viz: { t: 'frac', items: [{ n: 1, d: 2, label: 'yarım' }, { n: 2, d: 2, label: '2 yarım = 1 bütün' }] },
+      viz: { t: 'frac', items: [{ n: 1, d: 2, label: 'yarım' }, { n: 2, d: 2, label: '1 bütün' }] },
       rule: 'Bütün 2 eş parçaya bölünürse her parça bir yarımdır. 2 yarım = 1 bütün.',
     },
     {
       k: 'quiz',
       text: 'Hangi şekilde boyalı parça **yarım**dır?',
+      viz: { t: 'frac', items: [{ n: 1, d: 2, label: 'A' }, { n: 1, d: 3, label: 'B' }, { n: 1, d: 4, label: 'C' }] },
       options: ['Bütün 2 eş parçaya bölünmüş, 1 parça boyalı', 'Bütün 3 eş parçaya bölünmüş, 1 parça boyalı', 'Bütün 4 eş parçaya bölünmüş, 1 parça boyalı', 'Bütün boyalı'],
       answer: 0,
       why: 'Yarım, bütünün 2 eş parçasından biridir. 3 veya 4 parça olsaydı her parça yarımdan küçük olurdu.',
@@ -39,13 +46,13 @@ const yarimCeyrek: Lesson = {
     {
       k: 'explain',
       text: 'Bir bütün **4 eş parçaya** bölünürse her parçaya **çeyrek** denir.\n\n2 çeyrek birleşince bir yarım olur. 4 çeyrek birleşince bir bütün olur.',
-      viz: { t: 'frac', items: [{ n: 1, d: 4, label: 'çeyrek' }, { n: 2, d: 4, label: '2 çeyrek = yarım' }, { n: 4, d: 4, label: '4 çeyrek = bütün' }] },
+      viz: { t: 'frac', items: [{ n: 1, d: 4, label: 'çeyrek' }, { n: 2, d: 4, label: 'yarım' }, { n: 4, d: 4, label: 'bütün' }] },
       rule: 'Bütün 4 eş parçaya bölünürse her parça bir çeyrektir. 2 çeyrek = 1 yarım, 4 çeyrek = 1 bütün.',
     },
     {
       k: 'quiz',
       text: 'Bir tarta 4 eş dilime kesildi. Bir dilimi yenirse yenen kısım tartanın neyidir?',
-      viz: { t: 'frac', items: [{ n: 1, d: 4 }], shape: 'pie' },
+      viz: { t: 'frac', items: [{ n: 1, d: 4, label: 'yenen' }], shape: 'pie' },
       options: ['Yarısı', 'Hepsi', 'Çeyreği', 'Hiçbiri'],
       answer: 2,
       why: 'Bütün 4 eş parçaya bölünmüş. Bir parça bir çeyrektir.',
@@ -73,7 +80,7 @@ const yarimCeyrek: Lesson = {
     {
       k: 'input',
       text: 'Bir bütün kaç çeyrekten oluşur?',
-      viz: { t: 'frac', items: [{ n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 4 }, { n: 1, d: 4 }] },
+      viz: { t: 'frac', items: [{ n: 1, d: 4, label: 'çeyrek' }, { n: 4, d: 4, label: '1 bütün' }] },
       answer: 4,
       hints: ['Çeyrek, bütünün 4 eş parçasından biridir.'],
       solution: 'Bütün 4 eş parçaya bölünürse her parça bir çeyrektir. Bir bütün $4$ çeyrektir.',
@@ -88,7 +95,8 @@ const yarimCeyrek: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Yarım ve çeyrek her yerde: yarım ekmek, çeyrek kilo peynir, saatte çeyrek geçe. Tarifte "yarım bardak süt" yazar.',
+      text: 'Yarım ve çeyrek her yerde: yarım ekmek, çeyrek kilo peynir, saatte çeyrek geçe. Tarifte "yarım bardak süt" yazar.\n\nSaatte yelkovan kadranın çeyreğini dolaşınca "çeyrek geçe" olur.',
+      viz: { t: 'clock', h: 9, m: 15 },
     },
     {
       k: 'quiz',
@@ -100,6 +108,7 @@ const yarimCeyrek: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'frac', items: [{ n: 2, d: 2, label: '2 yarım', tone: 'info' }, { n: 4, d: 4, label: '4 çeyrek', tone: 'ok' }, { n: 1, d: 1, label: '1 bütün' }] },
       text: '- Eş parçalar aynı büyüklüktedir.\n- 2 eş parçadan biri: **yarım**.\n- 4 eş parçadan biri: **çeyrek**.\n- 2 yarım = 4 çeyrek = 1 bütün.\n\nKarıştırma: **yarım** büyüktür, **çeyrek** küçüktür.',
     },
   ],
@@ -112,7 +121,7 @@ const yarimCeyrek: Lesson = {
       const pool = ['Yarım', 'Çeyrek', 'Bütün', 'İki bütün', 'Eş parça değil'].filter((x) => x !== key);
       return mcq({
         text: `${r.pick(['Pide', 'Pasta', 'Kâğıt', 'Çikolata'])} eş parçalara bölünmüş. Boyalı kısım bütünün neyidir?`,
-        viz: { t: 'frac', items: [{ n: nn, d: dd, tone: r.pick(['acc', 'info', 'ok'] as const) }], shape: r.bool() ? 'pie' : 'bar' },
+        viz: { t: 'frac', items: [{ n: nn, d: dd, label: '?', tone: r.pick(['acc', 'info', 'ok'] as const) }], shape: r.bool() ? 'pie' : 'bar' },
         right: key,
         wrong: pool,
         sol: [`Bütün ${dd} eş parçaya bölünmüş. ${nn} parça boyalı.`, key === 'Bütün' ? 'Parçaların hepsi boyalı: bütün.' : key === 'Yarım' ? 'Bütünün yarısı boyalı: yarım.' : 'Bütünün 4 eş parçasından biri: çeyrek.'],
@@ -164,13 +173,13 @@ const payPayda: Lesson = {
     {
       k: 'explain',
       text: 'Bu yazıya **kesir** denir. Kesir iki sayıyla yazılır.\n\nAlttaki sayı **payda**: bütün kaç eş parçaya bölündü.\nÜstteki sayı **pay**: bunlardan kaç parça alındı.\n\nAradaki çizgiye **kesir çizgisi** denir.',
-      viz: { t: 'frac', items: [{ n: 3, d: 8, label: 'pay 3, payda 8' }] },
+      viz: { t: 'frac', items: [{ n: 3, d: 8, label: '3/8' }] },
       rule: 'Kesirde payda, bütünün kaç eş parçaya bölündüğünü; pay, kaç parça alındığını gösterir.',
     },
     {
       k: 'quiz',
       text: 'Şekildeki boyalı kısım hangi kesirdir?',
-      viz: { t: 'frac', items: [{ n: 2, d: 5 }] },
+      viz: { t: 'frac', items: [{ n: 2, d: 5, label: '?' }] },
       options: ['$\\frac{2}{5}$', '$\\frac{5}{2}$', '$\\frac{3}{5}$', '$\\frac{2}{3}$'],
       answer: 0,
       why: 'Bütün 5 eş parçaya bölünmüş: payda $5$. Boyalı parça 2 tane: pay $2$. Kesir $\\frac{2}{5}$ olur.',
@@ -184,7 +193,7 @@ const payPayda: Lesson = {
     {
       k: 'input',
       text: 'Boyalı kısmı kesir olarak yaz. Yanıtı $3/8$ gibi yaz.',
-      viz: { t: 'frac', items: [{ n: 5, d: 6 }] },
+      viz: { t: 'frac', items: [{ n: 5, d: 6, label: '?' }] },
       answer: '5/6',
       lowest: true,
       hints: ['Önce parçaların hepsini say: bu payda olur.', 'Sonra boyalı parçaları say: bu pay olur.'],
@@ -227,11 +236,19 @@ const payPayda: Lesson = {
       when: 'MÖ 1650 dolayı',
       who: 'Kâtip Ahmes, Mısır',
       text: 'Mısırlılar payı 1 olan kesirleri çok kullandı. $\\frac{3}{4}$ kesrini $\\frac{1}{2} + \\frac{1}{4}$ diye yazdılar.\n\nKesirler, ekmeği ve tarlayı eşit paylaştırma ihtiyacından doğdu.',
+      viz: { t: 'frac', items: [{ n: 1, d: 2, label: '1/2', tone: 'info' }, { n: 1, d: 4, label: '1/4', tone: 'ok' }, { n: 3, d: 4, label: '3/4' }] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Kesirler günlük hayatta her yerde: pizzanın 8 dilimi, çikolatanın 6 karesi, telefon pilinin yarısı, tarifteki $\\frac{3}{4}$ bardak süt.',
+      text: 'Kesirler günlük hayatta her yerde: pizzanın 8 dilimi, çikolatanın 6 karesi, telefon pilinin yarısı, tarifteki $\\frac{3}{4}$ bardak süt.\n\nOynat: pizza dilim dilim yenir, pay büyür.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yenen dilim (pay)', min: 0, max: 8, value: 3 },
+        view: (v) => ({ t: 'frac', items: [{ n: v, d: 8, label: `${v}/8` }], shape: 'pie' }),
+        caption: (v) => (v === 8 ? 'Payda 8, pay 8: $\\frac{8}{8} = 1$ bütün yendi.' : `Payda 8, pay ${v}: yenen kısım $\\frac{${v}}{8}$`),
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -246,7 +263,7 @@ const payPayda: Lesson = {
       const n = coprimeN(r, d);
       return fracQ({
         text: 'Boyalı kısım kesir olarak yazılırsa hangisi olur?',
-        viz: { t: 'frac', items: [{ n, d }], shape: lv === 2 ? 'pie' : 'bar' },
+        viz: { t: 'frac', items: [{ n, d, label: '?' }], shape: lv === 2 ? 'pie' : 'bar' },
         ans: [n, d],
         wrong: [[d, n], [d - n, d], [n, d + 1]],
         sol: [`Parçaların hepsi: $${d}$. Payda $${d}$.`, `Boyalı parça: $${n}$. Pay $${n}$.`, `Kesir $${fr(n, d)}$`],
@@ -261,7 +278,7 @@ const payPayda: Lesson = {
         const n = coprimeN(r, d);
         return fracQ({
           text: `Bir pizza ${d} eş dilime kesildi. ${who} ${n} dilim yedi. ${who} pizzanın kaçta kaçını yedi?`,
-          viz: { t: 'frac', items: [{ n, d }], shape: 'pie' },
+          viz: { t: 'frac', items: [{ n, d, label: '?' }], shape: 'pie' },
           ans: [n, d],
           wrong: [[d, n], [d - n, d], [n, d - 1]],
           sol: [`Payda: $${d}$ eş dilim.`, `Pay: yenen dilim $${n}$.`, `Kesir $${fr(n, d)}$`],
@@ -271,7 +288,7 @@ const payPayda: Lesson = {
         const n = coprimeN(r, d);
         return fracQ({
           text: `Bir pizza ${d} eş dilime kesildi. ${who} ${n} dilim yedi. Pizzanın kaçta kaçı kaldı?`,
-          viz: { t: 'frac', items: [{ n, d, tone: 'warn' }], shape: 'pie' },
+          viz: { t: 'frac', items: [{ n, d, tone: 'warn', label: 'yenen' }], shape: 'pie' },
           ans: [d - n, d],
           wrong: [[n, d], [d - n, n], [d, d - n]],
           sol: [`Kalan dilim: $${d} - ${n} = ${d - n}$`, `Payda yine $${d}$.`, `Kalan kısım $${fr(d - n, d)}$`],
@@ -320,7 +337,12 @@ const karsilastir: Lesson = {
     {
       k: 'explain',
       text: 'Paydalar eşitse parçalar aynı büyüklüktedir. O zaman **payı büyük olan** kesir büyüktür: daha çok parça var.\n\n$$\\frac{2}{5} < \\frac{4}{5}$$\n\n$<$ işareti "küçüktür" diye okunur.',
-      viz: { t: 'frac', items: [{ n: 2, d: 5 }, { n: 4, d: 5, tone: 'info' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Alttaki kesrin payı', min: 0, max: 5, value: 4 },
+        view: (v) => ({ t: 'frac', items: [{ n: 2, d: 5, label: '2/5' }, { n: v, d: 5, tone: 'info', label: `${v}/5` }] }),
+        caption: (v) => `$\\frac{2}{5} ${v > 2 ? '<' : v < 2 ? '>' : '='} \\frac{${v}}{5}$: ${v > 2 ? 'alttakinde daha çok parça var.' : v < 2 ? 'alttakinde daha az parça var.' : 'parça sayıları eşit.'}`,
+      },
       rule: 'Paydalar eşitse payı büyük olan kesir büyüktür.',
     },
     {
@@ -333,13 +355,19 @@ const karsilastir: Lesson = {
     {
       k: 'explain',
       text: 'Paylar eşitse **paydası küçük olan** kesir büyüktür.\n\nBir bütün ne kadar çok parçaya bölünürse her parça o kadar küçülür. Yarım, çeyrekten büyüktür.\n\n$$\\frac{1}{2} > \\frac{1}{4} > \\frac{1}{8}$$',
-      viz: { t: 'frac', items: [{ n: 1, d: 2 }, { n: 1, d: 4 }, { n: 1, d: 8 }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Payda', min: 2, max: 10, value: 4 },
+        view: (v) => ({ t: 'frac', items: [{ n: 1, d: 2, label: '1/2' }, { n: 1, d: v, tone: 'info', label: `1/${v}` }] }),
+        caption: (v) => (v === 2 ? 'İki kesir aynı: $\\frac{1}{2} = \\frac{1}{2}$' : `Bütün ${v} parçaya bölündü, parça küçüldü: $\\frac{1}{${v}} < \\frac{1}{2}$`),
+        play: true,
+      },
       rule: 'Paylar eşitse paydası küçük olan kesir büyüktür: parçalar daha büyüktür.',
     },
     {
       k: 'quiz',
       text: 'Hangisi daha büyüktür?',
-      viz: { t: 'frac', items: [{ n: 1, d: 3 }, { n: 1, d: 6 }] },
+      viz: { t: 'frac', items: [{ n: 0, d: 3, label: '3 parça' }, { n: 0, d: 6, label: '6 parça' }] },
       options: ['$\\frac{1}{6}$', '$\\frac{1}{3}$'],
       answer: 1,
       why: 'Paylar eşit. Paydası küçük olan kesir büyüktür: bütün 3 parçaya bölününce her parça, 6 parçaya bölünmüş olandan büyük.',
@@ -374,6 +402,7 @@ const karsilastir: Lesson = {
       text: 'Hangi kesir yarımdan **büyüktür**?',
       options: ['$\\frac{2}{5}$', '$\\frac{3}{8}$', '$\\frac{1}{4}$', '$\\frac{4}{6}$'],
       answer: 3,
+      viz: { t: 'numline', min: 0, max: 1, step: 0.5, labelEvery: 2, marks: [{ x: 0.5, label: 'yarım', tone: 'info' }] },
       why: '$\\frac{4}{6}$: $4 \\times 2 = 8 > 6$, yarımdan büyük. Diğerlerinde payın 2 katı paydadan küçük: $4<5$, $6<8$, $2<4$.',
     },
     {
@@ -381,16 +410,19 @@ const karsilastir: Lesson = {
       tag: 'tarih',
       when: '1202',
       who: 'Fibonacci, Pisa',
+      viz: { t: 'formula', tex: '\\frac{\\text{pay}}{\\text{payda}}', note: 'Fibonacci\'nin yazışı: pay üstte, payda altta' },
       text: 'Pisalı Leonardo (Fibonacci), "Liber Abaci" adlı kitabında tüccarlara hesap yöntemlerini anlattı. Kesirleri pay üstte, payda altta ve aralarında çizgi olacak biçimde yazdı.\n\nTüccar mal miktarlarını karşılaştırmak zorundaydı.',
     },
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Kesirleri karşılaştırmak günlük işlerde gerekir: hangi bardak daha dolu, hangi yemek tarifinde daha çok un var, hangi fiyatta daha büyük indirim var.',
+      text: 'Kesirleri karşılaştırmak günlük işlerde gerekir: hangi bardak daha dolu, hangi yemek tarifinde daha çok un var, hangi fiyatta daha büyük indirim var.\n\nİki eş bardak: biri $\\frac{2}{4}$, öteki $\\frac{3}{4}$ dolu. Paydalar eşit, $\\frac{3}{4}$ daha dolu.',
+      viz: { t: 'frac', items: [{ n: 2, d: 4, label: 'A: 2/4' }, { n: 3, d: 4, tone: 'info', label: 'B: 3/4' }] },
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'frac', items: [{ n: 1, d: 3, label: '1/3' }, { n: 1, d: 6, tone: 'info', label: '1/6' }] },
       text: '- Paydalar eşit: payı büyük olan büyük.\n- Paylar eşit: paydası küçük olan büyük.\n- Farklıysa yarımla karşılaştır.\n\nKarıştırma: $\\frac{1}{3}$, $\\frac{1}{6}$\'dan **büyüktür**, çünkü parçalar daha büyüktür.',
     },
   ],
@@ -468,12 +500,13 @@ const kesirKadar: Lesson = {
     {
       k: 'explain',
       text: 'Payda, çokluğun kaç eş gruba bölüneceğini söyler. 4 eş gruba böl. Pay, kaç grup alınacağını söyler.\n\n$\\frac{1}{4}$: 1 grup al.\n\n$$12 \\div 4 = 3$$',
-      viz: { t: 'dots', groups: [3, 3, 3, 3], perRow: 3, labels: ['alınan', '', '', ''] },
+      viz: { t: 'dots', groups: [3, 3, 3, 3], perRow: 3, labels: ['alınan', '', '', ''], tones: ['info', 'dim', 'dim', 'dim'] },
       rule: 'Çokluğun $\\frac{1}{4}$\'ü: çokluğu 4 eş gruba böl, 1 grup al.',
     },
     {
       k: 'quiz',
       text: '20 kalemin $\\frac{1}{4}$\'ü kaç kalemdir?',
+      viz: { t: 'dots', groups: [20], perRow: 10 },
       options: ['$80$', '$16$', '$5$', '$4$'],
       answer: 2,
       why: '$20 \\div 4 = 5$. Payda 4: 4 eş gruba böl, 1 grup al. 80 çarpmaktan, 16 çıkarmaktan çıkar.',
@@ -504,6 +537,7 @@ const kesirKadar: Lesson = {
     {
       k: 'input',
       text: '24 elmanın $\\frac{3}{4}$\'ü kaç elmadır?',
+      viz: { t: 'dots', groups: [24], perRow: 8 },
       answer: 18,
       hints: ['Önce 24\'ü 4 eş gruba böl.', 'Bir grup 6 elma. Kaç grup alınacak?'],
       solution: '$24 \\div 4 = 6$. Bir grup 6 elma. Pay 3: $6 \\times 3 = 18$ elma.',
@@ -512,10 +546,12 @@ const kesirKadar: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$\\frac{3}{4}$\'ünü bulurken $24 \\div 4 = 6$\'da durma. Bu, $\\frac{1}{4}$\'üdür.\n\nPay 3 olduğu için 3 grup alınır. Bölmeden sonra **payla çarpmayı** unutma.',
+      viz: { t: 'array', rows: 4, cols: 6, markRows: 3 },
     },
     {
       k: 'quiz',
       text: 'Bir sınıfta 30 öğrenci var. Öğrencilerin $\\frac{2}{5}$\'si kız. Kaç kız öğrenci var?',
+      viz: { t: 'dots', groups: [30], perRow: 10 },
       options: ['$6$', '$75$', '$12$', '$15$'],
       answer: 2,
       why: '$30 \\div 5 = 6$: bir grup 6 öğrenci. Pay 2: $6 \\times 2 = 12$ kız. 6 yalnız bir gruptur.',
@@ -535,7 +571,8 @@ const kesirKadar: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
-      text: '- Önce paydaya böl: bir grup çıkar.\n- Sonra payla çarp: kaç grup alınacak.\n- $\\frac{p}{d}$ kadarı: çokluğu $d$\'ye böl, $p$ ile çarp.\n\nKarıştırma: **paya** değil, önce **paydaya** böl.',
+      viz: { t: 'array', rows: 4, cols: 3, markRows: 3 },
+      text: '- Önce paydaya böl: bir grup çıkar.\n- Sonra payla çarp: kaç grup alınacak.\n- $\\frac{p}{d}$ kadarı: çokluğu $d$\'ye böl, $p$ ile çarp.\n- Tahtada: 12\'nin $\\frac{3}{4}$\'ü $3 \\times 3 = 9$.\n\nKarıştırma: **paya** değil, önce **paydaya** böl.',
     },
   ],
   gens: [
@@ -547,7 +584,7 @@ const kesirKadar: Lesson = {
       const thing = r.pick(['bilye', 'kalem', 'elma', 'şeker']);
       return numQ({
         text: `Bir kutuda ${total} ${thing} var. Bunların $\\frac{1}{${d}}$ kadarı kaç tanedir?`,
-        viz: lv === 1 ? { t: 'array', rows: d, cols: part, markRows: 1 } : undefined,
+        viz: lv === 1 ? { t: 'array', rows: d, cols: part, markRows: 1, hideCount: true } : undefined,
         ans: part,
         wrong: [total - part, total * d, d, part + 1],
         sol: [`Payda $${d}$: ${total} ${thing} ${d} eş gruba bölünür.`, `$${total} \\div ${d} = ${part}$`, `Cevap: $${part}$`],
@@ -604,7 +641,7 @@ const toplama: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Pizza 8 eş dilime kesildi. Sabah 2 dilim, akşam 3 dilim yedin.\n\nBugün pizzanın kaçta kaçını yedin? İki kesri toplamamız gerekiyor.',
-      viz: { t: 'frac', items: [{ n: 2, d: 8, label: 'sabah' }, { n: 3, d: 8, label: 'akşam', tone: 'info' }] },
+      viz: { t: 'frac', items: [{ n: 2, d: 8, label: 'sabah', tone: 'ok' }, { n: 3, d: 8, label: 'akşam', tone: 'info' }] },
     },
     {
       k: 'explain',
@@ -619,11 +656,13 @@ const toplama: Lesson = {
     {
       k: 'explain',
       text: '2 dilim ile 3 dilim toplam 5 dilimdir. Dilimin boyu değişmez, yani **payda aynı kalır**. Yalnız **paylar toplanır**.\n\n$$\\frac{2}{8} + \\frac{3}{8} = \\frac{2+3}{8} = \\frac{5}{8}$$',
+      viz: { t: 'numline', min: 0, max: 1, step: 0.125, labelEvery: 8, jumps: [{ from: 0, to: 0.25, label: '+2/8', tone: 'ok' }, { from: 0.25, to: 0.625, label: '+3/8', tone: 'info' }], marks: [{ x: 0.625, label: '5/8' }] },
       rule: 'Paydaları eşit kesirler toplanırken paylar toplanır, payda aynı kalır.',
     },
     {
       k: 'quiz',
       text: '$\\frac{2}{7} + \\frac{4}{7}$ işleminin sonucu kaçtır?',
+      viz: { t: 'frac', items: [{ n: 2, d: 7, tone: 'ok', label: '2/7' }, { n: 4, d: 7, tone: 'info', label: '4/7' }] },
       options: ['$\\frac{6}{14}$', '$\\frac{6}{7}$', '$\\frac{8}{7}$', '$\\frac{2}{7}$'],
       answer: 1,
       why: 'Paylar toplanır: $2 + 4 = 6$. Payda aynı kalır: $7$. Sonuç $\\frac{6}{7}$. Paydaları da toplayıp $\\frac{6}{14}$ yazmak yanlıştır.',
@@ -643,6 +682,7 @@ const toplama: Lesson = {
     {
       k: 'input',
       text: '$\\frac{3}{7} + \\frac{2}{7}$ işleminin sonucunu yaz. Yanıtı $3/8$ gibi yaz.',
+      viz: { t: 'frac', items: [{ n: 3, d: 7, tone: 'ok', label: '3/7' }, { n: 2, d: 7, tone: 'info', label: '2/7' }], shape: 'pie' },
       answer: '5/7',
       lowest: true,
       hints: ['Paydalar eşit. Hangi sayılar toplanır?', 'Payları topla: $3 + 2$. Payda aynı kalır.'],
@@ -652,17 +692,24 @@ const toplama: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Paydaları toplama! Payda parçanın büyüklüğünü söyler, toplayınca büyüklük değişmez.\n\n$\\frac{1}{4} + \\frac{1}{4} = \\frac{2}{4}$, yani yarım. $\\frac{2}{8}$ yazarsan çeyrek olur, yanlış.',
-      viz: { t: 'frac', items: [{ n: 2, d: 4, label: '2/4 doğru', tone: 'ok' }, { n: 2, d: 8, label: '2/8 yanlış', tone: 'err' }] },
+      viz: { t: 'frac', items: [{ n: 2, d: 4, label: '2/4 ✓', tone: 'ok' }, { n: 2, d: 8, label: '2/8 ✗', tone: 'err' }] },
     },
     {
       k: 'explain',
       text: '$1$ bütünden bir kesri çıkarırken $1$\'i, o kesrin paydasıyla yaz: $1 = \\frac{8}{8}$.\n\n$$1 - \\frac{3}{8} = \\frac{8}{8} - \\frac{3}{8} = \\frac{5}{8}$$',
-      viz: { t: 'frac', items: [{ n: 8, d: 8, label: '1 = 8/8' }, { n: 5, d: 8, label: 'kalan', tone: 'info' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çıkan pay', min: 0, max: 8, value: 3 },
+        view: (v) => ({ t: 'frac', items: [{ n: 8, d: 8, label: '1 = 8/8' }, { n: v, d: 8, tone: 'warn', label: 'çıkan' }, { n: 8 - v, d: 8, tone: 'info', label: 'kalan' }] }),
+        caption: (v) => `$1 - \\frac{${v}}{8} = \\frac{8}{8} - \\frac{${v}}{8} = \\frac{${8 - v}}{8}$`,
+        play: true,
+      },
       rule: '1 bütünden çıkarırken 1\'i paydaya göre yaz: $1 = \\frac{8}{8}$, sonra paylar çıkar.',
     },
     {
       k: 'quiz',
       text: 'Bir çikolatanın $\\frac{3}{10}$\'u yendi. Çikolatanın ne kadarı kaldı?',
+      viz: { t: 'frac', items: [{ n: 3, d: 10, tone: 'warn', label: 'yenen' }] },
       options: ['$\\frac{3}{10}$', '$\\frac{7}{10}$', '$\\frac{7}{9}$', '$\\frac{4}{10}$'],
       answer: 1,
       why: '$1 = \\frac{10}{10}$. $\\frac{10}{10} - \\frac{3}{10} = \\frac{7}{10}$. Payda aynı kalır, paylar çıkarılır.',
@@ -672,6 +719,7 @@ const toplama: Lesson = {
       tag: 'tarih',
       when: 'MÖ 1650 dolayı',
       who: 'Kâtip Ahmes, Mısır',
+      viz: { t: 'frac', items: [{ n: 1, d: 2, tone: 'ok', label: '1/2' }, { n: 1, d: 4, tone: 'info', label: '1/4' }, { n: 3, d: 4, label: '3/4' }] },
       text: 'Mısırlılar kesirleri payı 1 olan kesirlerin toplamı olarak yazardı. Örneğin $\\frac{3}{4}$ yerine $\\frac{1}{2} + \\frac{1}{4}$ yazdılar.\n\nKesirleri toplamak, kesirle hesabın ilk adımlarından biriydi.',
     },
     {
