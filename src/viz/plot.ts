@@ -200,7 +200,7 @@ export function chart(v: Chart): string {
   const pl = 34;
   const pb = 30;
   const top = titleH + 22;
-  const maxV = Math.max(...data.map((d) => d.value), 1);
+  const maxV = Math.max(...data.map((d) => d.value), v.yMax ?? 1);
   const st = niceStep(maxV, 5);
   const yMax = Math.ceil(maxV / st) * st;
   const Y = (val: number) => top + (1 - val / yMax) * (H - top - pb);

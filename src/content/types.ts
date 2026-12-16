@@ -185,6 +185,8 @@ export interface Chart {
   data: { label: string; value: number; tone?: Tone }[];
   unit?: string;
   title?: string;
+  /** the top of the value axis (default: from the largest value); fix it when a slider grows the bars */
+  yMax?: number;
 }
 
 /** a table cell: text, or text with a background colour (a Cayley table's identity, a zero divisor) */

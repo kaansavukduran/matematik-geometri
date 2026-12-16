@@ -103,3 +103,10 @@ describe('sayı doğrusu: çentik yazısı', () => {
     expect(a).not.toMatch(/>2</);
   });
 });
+
+describe('grafik: sabit üst sınır', () => {
+  it('yMax verilince eksen ona kadar çıkar', () => {
+    const a = vizHtml({ t: 'chart', kind: 'bar', data: [{ label: 'a', value: 2 }], yMax: 10 });
+    expect(a).toMatch(/>10</);
+  });
+});
