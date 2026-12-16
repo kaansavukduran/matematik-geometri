@@ -1,7 +1,7 @@
 // The newer plot features: parametric curves, a region between two graphs, an arrow field, π ticks, equal axes.
 import { describe, expect, it } from 'vitest';
 import { vizHtml } from '../src/viz';
-import { num } from '../src/viz/svg';
+import { num, withUnit } from '../src/viz/svg';
 
 const clean = (html: string) => expect(html).not.toMatch(/NaN|Infinity|undefined/);
 
@@ -222,5 +222,15 @@ describe('alçak çizim (short)', () => {
     expect(vh(vizHtml({ t: 'plot', x: [0, 5], y: [0, 5], short: true }))).toBeLessThan(vh(vizHtml({ t: 'plot', x: [0, 5], y: [0, 5] })));
     const d = [{ label: 'a', value: 3 }];
     expect(vh(vizHtml({ t: 'chart', kind: 'bar', data: d, short: true }))).toBeLessThan(vh(vizHtml({ t: 'chart', kind: 'bar', data: d })));
+  });
+});
+
+describe('sürgü değeri ve birim', () => {
+  it('sözcük birimi boşlukla, simge birimi bitişik yazılır', () => {
+    expect(withUnit(60, 'bin TL')).toBe('60\u00a0bin TL');
+    expect(withUnit(5, 'cm')).toBe('5\u00a0cm');
+    expect(withUnit(45, '°')).toBe('45°');
+    expect(withUnit(3, ' cm')).toBe('3 cm');
+    expect(withUnit(7)).toBe('7');
   });
 });

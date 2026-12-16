@@ -83,3 +83,6 @@ export function niceStep(span: number, want = 8): number {
   const f = raw / pow;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
 }
+
+/** A slider value with its unit: a word unit (cm, TL, kişi) gets a no-break space; °, %, ² stay attached. */
+export const withUnit = (x: number, unit = ''): string => `${num(x)}${/^\p{L}/u.test(unit) ? '\u00a0' : ''}${unit}`;
