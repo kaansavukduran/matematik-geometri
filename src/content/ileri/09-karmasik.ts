@@ -1,5 +1,5 @@
 // İleri · Karmaşık sayılar ve zeta
-import type { Lesson, Visual } from '../types';
+import type { Lesson, Tone, Visual } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { fr, gcd, tex, tr } from '../../core/num';
 
@@ -77,7 +77,8 @@ const rootsGeo = (n: number): V => {
     polys: n >= 3 ? [{ p: shape, fill: 'acc' }] : [],
     segs: [{ s: 'UX', tone: 'dim', arrow: true }, { s: 'WY', tone: 'dim', arrow: true }, ...(n === 2 ? [{ s: 'P0P1', tone: 'acc' as const }] : [])],
     texts: [{ at: [1.25, 0.12], s: '1' }],
-    hide: ['O', 'X', 'Y', 'U', 'W', ...Array.from({ length: n }, (_, k) => `P${k}`)],
+    hide: ['O', 'X', 'Y', 'U', 'W'],
+    noName: Array.from({ length: n }, (_, k) => `P${k}`),
   };
 };
 const phi = (n: number): number => {
@@ -91,6 +92,33 @@ const cmul = (a: C, b: C): C => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] *
 const cpow = (a: C, n: number): C => {
   let out: C = [1, 0];
   for (let k = 0; k < n; k++) out = cmul(out, a);
+  return out;
+};
+
+// ---------------------------------------------------------------- complex plane drawings
+const TAU = 2 * Math.PI;
+type Curve = NonNullable<Extract<V, { t: 'plot' }>['curves']>[number];
+/** an arc of the circle of radius r around 0, from angle a to angle b (radians) */
+const arc = (r: number, a: number, b: number, tone: Tone = 'dim', dash = false, arrow = false): Curve => ({ p: (t) => [r * Math.cos(t), r * Math.sin(t)], t: [a, b], tone, dash, arrow });
+const unitC = arc(1, 0, TAU, 'dim', true);
+/** a + bi in LaTeX, rounded to d decimals */
+const cTex = (re: number, im: number, d = 2): string => {
+  const a = round(re, d);
+  const b = round(im, d);
+  const bs = Math.abs(b) === 1 ? 'i' : `${tex(Math.abs(b))}i`;
+  if (b === 0) return tex(a);
+  if (a === 0) return `${b < 0 ? '-' : ''}${bs}`;
+  return `${tex(a)} ${b < 0 ? '-' : '+'} ${bs}`;
+};
+/** partial sums of the Taylor series of e^{iπ}: S_0 = 0, S_1 = 1, S_2 = 1 + iπ, ... */
+const eulerSums = (): C[] => {
+  const out: C[] = [[0, 0]];
+  let term: C = [1, 0];
+  for (let k = 0; k < 9; k++) {
+    const last = out[out.length - 1];
+    out.push([last[0] + term[0], last[1] + term[1]]);
+    term = cmul(term, [0, Math.PI / (k + 1)]);
+  }
   return out;
 };
 
@@ -126,23 +154,36 @@ const kutupsal: Lesson = {
       tag: 'neden',
       text: '$1$\'i $i$ ile çarp, çıkanı yine $i$ ile çarp: $1 \\to i \\to -1 \\to -i \\to 1$.\n\nDört çarpmada başa döndün. Noktaları düzleme koyunca bir şey görünür: $i$ ile çarpmak, sayıyı $90^\\circ$ döndürmek gibi davranıyor. Neden?',
       viz: {
-        t: 'geo',
-        pts: { O: [0, 0], A: [1, 0], B: [0, 1], C: [-1, 0], D: [0, -1] },
-        circles: [{ c: 'O', r: 1, tone: 'dim', dash: true }],
-        arcs: [{ c: 'O', from: 'A', to: 'B', tone: 'acc' }, { c: 'O', from: 'B', to: 'C', tone: 'acc' }, { c: 'O', from: 'C', to: 'D', tone: 'acc' }],
-        texts: [{ at: [1.25, 0.1], s: '1' }, { at: [0.12, 1.25], s: 'i' }, { at: [-1.3, 0.1], s: '−1' }, { at: [0.15, -1.25], s: '−i' }],
-        hide: ['O', 'A', 'B', 'C', 'D'],
+        t: 'dyn',
+        param: { label: 'Çarpma sayısı', min: 0, max: 8, value: 0 },
+        play: true,
+        view: (k) => {
+          const Q: [number, number, string][] = [[1, 0, '1'], [0, 1, 'i'], [-1, 0, '−1'], [0, -1, '−i']];
+          const [x, y] = Q[k % 4];
+          return {
+            t: 'plot',
+            x: [-1.45, 1.45],
+            y: [-1.45, 1.45],
+            equal: true,
+            hideNums: ['x', 'y'],
+            curves: [unitC, ...(k > 0 ? [arc(1, ((k - 1) * Math.PI) / 2, (k * Math.PI) / 2, 'acc', false, true)] : [])],
+            segs: [{ a: [0, 0], b: [x, y], tone: 'acc' }],
+            pts: Q.map(([px, py, s], j) => ({ x: px, y: py, label: s, tone: j === k % 4 ? ('acc' as const) : ('dim' as const) })),
+          };
+        },
+        caption: (k) => (k === 0 ? '$i^0 = 1$: başlangıç noktası.' : `$i^{${k}} = ${['1', 'i', '-1', '-i'][k % 4]}$: $${k}$ kez çarptın, toplam $${90 * k}^\\circ$ döndün.`),
       },
     },
     {
       k: 'explain',
       text: '$a + bi$ sayısını düzlemde $(a, b)$ noktası olarak çiz: **karmaşık düzlem**. Yatay eksen gerçel, dikey eksen sanal kısımdır.\n\nNoktanın orijine uzaklığı $r = |z| = \\sqrt{a^2 + b^2}$, pozitif gerçel eksenle açısı $\\theta$ (**argüman**). Öyleyse $a = r\\cos\\theta$, $b = r\\sin\\theta$.',
-      viz: { t: 'geo', pts: { O: [0, 0], Z: [3, 4], A: [3, 0], X: [4.5, 0] }, segs: [{ s: 'OZ', label: 'r = 5', tone: 'acc' }, { s: 'ZA', dash: true, label: '4' }, { s: 'OA', label: '3' }], angles: [{ a: 'XOZ', label: 'θ' }], rights: ['OAZ'], hide: ['O', 'A', 'X'], axes: true },
+      viz: { t: 'geo', pts: { O: [0, 0], Z: [3, 4], A: [3, 0], X: [4.5, 0] }, segs: [{ s: 'OZ', label: 'r', tone: 'acc' }, { s: 'ZA', dash: true, label: 'b' }, { s: 'OA', label: 'a' }], angles: [{ a: 'XOZ', label: 'θ' }], rights: ['OAZ'], hide: ['O', 'A', 'X'], axes: true },
       rule: 'Kutupsal biçim: $z = r(\\cos\\theta + i\\sin\\theta)$; $r = \\sqrt{a^2 + b^2}$ uzunluk, $\\theta$ argüman.',
     },
     {
       k: 'quiz',
       text: '$z = 3 + 4i$ ise $|z|$ kaçtır?',
+      viz: { t: 'geo', pts: { O: [0, 0], Z: [3, 4], A: [3, 0] }, segs: [{ s: 'OZ', label: '?', tone: 'warn' }, { s: 'ZA', dash: true, label: '4' }, { s: 'OA', label: '3' }], rights: ['OAZ'], hide: ['O', 'A'], axes: true },
       options: ['$7$', '$25$', '$5$', '$\\sqrt{7}$', '$1$'],
       answer: 2,
       why: '$\\sqrt{3^2 + 4^2} = \\sqrt{25} = 5$. $7$, $a$ ile $b$\'yi toplamaktan; $25$ karekök almayı unutmaktan gelir.',
@@ -178,18 +219,66 @@ const kutupsal: Lesson = {
       k: 'input',
       text: '$(1 + i)^8$ kaçtır? (İpucu: $1 + i$\'nin uzunluğu $\\sqrt{2}$, açısı $45^\\circ$.)',
       answer: 16,
+      viz: {
+        t: 'plot',
+        x: [-0.6, 1.8],
+        y: [-0.6, 1.5],
+        equal: true,
+        tick: 1,
+        curves: [arc(0.45, 0, Math.PI / 4, 'info')],
+        segs: [{ a: [0, 0], b: [1, 1], tone: 'acc', arrow: true, label: '√2' }, { a: [1, 0], b: [1, 1], tone: 'dim', dash: true }],
+        pts: [{ x: 1, y: 1, label: '1 + i', tone: 'acc' }],
+        texts: [{ at: [0.62, 0.2], s: '45°', tone: 'info' }],
+      },
       hints: ['Uzunluk: $(\\sqrt{2})^8$', 'Açı: $8 \\cdot 45^\\circ = 360^\\circ$'],
       solution: 'Uzunluk $(\\sqrt{2})^8 = 2^4 = 16$, açı $360^\\circ$, yani pozitif gerçel eksen. $(1 + i)^8 = 16$.',
     },
     {
       k: 'explain',
-      text: 'Açılar toplanıyor, uzunluklar çarpılıyor: üstel fonksiyon gibi ($a^x a^y = a^{x+y}$). Euler bunu bir formüle döktü ($\\theta$ radyan):\n\n$$e^{i\\theta} = \\cos\\theta + i\\sin\\theta$$\n\nBöylece $z = re^{i\\theta}$ yazılır. $\\theta = \\pi$ koyunca matematiğin beş temel sayısı tek eşitlikte buluşur.',
-      viz: { t: 'formula', tex: 'e^{i\\pi} + 1 = 0', note: 'Euler özdeşliği' },
+      text: 'Açılar toplanıyor, uzunluklar çarpılıyor: üstel fonksiyon gibi ($a^x a^y = a^{x+y}$). Euler bunu bir formüle döktü ($\\theta$ radyan): $e^{i\\theta} = \\cos\\theta + i\\sin\\theta$.\n\nBöylece $z = re^{i\\theta}$ yazılır. $\\theta = \\pi$ koyunca matematiğin beş temel sayısı tek eşitlikte buluşur.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$k$, açı $\\theta = \\frac{k\\pi}{5}$', min: 0, max: 10, value: 1 },
+        play: true,
+        view: (k) => {
+          const th = (k * Math.PI) / 5;
+          const c = round(Math.cos(th));
+          const s = round(Math.sin(th));
+          return {
+            t: 'plot',
+            x: [-1.3, 1.3],
+            y: [-1.3, 1.3],
+            equal: true,
+            tick: 1,
+            curves: [unitC, ...(k > 0 ? [arc(0.25, 0, th, 'dim')] : [])],
+            segs: [
+              ...(Math.abs(c) > 0.01 ? [{ a: [0, 0] as [number, number], b: [c, 0] as [number, number], tone: 'info' as const }] : []),
+              ...(Math.abs(s) > 0.01 ? [{ a: [c, 0] as [number, number], b: [c, s] as [number, number], tone: 'vio' as const, dash: true }] : []),
+              { a: [0, 0], b: [c, s], tone: 'acc', arrow: true },
+            ],
+            texts: [{ at: [-1.05, 1.15], s: 'cos θ', tone: 'info' }, { at: [-1.05, 0.95], s: 'sin θ', tone: 'vio' }],
+          };
+        },
+        caption: (k) => (k === 5 ? '$\\theta = \\pi$: $e^{i\\pi} = -1$, yani $e^{i\\pi} + 1 = 0$.' : `$\\theta = ${piTex(k, 5)}$: $e^{i\\theta} ${k % 5 ? '\\approx' : '='} ${cTex(Math.cos((k * Math.PI) / 5), Math.sin((k * Math.PI) / 5))}$`),
+      },
       rule: 'Euler formülü: $e^{i\\theta} = \\cos\\theta + i\\sin\\theta$ ($\\theta$ radyan). Özel durum: $e^{i\\pi} + 1 = 0$.',
     },
     {
       k: 'example',
-      text: 'İspat taslağı: Taylor serisinde $x = i\\theta$ koy.',
+      text: 'İspat taslağı: Taylor serisinde $x = i\\theta$ koy. Tahtada $\\theta = \\pi$: terimleri uç uca ekleyince toplam $-1$\'e sarılarak yaklaşır.',
+      viz: (() => {
+        const S = eulerSums();
+        return {
+          t: 'plot',
+          x: [-4.4, 1.6],
+          y: [-2.5, 3.6],
+          equal: true,
+          tick: 1,
+          segs: S.slice(1).map((b, k) => ({ a: S[k], b, tone: 'acc' as const, arrow: true })),
+          pts: [{ x: -1, y: 0, tone: 'ok' }],
+          texts: [{ at: [-1.45, -0.45], s: '−1', tone: 'ok' }],
+        } satisfies V;
+      })(),
       lines: [
         '$e^x = 1 + x + \\frac{x^2}{2!} + \\frac{x^3}{3!} + \\frac{x^4}{4!} + \\dots$',
         '$i$\'nin kuvvetleri dörtlü döngü yapar: $i, -1, -i, 1, i, \\dots$',
@@ -203,6 +292,21 @@ const kutupsal: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$e^{i\\theta}$ formülünde $\\theta$ **radyandır**: $e^{i \\cdot 180}$ yazma, $e^{i\\pi}$ yaz.\n\nAçı tek değildir: $\\theta$ ile $\\theta + 2\\pi$ aynı noktayı verir. Bu yüzden argüman çoğunlukla $0$ ile $2\\pi$ (ya da $0^\\circ$ ile $360^\\circ$) arasında seçilir.',
+      viz: (() => {
+        const th = Math.PI / 3;
+        const T = th + TAU;
+        return {
+          t: 'plot',
+          x: [-1.4, 1.4],
+          y: [-1.4, 1.4],
+          equal: true,
+          hideNums: ['x', 'y'],
+          curves: [unitC, arc(0.25, 0, th, 'info'), { p: (t) => [(0.4 + (0.5 * t) / T) * Math.cos(t), (0.4 + (0.5 * t) / T) * Math.sin(t)], t: [0, T], tone: 'vio', arrow: true }],
+          segs: [{ a: [0, 0], b: [round(Math.cos(th)), round(Math.sin(th))], tone: 'acc' }],
+          pts: [{ x: round(Math.cos(th)), y: round(Math.sin(th)), tone: 'acc' }],
+          texts: [{ at: [0.42, 0.12], s: 'θ', tone: 'info' }, { at: [-0.95, -1.15], s: 'θ + 2π', tone: 'vio' }],
+        } satisfies V;
+      })(),
     },
     {
       k: 'quiz',
@@ -227,6 +331,20 @@ const kutupsal: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $z = a + bi = r(\\cos\\theta + i\\sin\\theta) = re^{i\\theta}$.\n- Çarpımda uzunluklar çarpılır, açılar toplanır. İspat: toplam formülleri.\n- $e^{i\\theta} = \\cos\\theta + i\\sin\\theta$; $e^{i\\pi} + 1 = 0$.\n\nKarıştırma: $|z|$ uzunluktur, $\\theta$ açıdır; $|z| = a + b$ değildir.',
+      viz: (() => {
+        const [a, b] = [(20 * Math.PI) / 180, (45 * Math.PI) / 180];
+        const tip = (t: number, r = 1): [number, number] => [round(r * Math.cos(t)), round(r * Math.sin(t))];
+        return {
+          t: 'plot',
+          x: [-0.2, 1.3],
+          y: [-0.2, 1.25],
+          equal: true,
+          hideNums: ['x', 'y'],
+          curves: [arc(1, 0, Math.PI / 2, 'dim', true), arc(0.3, 0, a, 'info'), arc(0.45, 0, b, 'vio'), arc(0.6, 0, a + b, 'acc')],
+          segs: [{ a: [0, 0], b: tip(a), tone: 'info', arrow: true }, { a: [0, 0], b: tip(b), tone: 'vio', arrow: true }, { a: [0, 0], b: tip(a + b), tone: 'acc', arrow: true }],
+          texts: [{ at: tip(a, 1.13), s: 'α = 20°', tone: 'info' }, { at: tip(b, 1.13), s: 'β = 45°', tone: 'vio' }, { at: tip(a + b, 1.13), s: 'α + β = 65°', tone: 'acc' }],
+        } satisfies V;
+      })(),
     },
   ],
   gens: [
@@ -353,10 +471,35 @@ const birim: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$z^3 = 1$ denkleminin gerçel sayılarda tek kökü var: $1$. Ama üçüncü dereceden bir denklem.\n\nKarmaşık sayılarda başka kökler de var mı? Varsa düzlemde nerede dururlar?',
+      viz: { t: 'plot', x: [-2, 2.2], y: [-3, 4], fns: [{ f: (x) => x ** 3, label: 'y = x³', tone: 'acc' }, { f: () => 1, label: 'y = 1', tone: 'info', dash: true }], pts: [{ x: 1, y: 1, label: 'x = 1', tone: 'ok' }], legend: 'br' },
     },
     {
       k: 'explain',
-      text: '$z = r(\\cos\\theta + i\\sin\\theta)$ olsun. De Moivre: $z^n = r^n(\\cos n\\theta + i\\sin n\\theta)$.\n\n$z^n = 1$ için uzunluk $r^n = 1$, yani $r = 1$. Açı: $n\\theta$, $360^\\circ$\'nin bir katı olmalı. Öyleyse $\\theta = \\frac{360^\\circ \\cdot k}{n}$, $k = 0, 1, \\dots, n - 1$.',
+      text: '$z = r(\\cos\\theta + i\\sin\\theta)$ olsun. De Moivre: $z^n = r^n(\\cos n\\theta + i\\sin n\\theta)$.\n\n$z^n = 1$ için uzunluk $r^n = 1$, yani $r = 1$. Açı: $n\\theta$, $360^\\circ$\'nin bir katı olmalı. Öyleyse $\\theta = \\frac{360^\\circ \\cdot k}{n}$, $k = 0, 1, \\dots, n - 1$. Tahtada $n = 3$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Açı $\\theta$', min: 0, max: 360, step: 5, value: 40, unit: '°' },
+        play: true,
+        view: (t) => {
+          const a = (t * Math.PI) / 180;
+          const z: [number, number] = [round(Math.cos(a)), round(Math.sin(a))];
+          const z3: [number, number] = [round(Math.cos(3 * a)), round(Math.sin(3 * a))];
+          const same = (3 * t) % 360 === 0;
+          const near = Math.hypot(z[0] - z3[0], z[1] - z3[1]) < 0.3;
+          const found = [0, 120, 240].filter((d) => d <= t).map((d) => ({ x: round(Math.cos((d * Math.PI) / 180)), y: round(Math.sin((d * Math.PI) / 180)), tone: 'ok' as const }));
+          return {
+            t: 'plot',
+            x: [-1.4, 1.4],
+            y: [-1.4, 1.4],
+            equal: true,
+            hideNums: ['x', 'y'],
+            curves: [unitC],
+            segs: [{ a: [0, 0], b: z3, tone: 'info', arrow: true }, { a: [0, 0], b: z, tone: 'acc', arrow: true }],
+            pts: [...found, ...(same ? [] : [{ x: z3[0], y: z3[1], label: near ? undefined : 'z³', tone: 'info' as const }]), { x: z[0], y: z[1], label: same ? 'z = z³' : 'z', tone: 'acc' }],
+          };
+        },
+        caption: (t) => `$\\theta = ${t}^\\circ$, $z^3$\'ün açısı $3\\theta = ${3 * t}^\\circ$` + ((3 * t) % 360 === 0 ? ': $z^3 = 1$, $z$ bir kök.' : ': $z^3 \\neq 1$.'),
+      },
       rule: '$z^n = 1$\'in kökleri: $\\cos\\frac{360^\\circ k}{n} + i\\sin\\frac{360^\\circ k}{n}$, $k = 0, 1, \\dots, n - 1$. Tam $n$ tane.',
     },
     {
@@ -386,12 +529,39 @@ const birim: Lesson = {
     },
     {
       k: 'explain',
-      text: '$\\omega = \\cos\\frac{360^\\circ}{n} + i\\sin\\frac{360^\\circ}{n}$ ("omega") yaz. Kökler $1, \\omega, \\omega^2, \\dots, \\omega^{n-1}$ olur.\n\nBu kökler çarpmaya göre bir **grup**tur: iki kökün çarpımı yine köktür, $\\omega^a\\omega^b = \\omega^{a+b}$ ve üsler mod $n$ toplanır. Yapısı $\\mathbb{Z}_n$ ile aynıdır.',
+      text: '$\\omega = \\cos\\frac{360^\\circ}{n} + i\\sin\\frac{360^\\circ}{n}$ ("omega") yaz. Kökler $1, \\omega, \\omega^2, \\dots, \\omega^{n-1}$ olur.\n\nBu kökler çarpmaya göre bir **grup**tur: iki kökün çarpımı yine köktür, $\\omega^a\\omega^b = \\omega^{a+b}$ ve üsler mod $n$ toplanır. Yapısı $\\mathbb{Z}_n$ ile aynıdır. Tahtada $n = 3$ için çarpım tablosu.',
+      viz: {
+        t: 'table',
+        head: ['$\\times$', '$1$', '$\\omega$', '$\\omega^2$'],
+        rows: [
+          ['$1$', { s: '$1$', tone: 'ok' }, '$\\omega$', '$\\omega^2$'],
+          ['$\\omega$', '$\\omega$', '$\\omega^2$', { s: '$1$', tone: 'ok' }],
+          ['$\\omega^2$', '$\\omega^2$', { s: '$1$', tone: 'ok' }, '$\\omega$'],
+        ],
+      },
       rule: '$\\omega^n = 1$; $\\omega^m$, üs $m$\'nin $n$\'ye bölümünden kalana bağlıdır. Kökler çarpmaya göre $\\mathbb{Z}_n$ gibi bir gruptur.',
     },
     {
       k: 'example',
-      text: 'İspat: $n \\ge 2$ ise birimin $n$. köklerinin toplamı $0$\'dır.',
+      text: 'İspat: $n \\ge 2$ ise birimin $n$. köklerinin toplamı $0$\'dır. Tahtada $n = 6$: kökleri uç uca ekle, başa dönersin.',
+      viz: (() => {
+        const n = 6;
+        const S: [number, number][] = [[0, 0]];
+        for (let k = 0; k < n; k++) {
+          const [x, y] = S[k];
+          S.push([round(x + Math.cos((TAU * k) / n)), round(y + Math.sin((TAU * k) / n))]);
+        }
+        const names = ['1', 'ω', 'ω²', 'ω³', 'ω⁴', 'ω⁵'];
+        return {
+          t: 'plot',
+          x: [-1.1, 2.1],
+          y: [-0.5, 2.2],
+          equal: true,
+          tick: 1,
+          segs: S.slice(1).map((b, k) => ({ a: S[k], b, tone: k === n - 1 ? ('info' as const) : ('acc' as const), arrow: true, label: names[k] })),
+          pts: [{ x: 0, y: 0, label: '0', tone: 'ok' }],
+        } satisfies V;
+      })(),
       lines: [
         '$S = 1 + \\omega + \\omega^2 + \\dots + \\omega^{n-1}$',
         '$\\omega$ ile çarp: $\\omega S = \\omega + \\omega^2 + \\dots + \\omega^n$',
@@ -410,7 +580,20 @@ const birim: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: '$\\sqrt[n]{1} = 1$ yazımı yalnız **gerçel, pozitif** kökü gösterir. $z^n = 1$\'in ise tam $n$ kökü vardır.\n\nGerçel olanlar: $n$ tekse yalnız $1$; $n$ çiftse $1$ ve $-1$. Ötekiler gerçel eksenin iki yanında simetrik çiftler hâlinde durur.',
+      text: '$\\sqrt[n]{1} = 1$ yazımı yalnız **gerçel, pozitif** kökü gösterir. $z^n = 1$\'in ise tam $n$ kökü vardır.\n\nGerçel olanlar: $n$ tekse yalnız $1$; $n$ çiftse $1$ ve $-1$. Ötekiler gerçel eksenin iki yanında simetrik çiftler hâlinde durur. Tahtada $n = 5$.',
+      viz: (() => {
+        const P = (k: number): [number, number] => [round(Math.cos((TAU * k) / 5)), round(Math.sin((TAU * k) / 5))];
+        return {
+          t: 'plot',
+          x: [-1.4, 1.4],
+          y: [-1.4, 1.4],
+          equal: true,
+          hideNums: ['x', 'y'],
+          curves: [unitC],
+          segs: [{ a: P(1), b: P(4), tone: 'dim', dash: true }, { a: P(2), b: P(3), tone: 'dim', dash: true }],
+          pts: [{ x: 1, y: 0, label: '1', tone: 'acc' }, ...[1, 2, 3, 4].map((k) => ({ x: P(k)[0], y: P(k)[1], tone: 'info' as const }))],
+        } satisfies V;
+      })(),
     },
     {
       k: 'quiz',
@@ -425,6 +608,7 @@ const birim: Lesson = {
       when: '1796',
       who: 'Carl Friedrich Gauss',
       text: 'Gauss, henüz 18 yaşındayken düzgün $17$-genin cetvel ve pergelle çizilebileceğini gösterdi. Anahtar, $z^{17} = 1$ denkleminin köklerini adım adım karekökle yazmaktı.\n\nAntik Yunan\'dan beri bu konuda yeni bir çokgen bulunamamıştı.',
+      viz: rootsGeo(17),
     },
     {
       k: 'explain',
@@ -556,7 +740,8 @@ const cebirTemel: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Hayır. **Cebirin temel teoremi**: derecesi en az $1$ olan, karmaşık katsayılı her polinomun karmaşık sayılarda en az bir kökü vardır.\n\nYani karmaşık sayılar bu bakımdan "kapalıdır": polinom denklemleri bizi asla dışarı çıkarmaz.',
+      text: 'Hayır. **Cebirin temel teoremi**: derecesi en az $1$ olan, karmaşık katsayılı her polinomun karmaşık sayılarda en az bir kökü vardır.\n\nYani karmaşık sayılar bu bakımdan "kapalıdır": polinom denklemleri bizi asla dışarı çıkarmaz. Tahtada $x^2 + 1 = 0$\'ın kökleri: $i$ ve $-i$.',
+      viz: { t: 'plot', x: [-2, 2], y: [-1.8, 1.8], equal: true, tick: 1, pts: [{ x: 0, y: 1, label: 'i', tone: 'acc' }, { x: 0, y: -1, label: '−i', tone: 'acc' }], xLabel: 'gerçel', yLabel: 'sanal' },
       rule: 'Cebirin temel teoremi: derecesi en az $1$ olan her karmaşık katsayılı polinomun en az bir karmaşık kökü vardır.',
     },
     {
@@ -581,12 +766,21 @@ const cebirTemel: Lesson = {
     {
       k: 'explain',
       text: '$z = a + bi$ sayısının **eşleniği** $\\bar{z} = a - bi$\'dir ("z çizgi" diye okunur): gerçel eksene göre aynadaki görüntü.\n\nKatsayılar **gerçel** ise karmaşık kökler eşleniğiyle birlikte gelir: $2 + 3i$ kökse $2 - 3i$ de köktür.',
-      viz: { t: 'geo', pts: { O: [0, 0], Z: [2, 3], W: [2, -3], X: [3.5, 0], U: [-1, 0] }, segs: [{ s: 'UX', tone: 'dim', arrow: true }, { s: 'ZW', dash: true, tone: 'dim' }], texts: [{ at: [2.9, 3.1], s: '2 + 3i' }, { at: [2.9, -3.1], s: '2 − 3i' }], hide: ['O', 'X', 'U', 'Z', 'W'] },
+      viz: { t: 'geo', pts: { O: [0, 0], Z: [2, 3], W: [2, -3], X: [3.5, 0], U: [-1, 0] }, segs: [{ s: 'UX', tone: 'dim', arrow: true }, { s: 'ZW', dash: true, tone: 'dim' }], texts: [{ at: [2.9, 3.1], s: '2 + 3i' }, { at: [2.9, -3.1], s: '2 − 3i' }], hide: ['O', 'X', 'U'], noName: ['Z', 'W'], ptTone: { Z: 'acc', W: 'acc' } },
       rule: 'Gerçel katsayılı polinomda $z$ kökse eşleniği $\\bar{z}$ de köktür: gerçel olmayan kökler eşlenik çiftler hâlinde gelir.',
     },
     {
       k: 'example',
-      text: 'İspat: $P(x) = a_nx^n + \\dots + a_1x + a_0$, bütün $a_k$ gerçel ve $P(z) = 0$ olsun. $P(\\bar{z}) = 0$ olduğunu göster.',
+      text: 'İspat: $P(x) = a_nx^n + \\dots + a_1x + a_0$, bütün $a_k$ gerçel ve $P(z) = 0$ olsun. $P(\\bar{z}) = 0$ olduğunu göster. Tahtada $\\overline{P(z)} = P(\\bar{z})$ ilişkisi: $P(z) = z^2 + 1$, $z = 2 + i$ (kök değil).',
+      viz: {
+        t: 'plot',
+        x: [-1, 5.5],
+        y: [-5, 5],
+        equal: true,
+        tick: 2,
+        segs: [{ a: [2, 1], b: [2, -1], tone: 'dim', dash: true }, { a: [4, 4], b: [4, -4], tone: 'dim', dash: true }],
+        pts: [{ x: 2, y: 1, label: 'z', tone: 'acc' }, { x: 2, y: -1, label: 'z̄', tone: 'acc' }, { x: 4, y: 4, label: 'P(z)', tone: 'info' }, { x: 4, y: -4, label: 'P(z̄)', tone: 'info' }],
+      },
       lines: [
         'Eşlenik, toplama ve çarpmayla uyumludur: $\\overline{u + v} = \\bar{u} + \\bar{v}$, $\\overline{uv} = \\bar{u}\\,\\bar{v}$.',
         'Öyleyse $\\overline{z^k} = \\bar{z}^k$.',
@@ -599,6 +793,7 @@ const cebirTemel: Lesson = {
       k: 'input',
       text: 'Gerçel katsayılı, $5$. dereceden bir polinomun kökleri arasında $1 + 2i$ ve $3 - i$ var. Bu polinomun **en az** kaç gerçel kökü vardır?',
       answer: 1,
+      viz: { t: 'plot', x: [-1, 4.5], y: [-3, 3], equal: true, tick: 1, pts: [{ x: 1, y: 2, label: '1 + 2i', tone: 'ok' }, { x: 3, y: -1, label: '3 − i', tone: 'ok' }] },
       hints: ['Bu iki kökün eşlenikleri de köktür.', 'Toplam $5$ kök var; dördü belli.'],
       solution: 'Kökler: $1 \\pm 2i$ ve $3 \\pm i$, dört gerçel olmayan kök. Kalan bir kökün eşleniği yok, kendi eşleniği olmalı: gerçeldir. En az $1$.',
     },
@@ -606,6 +801,7 @@ const cebirTemel: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Teorem kökün **var** olduğunu söyler, nasıl bulunacağını söylemez. 5. derecede kök formülü yoktur (Galois).\n\nEşlenik kuralı yalnız gerçel katsayıda geçerlidir: $z - i = 0$\'ın tek kökü $i$; $-i$ kök değildir.',
+      viz: { t: 'plot', x: [-2, 2], y: [-1.8, 1.8], equal: true, tick: 1, pts: [{ x: 0, y: 1, label: 'i: kök', tone: 'acc' }, { x: 0, y: -1, label: '−i: kök değil', tone: 'err', open: true }], texts: [{ at: [-1.7, 1.5], s: 'z − i = 0' }] },
     },
     {
       k: 'quiz',
@@ -613,8 +809,9 @@ const cebirTemel: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'c', min: -4, max: 4, step: 0.5, value: 0 },
-        view: (c) => ({ t: 'plot', x: [-3, 3], y: [-6, 6], fns: [{ f: (x) => x ** 3 - 3 * x + c, label: `y = x³ − 3x ${c < 0 ? '−' : '+'} ${tr(Math.abs(c))}` }] }),
-        caption: (c) => (Math.abs(c) < 2 ? `$c = ${tex(c)}$: üç gerçel kök.` : Math.abs(c) === 2 ? `$c = ${tex(c)}$: bir çift katlı kök ve bir basit kök.` : `$c = ${tex(c)}$: bir gerçel kök, iki eşlenik karmaşık kök.`),
+        play: true,
+        view: (c) => ({ t: 'plot', x: [-3, 3], y: [-6, 6], fns: [{ f: (x) => x ** 3 - 3 * x + c, label: c === 0 ? 'y = x³ − 3x' : `y = x³ − 3x ${c < 0 ? '−' : '+'} ${tr(Math.abs(c))}` }] }),
+        caption: (c) => (Math.abs(c) === 2 ? `$c = ${tex(c)}$: eğri $x$ eksenine bir yerde değiyor (çift katlı kök). Katlılıkla say.` : `$c = ${tex(c)}$: eğri $x$ eksenini kaç yerde kesiyor? Say.`),
       },
       options: ['$0, 1, 2$ veya $3$', 'Her zaman $3$', '$1$ veya $3$', '$0$ veya $2$', 'Yalnız $1$'],
       answer: 2,
@@ -630,7 +827,17 @@ const cebirTemel: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- Otomobilin hız sabitleyicisi ya da bir uçağın otomatik pilotu tasarlanırken bir polinomun bütün köklerine bakılır. Köklerin gerçel kısımları negatifse sistem kararlıdır.\n- Eşlenik kök çiftleri titreşimi gösterir: köprülerin ve binaların salınım frekansları bu köklerden okunur.',
+      text: '- Otomobilin hız sabitleyicisi ya da bir uçağın otomatik pilotu tasarlanırken bir polinomun bütün köklerine bakılır. Köklerin gerçel kısımları negatifse (tahtada yeşil bölge) sistem kararlıdır.\n- Eşlenik kök çiftleri titreşimi gösterir: köprülerin ve binaların salınım frekansları bu köklerden okunur.',
+      viz: {
+        t: 'plot',
+        x: [-4, 3],
+        y: [-3, 3],
+        equal: true,
+        tick: 1,
+        areas: [{ f: () => 3, g: () => -3, from: -4, to: 0, tone: 'ok' }],
+        pts: [{ x: -1, y: 2, label: '−1 + 2i', tone: 'acc' }, { x: -1, y: -2, label: '−1 − 2i', tone: 'acc' }, { x: -2.5, y: 0, label: '−2,5', tone: 'acc' }],
+        texts: [{ at: [1.5, 2.4], s: 'kararsız', tone: 'err' }, { at: [-3, 2.4], s: 'kararlı', tone: 'ok' }],
+      },
     },
     {
       k: 'explain',
@@ -760,6 +967,27 @@ const zetaPart = (N: number, s: number): [number, number] => {
   return [p, q];
 };
 
+/** ζ(s) for s > 1: a partial sum and the Euler–Maclaurin tail */
+const zetaApprox = (s: number): number => {
+  const N = 40;
+  let sum = 0;
+  for (let n = 1; n < N; n++) sum += n ** -s;
+  return sum + N ** (1 - s) / (s - 1) + 0.5 * N ** -s;
+};
+/** bars of height h(n) around n = from..to */
+const bars = (h: (n: number) => number, from: number, to: number, tone: (n: number) => Tone, w = 0.35): { f: (x: number) => number; from: number; to: number; tone: Tone }[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => {
+    const n = from + i;
+    const v = h(n);
+    return { f: () => v, from: n - w, to: n + w, tone: tone(n) };
+  });
+const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
+/** Π 1/(1 − p^{-2}) over the first k primes */
+const eulerProd = (k: number): number => PRIMES.slice(0, k).reduce((acc, p) => acc / (1 - p ** -2), 1);
+/** pairs (a, b), 1 ≤ a, b ≤ 12, with gcd 1 */
+const COPRIME: [number, number][] = [];
+for (let a = 1; a <= 12; a++) for (let b = 1; b <= 12; b++) if (gcd(a, b) === 1) COPRIME.push([a - 1, b - 1]);
+
 const zeta: Lesson = {
   id: 'ileri-zeta',
   goal: 'Zeta fonksiyonunu tanımlayabilir, $\\zeta(2)$\'nin yakınsadığını ispatlayabilir, Euler\'in $\\zeta(2) = \\frac{\\pi^2}{6}$ fikrini ve Euler çarpımının asallarla bağını açıklayabilirsin.',
@@ -768,15 +996,44 @@ const zeta: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Harmonik seri $1 + \\frac{1}{2} + \\frac{1}{3} + \\dots$ ıraksıyordu. Terimleri karelersek?\n\n$$1 + \\frac{1}{4} + \\frac{1}{9} + \\frac{1}{16} + \\dots$$\n\nBu toplam bir sayı mı? Öyleyse hangi sayı? Bu soru Basel problemi adıyla yaklaşık 90 yıl çözülemedi.',
+      viz: {
+        t: 'plot',
+        x: [0, 8.6],
+        y: [0, 1.1],
+        tick: 1,
+        areas: [...bars((n) => 1 / n, 1, 8, () => 'info'), ...bars((n) => 1 / n ** 2, 1, 8, () => 'acc')],
+        texts: [{ at: [5.2, 0.62], s: 'mavi: 1/n', tone: 'info' }, { at: [5.2, 0.48], s: 'turuncu: 1/n²', tone: 'acc' }],
+        xLabel: 'n',
+      },
     },
     {
       k: 'explain',
       text: '$s > 1$ için **zeta fonksiyonu** ("zeta" diye okunur):\n\n$$\\zeta(s) = 1 + \\frac{1}{2^s} + \\frac{1}{3^s} + \\frac{1}{4^s} + \\dots$$\n\n$\\zeta(1)$ harmonik seridir, ıraksar. Basel problemi $\\zeta(2)$\'yi sorar.',
+      viz: {
+        t: 'plot',
+        x: [0.5, 5],
+        y: [0, 4.5],
+        tick: 1,
+        fns: [{ f: zetaApprox, from: 1.3, to: 5, label: 'y = ζ(s)', tone: 'acc' }],
+        vlines: [1],
+        pts: [{ x: 2, y: round(Math.PI ** 2 / 6), label: 'ζ(2)', tone: 'warn' }],
+        xLabel: 's',
+        legend: 'tr',
+      },
       rule: '$\\zeta(s) = \\sum_{n=1}^{\\infty} \\frac{1}{n^s}$. $s = 1$\'de ıraksar (harmonik seri), $s > 1$\'de yakınsar.',
     },
     {
       k: 'example',
       text: 'İspat: $\\zeta(2)$ yakınsar ve $\\zeta(2) < 2$.',
+      viz: {
+        t: 'plot',
+        x: [1.3, 8.7],
+        y: [0, 0.55],
+        tick: 1,
+        areas: [...bars((n) => 1 / (n * (n - 1)), 2, 8, () => 'info'), ...bars((n) => 1 / n ** 2, 2, 8, () => 'acc')],
+        texts: [{ at: [5, 0.42], s: 'mavi: 1/(n(n − 1))', tone: 'info' }, { at: [5, 0.34], s: 'turuncu: 1/n²', tone: 'acc' }],
+        xLabel: 'n',
+      },
       lines: [
         '$n \\ge 2$ için $n^2 > n(n - 1)$, öyleyse $\\frac{1}{n^2} < \\frac{1}{n(n - 1)} = \\frac{1}{n - 1} - \\frac{1}{n}$',
         '$\\frac{1}{4} + \\frac{1}{9} + \\dots + \\frac{1}{N^2} < (1 - \\frac{1}{2}) + (\\frac{1}{2} - \\frac{1}{3}) + \\dots + (\\frac{1}{N-1} - \\frac{1}{N})$',
@@ -798,6 +1055,7 @@ const zeta: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'terim sayısı', min: 1, max: 30, value: 5 },
+        play: true,
         view: (N) => ({ t: 'plot', x: [0, 31], y: [0.9, 1.75], hlines: [Math.PI ** 2 / 6], pts: Array.from({ length: N }, (_, i) => ({ x: i + 1, y: zetaPart(i + 1, 2)[0] / zetaPart(i + 1, 2)[1], tone: 'acc' as const })), xLabel: 'N' }),
         caption: (N) => `İlk $${N}$ terim: $${tex(round(zetaPart(N, 2)[0] / zetaPart(N, 2)[1], 4))}$; $\\frac{\\pi^2}{6} \\approx 1{,}6449$`,
       },
@@ -820,12 +1078,27 @@ const zeta: Lesson = {
       text: 'Çift sayıların karelerinin terslerinin toplamı $\\frac{1}{4} + \\frac{1}{16} + \\frac{1}{36} + \\dots$, $\\zeta(2)$\'nin kaçta kaçıdır?',
       answer: '1/4',
       lowest: true,
+      viz: {
+        t: 'plot',
+        x: [0.3, 8.7],
+        y: [0, 1.1],
+        tick: 1,
+        areas: bars((n) => 1 / n ** 2, 1, 8, (n) => (n % 2 ? 'dim' : 'warn')),
+        texts: [{ at: [4.5, 0.6], s: 'sarı: çift n', tone: 'warn' }],
+        xLabel: 'n',
+      },
       hints: ['$\\frac{1}{(2n)^2} = \\frac{1}{4} \\cdot \\frac{1}{n^2}$'],
       solution: 'Her terim $\\frac{1}{4n^2}$: toplam $\\frac{1}{4}\\zeta(2) = \\frac{\\pi^2}{24}$. Oran $\\frac{1}{4}$.',
     },
     {
       k: 'explain',
-      text: 'Euler bir köprü daha kurdu. $s > 1$ için:\n\n$$\\zeta(s) = \\frac{1}{1 - 2^{-s}} \\cdot \\frac{1}{1 - 3^{-s}} \\cdot \\frac{1}{1 - 5^{-s}} \\cdots$$\n\nÇarpım bütün **asal** sayılar üzerindendir. Solda bütün doğal sayılar, sağda yalnız asallar var.',
+      text: 'Euler bir köprü daha kurdu. $s > 1$ için:\n\n$$\\zeta(s) = \\frac{1}{1 - 2^{-s}} \\cdot \\frac{1}{1 - 3^{-s}} \\cdot \\frac{1}{1 - 5^{-s}} \\cdots$$\n\nÇarpım bütün **asal** sayılar üzerindendir. Solda bütün doğal sayılar, sağda yalnız asallar var. Tahtada $s = 2$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Asal sayısı', min: 1, max: 10, value: 2 },
+        view: (k) => ({ t: 'plot', x: [0, 31], y: [1.2, 1.75], hlines: [Math.PI ** 2 / 6], pts: PRIMES.slice(0, k).map((p, i) => ({ x: p, y: eulerProd(i + 1), tone: 'acc' as const })), xLabel: 'p' }),
+        caption: (k) => `${PRIMES.slice(0, k).map((p) => `$${p}$`).join(', ')} ${k === 1 ? 'çarpanı' : 'çarpanları'}: $${tex(round(eulerProd(k), 4))}$; $\\frac{\\pi^2}{6} \\approx 1{,}6449$`,
+      },
       rule: 'Euler çarpımı: $s > 1$ için $\\zeta(s) = \\prod_{p \\text{ asal}} \\frac{1}{1 - p^{-s}}$ ($\\prod$: çarpım sembolü).',
     },
     {
@@ -843,6 +1116,15 @@ const zeta: Lesson = {
     {
       k: 'quiz',
       text: 'Tek sayıların karelerinin terslerinin toplamı $1 + \\frac{1}{9} + \\frac{1}{25} + \\dots$ kaçtır?',
+      viz: {
+        t: 'plot',
+        x: [0.3, 8.7],
+        y: [0, 1.1],
+        tick: 1,
+        areas: bars((n) => 1 / n ** 2, 1, 8, (n) => (n % 2 ? 'warn' : 'dim')),
+        texts: [{ at: [4.5, 0.6], s: 'sarı: tek n', tone: 'warn' }],
+        xLabel: 'n',
+      },
       options: ['$\\frac{\\pi^2}{6}$', '$\\frac{\\pi^2}{24}$', '$\\frac{\\pi^2}{12}$', '$\\frac{\\pi^2}{8}$', '$\\frac{\\pi^2}{4}$'],
       answer: 3,
       why: 'Tek terimler = hepsi − çiftler $= \\frac{\\pi^2}{6} - \\frac{\\pi^2}{24} = \\frac{3\\pi^2}{24} = \\frac{\\pi^2}{8}$. $\\frac{\\pi^2}{24}$ çiftlerin toplamıdır.',
@@ -858,6 +1140,7 @@ const zeta: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Rastgele seçilen iki tam sayının aralarında asal olma olasılığı $\\frac{1}{\\zeta(2)} = \\frac{6}{\\pi^2} \\approx \\%61$\'dir.\n- Fizikte sıcak bir cismin yaydığı toplam ışık enerjisi hesaplanırken $\\zeta(4) = \\frac{\\pi^4}{90}$ çıkar.\n- Şifreleme için büyük asal ararken asalların sıklığını veren teorem zeta fonksiyonuyla ispatlandı.',
+      viz: { t: 'grid', w: 12, h: 12, cells: COPRIME, note: `1–12: ${COPRIME.length}/144 ≈ %${Math.round((COPRIME.length / 144) * 100)}; büyük sayılarda → %61` },
     },
     {
       k: 'explain',
