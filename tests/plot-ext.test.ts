@@ -155,3 +155,12 @@ describe('grafik: değerleri gizleme', () => {
     expect(vizHtml({ t: 'chart', kind: 'bar', data: d, hideValues: true })).not.toMatch(/>37</);
   });
 });
+
+describe('koordinat: geniş y sayıları', () => {
+  it('dört basamaklı y sayıları için sol boşluk büyür', () => {
+    const narrow = vizHtml({ t: 'plot', x: [0, 10], y: [0, 10] });
+    const wide = vizHtml({ t: 'plot', x: [0, 10], y: [0, 4000] });
+    const firstX = (h: string) => Number(/<line x1="([\d.]+)"/.exec(h)![1]);
+    expect(firstX(wide)).toBeGreaterThan(firstX(narrow));
+  });
+});

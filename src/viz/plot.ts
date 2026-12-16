@@ -7,12 +7,17 @@ const FN_TONES: Tone[] = ['acc', 'info', 'ok', 'vio'];
 export function plot(v: Plot): string {
   const W = 340;
   const H = 250;
-  const pl = 26;
   const pr = 16;
   const pt = 14;
   const pb = 22;
   const [x0, x1] = v.x;
   const [y0, y1] = v.y;
+  const ty = v.tick ?? niceStep(y1 - y0, 7);
+  // the left margin: room for the widest number on the y axis when the axis is at the left edge (1000 would be cut)
+  let wide = 0;
+  if (!v.bare && !v.hideNums?.includes('y') && x0 >= 0)
+    for (let y = Math.ceil(y0 / ty) * ty; y <= y1 + 1e-9; y += ty) wide = Math.max(wide, num(y).length);
+  const pl = Math.max(26, wide * 6 + 10);
   // `equal`: the same length for one unit on both axes; the picture is centred in the free room
   let ox = 0;
   let oy = 0;
@@ -27,7 +32,6 @@ export function plot(v: Plot): string {
   const X = (x: number) => pl + ox + (x - x0) * kx;
   const Y = (y: number) => pt + oy + (y1 - y) * ky;
   const tx = v.piTicks ? (x1 - x0 > 5 * Math.PI ? Math.PI : Math.PI / 2) : (v.tick ?? niceStep(x1 - x0, 8));
-  const ty = v.tick ?? niceStep(y1 - y0, 7);
   const clip = nextId('pc');
   let s = `<clipPath id="${clip}"><rect x="${r2(X(x0))}" y="${r2(Y(y1))}" width="${r2(X(x1) - X(x0))}" height="${r2(Y(y0) - Y(y1))}"/></clipPath>`;
   if (!v.bare) {
