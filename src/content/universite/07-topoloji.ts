@@ -90,8 +90,30 @@ const acikKume: Lesson = {
     },
     {
       k: 'explain',
-      text: '$U \\subseteq \\mathbb{R}$ olsun. Her $a \\in U$ için $(a - \\varepsilon, a + \\varepsilon) \\subseteq U$ olacak biçimde bir $\\varepsilon > 0$ varsa $U$ **açık küme**dir.\n\nYani açık kümenin her noktası, küme içinde "nefes alacak yere" sahiptir. $\\varepsilon$ noktaya göre değişebilir.',
+      text: '$U \\subseteq \\mathbb{R}$ olsun. Her $a \\in U$ için $(a - \\varepsilon, a + \\varepsilon) \\subseteq U$ olacak biçimde bir $\\varepsilon > 0$ varsa $U$ **açık küme**dir.\n\nYani açık kümenin her noktası, küme içinde "nefes alacak yere" sahiptir. $\\varepsilon$ noktaya göre değişebilir: tahtada $U = (0, 2) \\cup (3, 4)$ için en büyük $\\varepsilon$.',
       rule: '$U$ açıktır: her $a \\in U$ için bir $\\varepsilon > 0$ vardır ve $(a - \\varepsilon, a + \\varepsilon) \\subseteq U$.',
+      viz: {
+        t: 'plot',
+        x: [-0.5, 4.5],
+        y: [-0.2, 1.3],
+        xLabel: 'a',
+        yLabel: 'ε',
+        fns: [
+          { f: (a) => Math.min(a, 2 - a), from: 0, to: 2, tone: 'acc' },
+          { f: (a) => Math.min(a - 3, 4 - a), from: 3, to: 4, tone: 'acc' },
+        ],
+        segs: [
+          { a: [0, 0], b: [2, 0], tone: 'info' },
+          { a: [3, 0], b: [4, 0], tone: 'info' },
+        ],
+        pts: [
+          { x: 0, y: 0, open: true, tone: 'info' },
+          { x: 2, y: 0, open: true, tone: 'info' },
+          { x: 3, y: 0, open: true, tone: 'info' },
+          { x: 4, y: 0, open: true, tone: 'info' },
+        ],
+        texts: [{ at: [1, 1.15], s: 'en büyük ε', tone: 'acc' }],
+      },
     },
     {
       k: 'quiz',
@@ -104,6 +126,17 @@ const acikKume: Lesson = {
       k: 'explain',
       text: 'Tümleyeni $\\mathbb{R} \\setminus F$ açık olan $F$ kümesine **kapalı küme** denir.\n\nÖrnek: $[0, 1]$ kapalıdır. Tümleyeni $(-\\infty, 0) \\cup (1, \\infty)$ açıktır. Eşdeğer tanım: $F$\'deki her yakınsak dizinin limiti yine $F$\'dedir.',
       rule: '$F$ kapalıdır: $\\mathbb{R} \\setminus F$ açıktır. Eşdeğeri: $F$\'deki yakınsak dizilerin limitleri $F$\'dedir.',
+      viz: {
+        t: 'numline',
+        min: -1,
+        max: 2,
+        step: 0.5,
+        ranges: [
+          { to: 0, openTo: true, tone: 'info' },
+          { from: 1, openFrom: true, tone: 'info' },
+          { from: 0, to: 1, tone: 'ok' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -114,19 +147,26 @@ const acikKume: Lesson = {
     {
       k: 'example',
       text: 'Açık kümelerin birleşimi açıktır; iki açık kümenin kesişimi açıktır. İspatla. Sonsuz kesişim açık olmak zorunda mı?',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 1, max: 20, step: 1, value: 1 },
+        view: (n) => ({ t: 'numline', min: -1, max: 1, step: 0.25, labelEvery: 2, ranges: [{ from: -1 / n, to: 1 / n, openFrom: true, openTo: true, tone: 'acc' }], marks: [{ x: 0, tone: 'ok' }] }),
+        caption: (n) => `$U_{${n}} = (-\\tfrac{1}{${n}}, \\tfrac{1}{${n}})$: $0$ hep içeride.`,
+        play: true,
+      },
       lines: [
-        'Birleşim: $a \\in \\bigcup U_i$ ise $a$ bir $U_j$\'dedir. $U_j$\'deki $\\varepsilon$ komşuluğu birleşimde de kalır.',
+        'Birleşim: $a$ bir $U_j$\'de ise $U_j$\'deki $\\varepsilon$-komşuluğu birleşimde de kalır.',
         'Kesişim: $a \\in U \\cap V$. $U$ için $\\varepsilon_1$, $V$ için $\\varepsilon_2$ var.',
-        '$\\varepsilon = \\min(\\varepsilon_1, \\varepsilon_2)$ al: komşuluk ikisinde de kalır. Sonlu kesişim açıktır.',
-        'Sonsuz kesişim: $U_n = (-\\tfrac{1}{n}, \\tfrac{1}{n})$, $n = 1, 2, 3, \\dots$',
-        'Hepsinde ortak olan tek nokta $0$\'dır: $\\bigcap U_n = \\{0\\}$.',
-        '$\\{0\\}$ açık değil. Sonsuz tane $\\varepsilon$\'un minimumu $0$ olabilir; ispat burada kırılır.',
+        '$\\varepsilon = \\min(\\varepsilon_1, \\varepsilon_2)$ ikisinde de çalışır: kesişim açık.',
+        'Sonsuz kesişim: $U_n = (-\\tfrac{1}{n}, \\tfrac{1}{n})$ için $\\bigcap U_n = \\{0\\}$, açık değil.',
+        'Sonsuz tane $\\varepsilon$\'un en büyük alt sınırı $0$ olabilir (burada $\\tfrac{1}{n} \\to 0$); ispat burada kırılır.',
       ],
     },
     {
       k: 'input',
       text: '$U = (2, 7)$ ve $a = 5,5$ olsun. $(a - \\varepsilon, a + \\varepsilon) \\subseteq U$ olacak biçimde seçilebilecek en büyük $\\varepsilon$ kaçtır?',
       answer: '1,5',
+      viz: { t: 'numline', min: 1, max: 8, step: 0.5, labelEvery: 2, ranges: [{ from: 2, to: 7, openFrom: true, openTo: true, tone: 'info' }], marks: [{ x: 5.5, label: 'a', tone: 'acc' }] },
       hints: ['$a$\'nın iki uca uzaklığını bul.', 'Komşuluk iki yana eşit açılır; kısa olan uzaklık sınırlar.'],
       solution: 'Sol uca uzaklık $5,5 - 2 = 3,5$; sağ uca $7 - 5,5 = 1,5$. Küçüğü: $\\varepsilon = 1,5$.',
     },
@@ -134,12 +174,33 @@ const acikKume: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '"Kapalı", "açık"ın zıttı değildir. Kapıdan farklı olarak bir küme ikisi birden ya da hiçbiri olabilir.\n\n- $[0, 1)$ ne açık ne kapalıdır.\n- $\\mathbb{R}$ ve $\\varnothing$ (boş küme) hem açık hem kapalıdır.\n\n"Açık değil, öyleyse kapalı" çıkarımı yanlıştır.',
+      viz: {
+        t: 'table',
+        head: ['Küme', 'Açık', 'Kapalı'],
+        rows: [
+          ['$(0, 1)$', 'evet', 'hayır'],
+          ['$[0, 1]$', 'hayır', 'evet'],
+          ['$[0, 1)$', 'hayır', 'hayır'],
+          ['$\\mathbb{R}$, $\\varnothing$', 'evet', 'evet'],
+        ],
+      },
     },
     {
       k: 'quiz',
       text: '$\\bigcap_{n=1}^{\\infty} \\left[-\\tfrac{1}{n}, 1 + \\tfrac{1}{n}\\right)$ kümesi hangisidir?',
       options: ['$(0, 1)$', '$[-1, 2)$', '$[0, 1]$', '$[0, 1)$', '$\\varnothing$'],
       answer: 2,
+      viz: {
+        t: 'plot',
+        x: [-1.3, 2.3],
+        y: [0, 4.6],
+        yLabel: 'n',
+        segs: [1, 2, 3, 4].map((n) => ({ a: [-1 / n, n] as [number, number], b: [1 + 1 / n, n] as [number, number], tone: 'acc' as const })),
+        pts: [1, 2, 3, 4].flatMap((n) => [
+          { x: -1 / n, y: n, tone: 'acc' as const },
+          { x: 1 + 1 / n, y: n, open: true, tone: 'acc' as const },
+        ]),
+      },
       why: '$0$ ve $1$ bütün aralıklarda var: $1 < 1 + 1/n$. $1$\'den büyük $x$, $1/n < x - 1$ olunca dışarıda kalır. Sonuç $[0, 1]$. Sağ uçların açık olması limite taşınmaz.',
     },
     {
@@ -258,12 +319,38 @@ const topolojikUzay: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: '$\\mathbb{R}$\'de açık kümeyi uzaklıkla tanımladın. Ama süreklilik gibi kavramlar için uzaklığın kendisi gerekmez; yalnız hangi kümelerin açık olduğu yeter.\n\nO hâlde açık kümeleri doğrudan, birkaç kuralla vermek mümkün mü? Topoloji bu soruyla başlar.',
+      text: '$\\mathbb{R}$\'de açık kümeyi uzaklıkla tanımladın. Ama süreklilik gibi kavramlar için uzaklığın kendisi gerekmez; yalnız hangi kümelerin açık olduğu yeter.\n\nTahtadaki üç uzaklığın yuvarları farklı, açık kümeleri aynı. Açık kümeleri doğrudan kurallarla vermek mümkün mü?',
+      viz: {
+        t: 'plot',
+        x: [-2.7, 1.25],
+        y: [-1.15, 1.15],
+        equal: true,
+        curves: [
+          { p: (t) => [Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], tone: 'acc', label: 'Öklid' },
+          { p: (t) => [Math.cos(t) / (Math.abs(Math.cos(t)) + Math.abs(Math.sin(t))), Math.sin(t) / (Math.abs(Math.cos(t)) + Math.abs(Math.sin(t)))], t: [0, 2 * Math.PI], tone: 'info', label: 'taksi' },
+          { p: (t) => [Math.cos(t) / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t))), Math.sin(t) / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t)))], t: [0, 2 * Math.PI], tone: 'vio', label: 'maksimum' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: '$X$ bir küme, $\\tau$ ("tau" diye okunur) $X$\'in bazı alt kümelerinden oluşan bir aile olsun. Şu üç kural sağlanıyorsa $\\tau$ bir **topoloji**dir:\n\n- $\\varnothing \\in \\tau$ ve $X \\in \\tau$\n- $\\tau$\'daki kümelerin her birleşimi $\\tau$\'dadır.\n- $\\tau$\'daki iki kümenin kesişimi $\\tau$\'dadır.',
       rule: 'Topoloji: $\\varnothing, X \\in \\tau$; her birleşim ve her sonlu kesişim $\\tau$\'da kalır. $\\tau$\'daki kümelere açık denir.',
+      viz: {
+        t: 'geo',
+        pts: { a: [0, 0], b: [1.6, 0], c: [3.4, 0], P: [0, 0], Q: [0.8, 0], R: [1.7, 0] },
+        hide: ['P', 'Q', 'R'],
+        ellipses: [
+          { c: 'P', rx: 0.5, ry: 0.5, tone: 'acc', fill: 'acc' },
+          { c: 'Q', rx: 1.45, ry: 0.95, tone: 'info' },
+          { c: 'R', rx: 2.5, ry: 1.45, tone: 'vio' },
+        ],
+        texts: [
+          { at: [0, 0.75], s: '{a}', tone: 'acc' },
+          { at: [0.8, 1.2], s: '{a, b}', tone: 'info' },
+          { at: [3.6, 1.2], s: 'X', tone: 'vio' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -335,11 +422,31 @@ const topolojikUzay: Lesson = {
     {
       k: 'example',
       text: '$\\mathbb{R}$\'de $\\varepsilon$-$\\delta$ sürekliliği, açık küme tanımını verir. Göster.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$\\varepsilon$', min: 0.2, max: 0.8, step: 0.05, value: 0.6 },
+        view: (e) => {
+          const d = Math.sqrt(1 + e) - 1;
+          return {
+            t: 'plot',
+            x: [-0.2, 1.8],
+            y: [-0.2, 2.2],
+            fns: [{ f: (x) => x * x, tone: 'fg' }],
+            hlines: [1 - e, 1 + e],
+            vlines: [1 - d, 1 + d],
+            segs: [
+              { a: [0, 1 - e], b: [0, 1 + e], tone: 'info', label: 'V' },
+              { a: [1 - d, 0], b: [1 + d, 0], tone: 'acc', label: 'δ' },
+            ],
+            pts: [{ x: 1, y: 1, tone: 'acc' }],
+          };
+        },
+        caption: (e) => `$f(x) = x^2$, $a = 1$, $\\varepsilon = ${tex(e)}$: $\\delta \\approx ${tex(Math.round((Math.sqrt(1 + e) - 1) * 100) / 100)}$ yeter.`,
+      },
       lines: [
-        '$V$ açık ve $a \\in f^{-1}(V)$ olsun. O zaman $f(a) \\in V$.',
+        '$V$ açık ve $a \\in f^{-1}(V)$ olsun: $f(a) \\in V$.',
         '$V$ açık: $(f(a) - \\varepsilon, f(a) + \\varepsilon) \\subseteq V$ olacak bir $\\varepsilon > 0$ var.',
-        '$\\varepsilon$-$\\delta$ sürekliliği: $|x - a| < \\delta$ ise $|f(x) - f(a)| < \\varepsilon$ olan bir $\\delta$ var.',
-        'Demek ki $(a - \\delta, a + \\delta)$\'daki her $x$ için $f(x) \\in V$.',
+        'Süreklilik: $|x - a| < \\delta$ ise $|f(x) - f(a)| < \\varepsilon$ olan bir $\\delta$ var.',
         'Yani $(a - \\delta, a + \\delta) \\subseteq f^{-1}(V)$: $a$ bir iç nokta.',
         '$a$ keyfiydi: $f^{-1}(V)$ açıktır. Ters yön de benzer biçimde ispatlanır.',
       ],
@@ -355,12 +462,41 @@ const topolojikUzay: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Tanım ters görüntü ister, görüntü değil. Sürekli bir fonksiyon açık kümeyi açık kümeye götürmek zorunda değildir.\n\n$f(x) = x^2$ süreklidir ama $f((-1, 1)) = [0, 1)$ açık değildir. $f^{-1}$ yazımı da ters fonksiyon anlamına gelmez; $x^2$\'nin tersi yoktur.',
+      viz: {
+        t: 'plot',
+        x: [-1.6, 1.6],
+        y: [-0.4, 1.6],
+        fns: [{ f: (x) => x * x, tone: 'fg', label: 'y = x²' }],
+        segs: [
+          { a: [-1, 0], b: [1, 0], tone: 'acc' },
+          { a: [0, 0], b: [0, 1], tone: 'info' },
+        ],
+        pts: [
+          { x: -1, y: 0, open: true, tone: 'acc' },
+          { x: 1, y: 0, open: true, tone: 'acc' },
+          { x: 0, y: 0, tone: 'info' },
+          { x: 0, y: 1, open: true, tone: 'info', label: '[0, 1)' },
+        ],
+        texts: [{ at: [0.75, -0.25], s: '(−1, 1)', tone: 'acc' }],
+      },
     },
     {
       k: 'quiz',
       text: '$f(x) = x^2$ için $f^{-1}((4, 9))$ hangisidir?',
       options: ['$(2, 3)$', '$(16, 81)$', '$(-3, -2) \\cup (2, 3)$', '$(-3, 3)$', '$[-3, -2] \\cup [2, 3]$'],
       answer: 2,
+      viz: {
+        t: 'plot',
+        x: [-3.5, 3.5],
+        y: [-1, 10],
+        fns: [{ f: (x) => x * x, tone: 'fg', label: 'y = x²' }],
+        hlines: [4, 9],
+        segs: [{ a: [0, 4], b: [0, 9], tone: 'info', label: 'V' }],
+        pts: [
+          { x: 0, y: 4, open: true, tone: 'info' },
+          { x: 0, y: 9, open: true, tone: 'info' },
+        ],
+      },
       why: '$4 < x^2 < 9$ eşitsizliği $2 < |x| < 3$ demektir. Negatif çözümler de sayılır. $(2, 3)$ yalnız pozitif tarafı alır. $(16, 81)$ görüntüyü hesaplar. Uçlar dahil değil, çünkü $4$ ve $9$ dahil değil.',
     },
     {
@@ -379,6 +515,28 @@ const topolojikUzay: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Topoloji: $\\varnothing$ ve $X$ içinde; birleşim ve sonlu kesişim kapalı.\n- Sürekli: açık kümenin ters görüntüsü açık.\n- $\\mathbb{R}$\'de bu, $\\varepsilon$-$\\delta$ tanımıyla aynıdır.\n\nKarıştırma: ters görüntü $f^{-1}(V)$ ile görüntü $f(U)$. Süreklilik yalnız ters görüntüden söz eder.',
+      viz: {
+        t: 'geo',
+        pts: { P: [0, 0], Q: [5, 0], M: [0, 0.6], N: [5, 0.6], A: [0.75, 0.6], B: [4.35, 0.6], C: [0.3, -1.2], D: [4.6, -1.2] },
+        hide: ['P', 'Q', 'M', 'N', 'A', 'B', 'C', 'D'],
+        ellipses: [
+          { c: 'P', rx: 1.5, ry: 2.1, tone: 'fg' },
+          { c: 'Q', rx: 1.5, ry: 2.1, tone: 'fg' },
+          { c: 'M', rx: 0.95, ry: 0.75, tone: 'acc', fill: 'acc' },
+          { c: 'N', rx: 0.95, ry: 0.75, tone: 'info', fill: 'info' },
+        ],
+        segs: [
+          { s: 'AB', arrow: true, tone: 'dim' },
+          { s: 'CD', arrow: true, tone: 'dim' },
+        ],
+        texts: [
+          { at: [0, 2.45], s: 'X' },
+          { at: [5, 2.45], s: 'Y' },
+          { at: [0, 0.6], s: 'f⁻¹(V)', tone: 'acc' },
+          { at: [5.1, 0.6], s: 'V', tone: 'info' },
+          { at: [2.5, 0.95], s: 'f', tone: 'dim' },
+        ],
+      },
     },
   ],
   gens: [
@@ -481,6 +639,25 @@ const kompaktlik: Lesson = {
       k: 'explain',
       text: 'Açık kümelerden oluşan bir $\\{U_i\\}$ ailesi $A$\'yı kapsıyorsa ($A \\subseteq \\bigcup U_i$), bu aileye $A$\'nın **açık örtüsü** denir.\n\nÖrtüden seçilen ve $A$\'yı yine kapsayan bir alt aileye **alt örtü** denir.',
       rule: 'Açık örtü: $A \\subseteq \\bigcup_i U_i$, her $U_i$ açık. Alt örtü: bu ailenin $A$\'yı yine kapsayan bir parçası.',
+      viz: {
+        t: 'plot',
+        x: [-0.4, 1.4],
+        y: [-0.4, 3.6],
+        yLabel: 'i',
+        segs: [
+          { a: [0, 0], b: [1, 0], tone: 'acc', label: 'A' },
+          ...([[-0.2, 0.45], [0.35, 0.75], [0.65, 1.2]] as [number, number][]).map(([l, r], i) => ({ a: [l, i + 1] as [number, number], b: [r, i + 1] as [number, number], tone: 'info' as const })),
+        ],
+        pts: [
+          { x: 0, y: 0, tone: 'acc' },
+          { x: 1, y: 0, tone: 'acc' },
+          ...([[-0.2, 0.45], [0.35, 0.75], [0.65, 1.2]] as [number, number][]).flatMap(([l, r], i) => [
+            { x: l, y: i + 1, open: true, tone: 'info' as const },
+            { x: r, y: i + 1, open: true, tone: 'info' as const },
+          ]),
+        ],
+        texts: [{ at: [1.25, 2], s: 'Uᵢ', tone: 'info' }],
+      },
     },
     {
       k: 'explain',
@@ -499,12 +676,24 @@ const kompaktlik: Lesson = {
           marks: [{ x: 1 / (2 * n), label: 'x', tone: 'err' }],
         }),
         caption: (n) => `$U_1 \\cup \\dots \\cup U_{${n}} = (\\tfrac{1}{${n}}, 1)$. $x = \\tfrac{1}{${2 * n}}$ örtülmedi. Hiçbir sonlu seçim yetmez.`,
+        play: true,
       },
     },
     {
       k: 'input',
       text: '$U_n = (\\tfrac{1}{n}, 1)$ ailesi $(0, 1)$\'i örter ve $U_1 \\subseteq U_2 \\subseteq \\dots$ olur. $x = 0,04$ noktasını içeren en küçük $n$ kaçtır?',
       answer: 26,
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 0.12,
+        step: 0.01,
+        labelEvery: 2,
+        marks: [
+          { x: 0.04, label: 'x', tone: 'acc' },
+          { x: 0.1, label: '1/10', tone: 'info' },
+        ],
+      },
       hints: ['$x \\in U_n$ için $\\tfrac{1}{n} < 0,04$ olmalı.', 'Eşitsizlik kesin: $\\tfrac{1}{25} = 0,04$ yetmez.'],
       solution: '$\\tfrac{1}{n} < 0,04$ ise $n > 25$. En küçük tam sayı $n = 26$.',
     },
@@ -512,15 +701,55 @@ const kompaktlik: Lesson = {
       k: 'explain',
       text: '**Heine–Borel teoremi**: $\\mathbb{R}^n$\'nin bir alt kümesi ancak ve ancak **kapalı ve sınırlı** ise kompakttır.\n\n$(0, 1)$ sınırlı ama kapalı değil. $[0, \\infty)$ kapalı ama sınırlı değil. $[0, 1]$ ikisi birden: kompakt.',
       rule: 'Heine–Borel: $\\mathbb{R}^n$\'de kompakt $\\iff$ kapalı ve sınırlı.',
+      viz: {
+        t: 'table',
+        head: ['Küme', 'Kapalı', 'Sınırlı', 'Kompakt'],
+        rows: [
+          ['$(0, 1)$', 'hayır', 'evet', 'hayır'],
+          ['$[0, \\infty)$', 'evet', 'hayır', 'hayır'],
+          ['$[0, 1]$', 'evet', 'evet', 'evet'],
+        ],
+      },
     },
     {
       k: 'example',
       text: '$[0, 1]$\'in kompakt olduğunu ikiye bölerek ispatla.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 0, max: 8, step: 1, value: 0 },
+        view: (n) => {
+          const c = 1 / 3;
+          const lo = Math.floor(c * 2 ** n) / 2 ** n;
+          return {
+            t: 'geo',
+            pts: { E: [0, 0], F: [1, 0], c: [c, 0], A: [lo, 0.25], B: [lo + 2 ** -n, 0.25], L: [c - 0.05, 0.45], R: [c + 0.05, 0.45] },
+            hide: ['E', 'F', 'A', 'B', 'L', 'R'],
+            segs: [
+              { s: 'EF', tone: 'dim' },
+              { s: 'AB', tone: 'acc' },
+              { s: 'LR', tone: 'info', dash: true },
+            ],
+            texts: [
+              { at: [0, -0.1], s: '0', tone: 'dim' },
+              { at: [1, -0.1], s: '1', tone: 'dim' },
+              { at: [-0.07, 0.25], s: 'Iₙ', tone: 'acc' },
+              { at: [-0.07, 0.45], s: 'U', tone: 'info' },
+            ],
+          };
+        },
+        caption: (n) => {
+          const c = 1 / 3;
+          const lo = Math.floor(c * 2 ** n) / 2 ** n;
+          const inside = lo > c - 0.05 && lo + 2 ** -n < c + 0.05;
+          return `Uzunluk $2^{-${n}}$. ${inside ? '$I_n \\subseteq U$: tek küme yetti, çelişki.' : '$I_n$ henüz $U$\'ya sığmıyor.'}`;
+        },
+        play: true,
+      },
       lines: [
         'Varsay: bir açık örtünün sonlu alt örtüsü yok.',
         'Aralığı ikiye böl. Yarılardan en az biri sonlu alt örtüyle örtülemez. Onu seç.',
         'Sürdür: iç içe aralıklar $I_1 \\supset I_2 \\supset \\dots$, uzunluk $2^{-n}$.',
-        'Gerçek sayıların tamlığı: bu aralıkların ortak bir noktası $c$ var.',
+        'Tamlık: bu aralıkların ortak bir $c$ noktası var.',
         '$c$ örtüdeki bir $U$\'dadır. $U$ açık: $(c - \\varepsilon, c + \\varepsilon) \\subseteq U$.',
         '$2^{-n} < \\varepsilon$ olunca $I_n \\subseteq U$: tek küme yetti. Çelişki.',
       ],
@@ -536,11 +765,39 @@ const kompaktlik: Lesson = {
       k: 'explain',
       text: 'Sürekli bir fonksiyon kompakt kümeyi kompakt kümeye götürür: $f(K)$\'nin bir örtüsünün ters görüntüleri $K$\'yı örter.\n\nSonuç (**uç değer teoremi**): $K$ kompakt ve boş değilse, sürekli $f: K \\to \\mathbb{R}$ en büyük ve en küçük değerini alır. Çünkü $f(K)$ kapalı ve sınırlıdır.',
       rule: 'Uç değer teoremi: kompakt küme üzerinde sürekli fonksiyon en büyük ve en küçük değerini alır.',
+      viz: {
+        t: 'plot',
+        x: [-1.5, 2.5],
+        y: [-2.6, 2.8],
+        fns: [{ f: (x) => -x * x + 2 * x + 1, from: -1, to: 2, tone: 'acc', label: 'K = [−1, 2]' }],
+        vlines: [-1, 2],
+        pts: [
+          { x: 1, y: 2, tone: 'ok', label: 'en büyük' },
+          { x: -1, y: -2, tone: 'info', label: 'en küçük' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'İki koşul birlikte gerekir. Yalnız sınırlı: $(0, 1)$ kompakt değil. Yalnız kapalı: $[0, \\infty)$ kompakt değil.\n\nHeine–Borel yalnız $\\mathbb{R}^n$ için geçerli. Sonsuz boyutlu uzaylarda birim yuvar kapalı ve sınırlıdır ama kompakt değildir.',
+      text: 'İki koşul birlikte gerekir. Yalnız sınırlı: $(0, 1)$ kompakt değil. Yalnız kapalı: $[0, \\infty)$ kompakt değil. Tahtada onun $U_n = (-1, n)$ örtüsü: sonlu tanesi bir yerde biter.\n\nHeine–Borel yalnız $\\mathbb{R}^n$ için geçerli. Sonsuz boyutlu uzaylarda birim yuvar kapalı ve sınırlıdır ama kompakt değildir.',
+      viz: {
+        t: 'plot',
+        x: [-1.5, 6.5],
+        y: [-0.5, 4.6],
+        yLabel: 'n',
+        segs: [
+          { a: [0, 0], b: [6.4, 0], tone: 'acc', arrow: true },
+          ...[1, 2, 3, 4].map((n) => ({ a: [-1, n] as [number, number], b: [n, n] as [number, number], tone: 'info' as const })),
+        ],
+        pts: [
+          { x: 0, y: 0, tone: 'acc' },
+          ...[1, 2, 3, 4].flatMap((n) => [
+            { x: -1, y: n, open: true, tone: 'info' as const },
+            { x: n, y: n, open: true, tone: 'info' as const },
+          ]),
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -689,6 +946,26 @@ const baglantililik: Lesson = {
       k: 'explain',
       text: '$X$, boş olmayan, ayrık iki açık kümenin birleşimi olarak yazılabiliyorsa ($X = U \\cup V$, $U \\cap V = \\varnothing$) **bağlantısız**dır. Yazılamıyorsa **bağlantılı**dır.\n\nAçıklık $X$ içinde ölçülür: $[0, 1]$, $[0, 1] \\cup [2, 3]$ içinde açıktır.',
       rule: '$X$ bağlantılıdır: $X$, boş olmayan ayrık iki açık kümenin birleşimi olarak yazılamaz.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1, 0], C: [2, 0], D: [3, 0], L: [0.5, 0.45], R: [1.5, 0.45] },
+        hide: ['A', 'B', 'C', 'D', 'L', 'R'],
+        segs: [
+          { s: 'AB', tone: 'info' },
+          { s: 'CD', tone: 'acc' },
+          { s: 'LR', tone: 'dim', dash: true },
+        ],
+        texts: [
+          { at: [0, -0.22], s: '0', tone: 'dim' },
+          { at: [1, -0.22], s: '1', tone: 'dim' },
+          { at: [2, -0.22], s: '2', tone: 'dim' },
+          { at: [3, -0.22], s: '3', tone: 'dim' },
+          { at: [0.5, 0.17], s: 'U', tone: 'info' },
+          { at: [2.5, 0.17], s: 'V', tone: 'acc' },
+          { at: [1, 0.68], s: '(0,5; 1,5)', tone: 'dim' },
+        ],
+        note: '1\'in bu komşuluğu X\'ten yalnız U\'ya değer.',
+      },
     },
     {
       k: 'quiz',
@@ -699,12 +976,44 @@ const baglantililik: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Teorem**: $\\mathbb{R}$\'nin boş olmayan bir alt kümesi ancak ve ancak bir **aralık** ise bağlantılıdır. Aralık: $a < c < b$ ve $a, b$ kümede ise $c$ de kümede.\n\nBağlantısız bir küme en büyük bağlantılı parçalarına ayrılır. Bunlara **bileşen** denir.',
+      text: '**Teorem**: $\\mathbb{R}$\'nin boş olmayan bir alt kümesi ancak ve ancak bir **aralık** ise bağlantılıdır. Aralık: $a < c < b$ ve $a, b$ kümede ise $c$ de kümede.\n\nBağlantısız bir küme en büyük bağlantılı parçalarına ayrılır. Bunlara **bileşen** denir.\n\nTahtada $(0, 1) \\cup (2, 3)$ aralık değil: $a, b$ içeride, $c$ dışarıda.',
       rule: '$\\mathbb{R}$\'de bağlantılı kümeler tam olarak aralıklardır.',
+      viz: {
+        t: 'numline',
+        min: -0.5,
+        max: 3.5,
+        step: 0.5,
+        labelEvery: 2,
+        ranges: [
+          { from: 0, to: 1, openFrom: true, openTo: true, tone: 'info' },
+          { from: 2, to: 3, openFrom: true, openTo: true, tone: 'info' },
+        ],
+        marks: [
+          { x: 0.5, label: 'a', tone: 'ok' },
+          { x: 2.5, label: 'b', tone: 'ok' },
+          { x: 1.5, label: 'c', tone: 'err' },
+        ],
+      },
     },
     {
       k: 'example',
       text: '$[0, 1]$\'in bağlantılı olduğunu ispatla.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], s: [0.6, 0], B: [1, 0], L: [0.45, 0.25], R: [0.75, 0.25] },
+        hide: ['A', 'B', 'L', 'R'],
+        segs: [
+          { s: 'As', tone: 'acc' },
+          { s: 'sB', tone: 'dim' },
+          { s: 'LR', tone: 'info', dash: true },
+        ],
+        texts: [
+          { at: [0, -0.12], s: '0', tone: 'dim' },
+          { at: [1, -0.12], s: '1', tone: 'dim' },
+          { at: [0.25, 0.1], s: '[0, s) ⊆ U', tone: 'acc' },
+          { at: [0.6, 0.38], s: 's\'nin komşuluğu', tone: 'info' },
+        ],
+      },
       lines: [
         'Varsay: $[0, 1] = U \\cup V$, ayrık, açık, boş değil. $0 \\in U$ olsun.',
         '$s = \\sup\\{t : [0, t] \\subseteq U\\}$ al ("sup": en küçük üst sınır).',
@@ -715,8 +1024,25 @@ const baglantililik: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Sürekli fonksiyon bağlantılı kümeyi bağlantılı kümeye götürür. $f(X) = U \\cup V$ bölünseydi, $f^{-1}(U)$ ve $f^{-1}(V)$ da $X$\'i bölerdi.\n\n**Ara değer teoremi**: $f$, $[a, b]$\'de sürekli ve $c$, $f(a)$ ile $f(b)$ arasındaysa $f(x) = c$ olan bir $x$ vardır. Çünkü $f([a, b])$ bir aralıktır.',
+      text: 'Sürekli fonksiyon bağlantılı kümeyi bağlantılı kümeye götürür. $f(X) = U \\cup V$ bölünseydi, $f^{-1}(U)$ ve $f^{-1}(V)$ da $X$\'i bölerdi.\n\n**Ara değer teoremi**: $f$, $[a, b]$\'de sürekli ve $c$, $f(a)$ ile $f(b)$ arasındaysa $f(x) = c$ olan bir $x$ vardır. Çünkü $f([a, b])$ bir aralıktır. Tahtada $f([-2, 2]) = [-1, 3]$.',
       rule: 'Ara değer teoremi: $f$ sürekli, $c$ değeri $f(a)$ ile $f(b)$ arasında ise bir $x \\in [a, b]$ için $f(x) = c$.',
+      viz: {
+        t: 'plot',
+        x: [-2.5, 2.5],
+        y: [-2, 4],
+        fns: [{ f: (x) => x * x * x - 3 * x + 1, from: -2, to: 2, tone: 'fg', label: 'y = x³ − 3x + 1' }],
+        hlines: [-1, 3],
+        segs: [
+          { a: [-2, 0], b: [2, 0], tone: 'acc' },
+          { a: [0, -1], b: [0, 3], tone: 'info' },
+        ],
+        pts: [
+          { x: -2, y: 0, tone: 'acc' },
+          { x: 2, y: 0, tone: 'acc' },
+          { x: 0, y: -1, tone: 'info' },
+          { x: 0, y: 3, tone: 'info' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -730,6 +1056,7 @@ const baglantililik: Lesson = {
           return { t: 'plot', x: [-2.5, 2.5], y: [-2, 4], fns: [{ f, label: 'y = x³ − 3x + 1', tone: 'fg', from: -2, to: 2 }], hlines: [c], pts: [{ x: x0, y: c, tone: 'acc', label: 'x' }] };
         },
         caption: (c) => `$c = ${tex(c)}$: bir çözüm $x \\approx ${tex(Math.round(rootIn((x) => x * x * x - 3 * x + 1 - c, -2, 2) * 100) / 100)}$.`,
+        play: true,
       },
     },
     {
@@ -743,6 +1070,16 @@ const baglantililik: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Teoremin iki koşulu var: süreklilik ve tanım kümesinin bir aralık olması.\n\n$f(x) = \\tfrac{1}{x}$ için $f(-1) = -1$ ve $f(1) = 1$, ama $f(x) = 0$ olan $x$ yok: $f$, $0$\'da tanımsız. Ayrıca teorem çözümün yerini söylemez; yalnız var olduğunu söyler.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-3, 3],
+        fns: [{ f: (x) => 1 / x, tone: 'acc', label: 'y = 1/x' }],
+        pts: [
+          { x: -1, y: -1, tone: 'ok', label: '(−1, −1)' },
+          { x: 1, y: 1, tone: 'ok', label: '(1, 1)' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -767,6 +1104,19 @@ const baglantililik: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Bağlantılı: ayrık iki boş olmayan açık kümeye bölünemez.\n- $\\mathbb{R}$\'de bağlantılı = aralık.\n- Sürekli görüntü bağlantılılığı korur; ara değer teoremi buradan çıkar.\n\nKarıştırma: $f(a) \\cdot f(b) < 0$ kökü **garanti** eder; $f(a) \\cdot f(b) > 0$ ise kök **olmadığını** göstermez.',
+      viz: {
+        t: 'plot',
+        x: [-2.5, 2.5],
+        y: [-1.5, 4],
+        fns: [{ f: (x) => x * x - 1, from: -2, to: 2, tone: 'acc' }],
+        pts: [
+          { x: -2, y: 3, tone: 'ok', label: 'f(−2) = 3' },
+          { x: 2, y: 3, tone: 'ok', label: 'f(2) = 3' },
+          { x: -1, y: 0, tone: 'warn' },
+          { x: 1, y: 0, tone: 'warn' },
+        ],
+        texts: [{ at: [0, 3.5], s: 'y = x² − 1', tone: 'acc' }],
+      },
     },
   ],
   gens: [
@@ -848,11 +1198,39 @@ const temelGrup: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir topun üzerine lastik bant geçir. Bandı top üzerinde kaydırarak bir noktaya büzebilirsin.\n\nAynı bandı bir simidin deliğinden geçirirsen büzemezsin. Uzaydaki "delik", içinden geçen ilmeklerin büzülememesiyle anlaşılır.',
+      viz: {
+        t: 'geo',
+        pts: { S: [-3.2, 0], K: [-3.4, 0.55], T: [1.6, 0], H: [1.6, 0.1], M: [3.25, 0] },
+        hide: ['S', 'K', 'T', 'H', 'M'],
+        circles: [{ c: 'S', r: 1.3, tone: 'fg' }],
+        ellipses: [
+          { c: 'S', rx: 1.3, ry: 0.32, tone: 'dim', dash: true },
+          { c: 'K', rx: 0.38, ry: 0.18, tone: 'acc' },
+          { c: 'T', rx: 2.4, ry: 1.3, tone: 'fg' },
+          { c: 'H', rx: 0.9, ry: 0.3, tone: 'fg' },
+          { c: 'M', rx: 0.28, ry: 0.72, tone: 'acc' },
+        ],
+        texts: [
+          { at: [-3.2, -1.65], s: 'top: büzülür', tone: 'acc' },
+          { at: [1.6, -1.65], s: 'simit: büzülmez', tone: 'acc' },
+        ],
+        note: 'Şekil ölçekli değildir.',
+      },
     },
     {
       k: 'explain',
       text: '$X$\'te bir **yol**, sürekli bir $\\gamma: [0, 1] \\to X$ fonksiyonudur. $\\gamma(0) = \\gamma(1) = x_0$ ise $\\gamma$\'ya $x_0$ tabanlı **ilmek** denir.\n\nÖrnek: $\\gamma(t) = (\\cos 2\\pi k t, \\sin 2\\pi k t)$ birim çemberde $k$ kez saat yönünün tersine dolanır.',
-      viz: { t: 'geo', pts: { O: [0, 0], P: [1, 0] }, circles: [{ c: 'O', r: 1, tone: 'acc' }], texts: [{ at: [1.15, 0.2], s: 'x₀' }], hide: ['O'] },
+      viz: {
+        t: 'plot',
+        x: [-1.5, 1.5],
+        y: [-1.3, 1.3],
+        equal: true,
+        curves: [
+          { p: (u) => [Math.cos(u), Math.sin(u)], t: [0, 1.85 * Math.PI], tone: 'acc', arrow: true },
+          { p: (u) => [Math.cos(u), Math.sin(u)], t: [1.85 * Math.PI, 2 * Math.PI], tone: 'acc' },
+        ],
+        pts: [{ x: 1, y: 0, tone: 'ok', label: 'x₀' }],
+      },
     },
     {
       k: 'quiz',
@@ -863,8 +1241,35 @@ const temelGrup: Lesson = {
     },
     {
       k: 'explain',
-      text: 'İki ilmek, uçlar $x_0$\'da sabit kalarak biri ötekine sürekli deforme edilebiliyorsa **homotopik**tir. Deformasyon sürekli bir $H(s, t)$ fonksiyonudur: $H(\\cdot, 0) = \\gamma_0$, $H(\\cdot, 1) = \\gamma_1$.\n\nSabit ilmeğe homotopik ilmeğe **büzülebilir** denir.',
+      text: 'İki ilmek, uçlar $x_0$\'da sabit kalarak biri ötekine sürekli deforme edilebiliyorsa **homotopik**tir. Deformasyon: $H(\\cdot, 0) = \\gamma_0$, $H(\\cdot, 1) = \\gamma_1$ olan sürekli bir $H(s, t)$.\n\nSabit ilmeğe homotopik ilmek **büzülebilir**dir.',
       rule: 'Homotopi: $\\gamma_0$\'ı $\\gamma_1$\'e taban noktası sabit kalarak sürekli deforme eden $H(s, t)$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$t$', min: 0, max: 1, step: 0.05, value: 0 },
+        view: (t) => {
+          const g0 = (u: number): [number, number] => [1 - Math.cos(u), Math.sin(u)];
+          const g1 = (u: number): [number, number] => [-0.7 * (1 - Math.cos(u)), 1.2 * Math.sin(u) + 0.3 * Math.sin(2 * u)];
+          return {
+            t: 'plot',
+            x: [-1.8, 2.3],
+            y: [-1.6, 1.6],
+            equal: true,
+            curves: [
+              { p: g0, t: [0, 2 * Math.PI], tone: 'dim', dash: true },
+              { p: g1, t: [0, 2 * Math.PI], tone: 'info', dash: true },
+              { p: (u) => [(1 - t) * g0(u)[0] + t * g1(u)[0], (1 - t) * g0(u)[1] + t * g1(u)[1]], t: [0, 1.9 * Math.PI], tone: 'acc', arrow: true },
+              { p: (u) => [(1 - t) * g0(u)[0] + t * g1(u)[0], (1 - t) * g0(u)[1] + t * g1(u)[1]], t: [1.9 * Math.PI, 2 * Math.PI], tone: 'acc' },
+            ],
+            pts: [{ x: 0, y: 0, tone: 'ok', label: 'x₀' }],
+            texts: [
+              { at: [1.9, 1.05], s: 'γ₀', tone: 'dim' },
+              { at: [-1.35, 1.2], s: 'γ₁', tone: 'info' },
+            ],
+          };
+        },
+        caption: (t) => `$t = ${tex(t)}$: $H(\\cdot, t)$ ilmeği. Taban noktası $x_0$ hiç kımıldamaz.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -880,14 +1285,51 @@ const temelGrup: Lesson = {
       k: 'explain',
       text: 'Taban noktası $x_0$ olan ilmeklerin homotopi sınıfları, art arda gezme işlemiyle bir grup oluşturur: **temel grup** $\\pi_1(X, x_0)$.\n\n$\\gamma \\cdot \\delta$: önce $\\gamma$, sonra $\\delta$. Birim: sabit ilmek. Ters: aynı ilmeği geri gezmek.',
       rule: '$\\pi_1(X, x_0)$: $x_0$ tabanlı ilmeklerin homotopi sınıfları; işlem art arda gezme.',
+      viz: {
+        t: 'plot',
+        x: [-2.4, 2.4],
+        y: [-1.4, 1.4],
+        equal: true,
+        curves: [
+          { p: (u) => [-1 + Math.cos(u), Math.sin(u)], t: [0, 1.6 * Math.PI], tone: 'acc', arrow: true },
+          { p: (u) => [-1 + Math.cos(u), Math.sin(u)], t: [1.6 * Math.PI, 2 * Math.PI], tone: 'acc' },
+          { p: (u) => [1 - Math.cos(u), Math.sin(u)], t: [0, 1.6 * Math.PI], tone: 'info', arrow: true },
+          { p: (u) => [1 - Math.cos(u), Math.sin(u)], t: [1.6 * Math.PI, 2 * Math.PI], tone: 'info' },
+        ],
+        pts: [{ x: 0, y: 0, tone: 'ok', label: 'x₀' }],
+        texts: [
+          { at: [-1, 1.22], s: '1. γ', tone: 'acc' },
+          { at: [1, 1.22], s: '2. δ', tone: 'info' },
+        ],
+      },
     },
     {
       k: 'example',
       text: 'Çemberin temel grubu: $\\pi_1(S^1) \\cong \\mathbb{Z}$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$t$', min: 0, max: 1, step: 0.02, value: 1 },
+        view: (t) => {
+          const r = (u: number) => 0.8 + (0.35 * u) / (4 * Math.PI);
+          const end = Math.max(4 * Math.PI * t, 0.01);
+          return {
+            t: 'plot',
+            x: [-1.4, 1.4],
+            y: [-1.3, 1.3],
+            equal: true,
+            curves: [
+              { p: (u) => [Math.cos(u), Math.sin(u)], t: [0, 2 * Math.PI], tone: 'dim', dash: true },
+              { p: (u) => [r(u) * Math.cos(u), r(u) * Math.sin(u)], t: [0, end], tone: 'acc', arrow: true },
+            ],
+            pts: [{ x: r(end) * Math.cos(end), y: r(end) * Math.sin(end), tone: 'acc' }],
+          };
+        },
+        caption: (t) => `$\\theta = ${tex(Math.round(720 * t))}°$: $${tex(Math.round(200 * t) / 100)}$ tur.`,
+        play: true,
+      },
       lines: [
-        'Her ilmeğin açısını sürekli izle: $\\theta(0) = 0$\'dan $\\theta(1)$\'e (bu bir "kaldırma"dır).',
-        '$\\theta(1) = 2\\pi n$ olur. $n$ tam sayısına **sarma sayısı** denir.',
-        'Homotopi açıyı sürekli değiştirir; $n$ tam sayı olduğu için sıçrayamaz. Sarma sayısı korunur.',
+        'Açıyı sürekli izle ("kaldırma"): $\\theta(0) = 0$ ise $\\theta(1) = 2\\pi n$. $n$\'ye **sarma sayısı** denir.',
+        'Homotopi açıyı sürekli değiştirir; tam sayı $n$ sıçrayamaz, korunur.',
         'Aynı sarma sayılı iki ilmek homotopiktir: açılarını doğrusal olarak birbirine kaydır.',
         'Art arda gezme sarma sayılarını toplar: $n + m$.',
         'Sonuç: ilmek sınıfı $\\mapsto$ sarma sayısı bir izomorfizmadır. $\\pi_1(S^1) \\cong \\mathbb{Z}$.',
@@ -897,6 +1339,22 @@ const temelGrup: Lesson = {
       k: 'explain',
       text: 'Kürede ($S^2$) her ilmek büzülür: ilmeğin geçmediği bir nokta seçilir; küre eksi bir nokta düzleme benzer ve düzlemde her ilmek büzülür. $\\pi_1(S^2) = 0$ (tek elemanlı grup).\n\nSimitte iki bağımsız dolanma var: delik çevresinde ve gövde çevresinde. $\\pi_1 \\cong \\mathbb{Z} \\times \\mathbb{Z}$.',
       rule: '$\\pi_1(S^1) \\cong \\mathbb{Z}$, $\\pi_1(S^2) = 0$, $\\pi_1(\\text{simit}) \\cong \\mathbb{Z} \\times \\mathbb{Z}$.',
+      viz: {
+        t: 'geo',
+        pts: { T: [0, 0], H: [0, 0.1], M: [1.8, 0] },
+        hide: ['T', 'H', 'M'],
+        ellipses: [
+          { c: 'T', rx: 2.6, ry: 1.4, tone: 'fg' },
+          { c: 'H', rx: 1, ry: 0.32, tone: 'fg' },
+          { c: 'T', rx: 1.8, ry: 0.85, tone: 'acc', dash: true },
+          { c: 'M', rx: 0.25, ry: 0.62, tone: 'info' },
+        ],
+        texts: [
+          { at: [0, -1.05], s: 'delik çevresinde', tone: 'acc' },
+          { at: [2.05, 0.85], s: 'gövde', tone: 'info' },
+        ],
+        note: 'Şekil ölçekli değildir.',
+      },
     },
     {
       k: 'input',
@@ -928,6 +1386,15 @@ const temelGrup: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- İlmek: başlangıç ve bitişi aynı yol. Homotopi: sürekli deformasyon.\n- $\\pi_1$: ilmek sınıfları, art arda gezme işlemiyle.\n- Çember $\\mathbb{Z}$, küre $0$, simit $\\mathbb{Z} \\times \\mathbb{Z}$.\n\nKarıştırma: kürenin içi boştur ama küre yüzeyinde ilmeği tutan delik yoktur.',
+      viz: {
+        t: 'table',
+        head: ['Uzay', '$\\pi_1$'],
+        rows: [
+          ['Düzlem, disk, küre', '$0$'],
+          ['Çember, delikli düzlem', '$\\mathbb{Z}$'],
+          ['Simit', '$\\mathbb{Z} \\times \\mathbb{Z}$'],
+        ],
+      },
     },
   ],
   gens: [
@@ -1040,11 +1507,56 @@ const yuzeyler: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Kilden bir kahve fincanını yırtmadan ve yapıştırmadan bir simide dönüştürebilirsin: kulp deliğe dönüşür. Ama bir topu simide dönüştüremezsin.\n\nTopoloji için fincan ile simit aynı şekildir. Hangi sayılar iki yüzeyi ayırt eder?',
+      viz: {
+        t: 'geo',
+        pts: { A: [-4, -1], B: [-2, -1], C: [-2, 1], D: [-4, 1], H: [-2, 0], P: [-2, -0.75], Q: [-2, 0.75], R: [-2, -0.38], S: [-2, 0.38], T: [2, 0], O: [2, 0.05] },
+        hide: ['A', 'B', 'C', 'D', 'H', 'P', 'Q', 'R', 'S', 'T', 'O'],
+        polys: ['ABCD'],
+        arcs: [
+          { c: 'H', from: 'P', to: 'Q', tone: 'fg' },
+          { c: 'H', from: 'R', to: 'S', tone: 'acc' },
+        ],
+        ellipses: [
+          { c: 'T', rx: 1.8, ry: 1, tone: 'fg' },
+          { c: 'O', rx: 0.7, ry: 0.25, tone: 'acc' },
+        ],
+        texts: [
+          { at: [-2.7, -1.45], s: 'fincan' },
+          { at: [2, -1.45], s: 'simit' },
+        ],
+        note: 'Turuncu: ikisindeki tek delik.',
+      },
     },
     {
       k: 'explain',
-      text: '$f: X \\to Y$ sürekli, bire bir, örten ve tersi de sürekliyse bir **homeomorfizma**dır. O zaman $X$ ile $Y$ **homeomorf**tur: topolojik olarak aynıdır.\n\n**Yüzey**: her noktasının çevresi düzlemdeki küçük bir diske homeomorf olan uzay.',
+      text: '$f: X \\to Y$ sürekli, bire bir, örten ve tersi de sürekliyse bir **homeomorfizma**dır. O zaman $X$ ile $Y$ **homeomorf**tur: topolojik olarak aynıdır. Tahtada kare çembere dönüşür.\n\n**Yüzey**: her noktasının çevresi düzlemdeki küçük bir diske homeomorf olan uzay.',
       rule: 'Homeomorfizma: sürekli, bire bir, örten ve tersi sürekli fonksiyon.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$s$', min: 0, max: 1, step: 0.05, value: 0 },
+        view: (s) => {
+          const m = (u: number): [number, number] => {
+            const c = Math.cos(u);
+            const n = Math.sin(u);
+            const k = (1 - s) / Math.max(Math.abs(c), Math.abs(n)) + s;
+            return [k * c, k * n];
+          };
+          const q = m(Math.PI / 4);
+          return {
+            t: 'plot',
+            x: [-1.6, 1.6],
+            y: [-1.3, 1.3],
+            equal: true,
+            curves: [
+              { p: (u) => [Math.cos(u), Math.sin(u)], t: [0, 2 * Math.PI], tone: 'dim', dash: true },
+              { p: m, t: [0, 2 * Math.PI], tone: 'acc' },
+            ],
+            pts: [{ x: q[0], y: q[1], tone: 'info', label: 'köşe' }],
+          };
+        },
+        caption: (s) => (s < 1 ? `$s = ${tex(s)}$: şekil sürekli değişiyor; yırtma ve yapıştırma yok.` : `$s = 1$: kare çember oldu. Kare ile çember homeomorftur.`),
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -1073,11 +1585,28 @@ const yuzeyler: Lesson = {
     {
       k: 'example',
       text: 'Simidin Euler karakteristiğini bir kareyle hesapla.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [2, 0], C: [2, 2], D: [0, 2] },
+        hide: ['A', 'B', 'C', 'D'],
+        polys: [{ p: 'ABCD', fill: 'dim', tone: 'dim' }],
+        segs: [
+          { s: 'AB', arrow: true, tick: 1, tone: 'acc', label: 'a' },
+          { s: 'DC', arrow: true, tick: 1, tone: 'acc', label: 'a' },
+          { s: 'AD', arrow: true, tick: 2, tone: 'info', label: 'b' },
+          { s: 'BC', arrow: true, tick: 2, tone: 'info', label: 'b' },
+        ],
+        texts: [
+          { at: [-0.2, -0.2], s: 'v', tone: 'ok' },
+          { at: [2.2, -0.2], s: 'v', tone: 'ok' },
+          { at: [2.2, 2.2], s: 'v', tone: 'ok' },
+          { at: [-0.2, 2.2], s: 'v', tone: 'ok' },
+        ],
+      },
       lines: [
         'Simit, karşılıklı kenarları yapıştırılmış bir karedir: üst = alt, sol = sağ.',
         'Yapıştırınca dört köşe tek bir noktada buluşur: $V = 1$.',
-        'Dört kenar iki çift olur: $E = 2$.',
-        'İç bölge tek yüz: $F = 1$.',
+        'Dört kenar iki çift olur: $E = 2$. İç bölge tek yüz: $F = 1$.',
         '$\\chi = 1 - 2 + 1 = 0$.',
         'Formül de aynısını verir: $g = 1$ için $2 - 2 \\cdot 1 = 0$.',
       ],
@@ -1086,6 +1615,15 @@ const yuzeyler: Lesson = {
       k: 'explain',
       text: '**Sınıflandırma teoremi**: Her kapalı (kompakt, kenarsız), bağlantılı yüzey şunlardan birine homeomorftur:\n\n- küre ya da $g$ kulplu simit (yönlendirilebilir),\n- projektif düzlem ($\\chi = 1$), Klein şişesi ($\\chi = 0$) ya da onların türevleri (yönlendirilemez).\n\n$\\chi$ ve yönlendirilebilirlik yüzeyi belirler.',
       rule: 'Kapalı bağlantılı yüzeyi Euler karakteristiği ve yönlendirilebilirlik tek başına belirler.',
+      viz: {
+        t: 'table',
+        head: ['$\\chi$', 'Yönlendirilebilir', 'Yönlendirilemez'],
+        rows: [
+          ['$2$', 'küre', '—'],
+          ['$1$', '—', 'projektif düzlem'],
+          ['$0$', 'simit', 'Klein şişesi'],
+        ],
+      },
     },
     {
       k: 'input',
@@ -1097,7 +1635,20 @@ const yuzeyler: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Sınıflandırma **kapalı** yüzeyler içindir. Möbius şeridinin bir kenarı vardır; listeye girmez.\n\n"Delik" sözü kulptur. Kürenin içinin boş olması bir delik değildir: küre için $g = 0$. Ayrıca $\\chi$ tek başına yetmez: simit ve Klein şişesinin ikisinde de $\\chi = 0$.',
+      text: 'Sınıflandırma **kapalı** yüzeyler içindir. Möbius şeridinin (tahtada) bir kenarı vardır; listeye girmez.\n\n"Delik" sözü kulptur. Kürenin içinin boş olması bir delik değildir: küre için $g = 0$. Ayrıca $\\chi$ tek başına yetmez: simit ve Klein şişesinin ikisinde de $\\chi = 0$.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [3, 0], C: [3, 1.2], D: [0, 1.2] },
+        hide: ['A', 'B', 'C', 'D'],
+        polys: [{ p: 'ABCD', fill: 'dim', tone: 'dim' }],
+        segs: [
+          { s: 'AD', arrow: true, tick: 1, tone: 'acc' },
+          { s: 'CB', arrow: true, tick: 1, tone: 'acc' },
+          { s: 'AB', tone: 'info', label: 'kenar' },
+          { s: 'DC', tone: 'info', label: 'kenar' },
+        ],
+        note: 'Oklar ters yönde: şerit bir kez bükülür, iki "kenar" tek çember olur.',
+      },
     },
     {
       k: 'quiz',
@@ -1116,7 +1667,14 @@ const yuzeyler: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- Görüntü işlemede bir resimdeki nesne sayısı eksi delik sayısı, Euler sayısıyla hızlıca hesaplanır (hücre ve harf tanıma).\n- 3B yazıcı ve oyun motorları, bir model ağının (mesh) kapalı ve deliksiz olduğunu $V - E + F$ ile denetler.\n- Kimyada karbon kafes moleküllerinde $12$ beşgen bulunması bu formülden çıkar.',
+      text: '- Görüntü işlemede bir resimdeki nesne sayısı eksi delik sayısı, Euler sayısıyla hızlıca hesaplanır (hücre ve harf tanıma). Tahtada $2 - 1 = 1$.\n- 3B yazıcı ve oyun motorları, bir model ağının (mesh) kapalı ve deliksiz olduğunu $V - E + F$ ile denetler.\n- Kimyada karbon kafes moleküllerinde $12$ beşgen bulunması bu formülden çıkar.',
+      viz: {
+        t: 'grid',
+        w: 9,
+        h: 5,
+        cells: [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 3], [2, 3], [3, 3], [6, 1], [7, 1], [6, 2], [7, 2]],
+        note: '2 nesne − 1 delik = 1',
+      },
     },
     {
       k: 'explain',
