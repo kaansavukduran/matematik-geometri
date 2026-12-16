@@ -31,7 +31,7 @@ const KEY = 'matematik-kadikoy:v1';
       const stage = document.querySelector('.stage');
       const svg = document.querySelector('.board-body .viz-svg');
       return {
-        over: b.scrollHeight - b.clientHeight,
+        over: b ? b.scrollHeight - b.clientHeight : 0,
         wide: document.documentElement.scrollWidth - innerWidth,
         stage: stage && getComputedStyle(stage).display !== 'none' ? Math.round(stage.getBoundingClientRect().height) : 0,
         svgH: svg ? Math.round(svg.getBoundingClientRect().height) : 0,

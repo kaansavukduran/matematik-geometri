@@ -1,5 +1,5 @@
 // Üniversite · Cebir: gruptan cisme
-import type { Lesson } from '../types';
+import type { Geo, Lesson, Tone } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { divisors, fr, gcd, isPrime, lcm, poly, primeFactors } from '../../core/num';
 
@@ -76,6 +76,94 @@ function ek(n: number, kind: 'in' | 'e' | 'i' | 'de' | 'den'): string {
 
 const Z = (n: number | string) => `\\mathbb{Z}_{${n}}`;
 
+type Txt = { at: [number, number]; s: string; tone?: Tone };
+
+/** Two set balloons and the arrows of a map from the left list to the right list.
+ *  An arrow is [from, to, tone]; the numbers are places in the two lists. */
+function arrows(left: string[], right: string[], map: [number, number, Tone?][], o: { names?: [string, string]; toneL?: (Tone | undefined)[]; toneR?: (Tone | undefined)[]; note?: string } = {}): Geo {
+  const G = 4.6;
+  const half = (xs: string[]) => 0.2 + 0.1 * Math.max(...xs.map((x) => x.length));
+  const hl = half(left);
+  const hr = half(right);
+  const yL = (i: number) => (left.length - 1) / 2 - i;
+  const yR = (i: number) => (right.length - 1) / 2 - i;
+  const pts: Record<string, [number, number]> = { L: [0, 0], R: [G, 0] };
+  const texts: Txt[] = [
+    { at: [0, left.length / 2 + 0.75], s: o.names?.[0] ?? 'A', tone: 'dim' },
+    { at: [G, right.length / 2 + 0.75], s: o.names?.[1] ?? 'B', tone: 'dim' },
+  ];
+  left.forEach((s, i) => {
+    pts[`P${i + 1}`] = [hl, yL(i)];
+    texts.push({ at: [0, yL(i)], s, tone: o.toneL?.[i] });
+  });
+  right.forEach((s, i) => {
+    pts[`Q${i + 1}`] = [G - hr, yR(i)];
+    texts.push({ at: [G, yR(i)], s, tone: o.toneR?.[i] });
+  });
+  return {
+    t: 'geo',
+    pts,
+    ellipses: [
+      { c: 'L', rx: hl + 0.3, ry: left.length / 2 + 0.3, tone: 'dim' },
+      { c: 'R', rx: hr + 0.3, ry: right.length / 2 + 0.3, tone: 'dim' },
+    ],
+    segs: map.map(([a, b, tone]) => ({ s: `P${a + 1}Q${b + 1}`, arrow: true, tone: tone ?? 'acc' })),
+    texts,
+    hide: Object.keys(pts),
+    note: o.note,
+  };
+}
+
+/** The elements of Z_n on a circle, like the numbers of a clock (0 at the top, clockwise).
+ *  `tone(i)` colours the disc of i; `edges` are arrows i -> j between two discs. */
+function ring(n: number, tone: (i: number) => Tone | undefined, o: { labels?: string[]; edges?: [number, number, Tone?][]; note?: string } = {}): Geo {
+  const R = 2;
+  const at = (i: number, r = R): [number, number] => [r * Math.cos(Math.PI / 2 - (2 * Math.PI * i) / n), r * Math.sin(Math.PI / 2 - (2 * Math.PI * i) / n)];
+  const pts: Record<string, [number, number]> = { O: [0, 0] };
+  const circles: Geo['circles'] = [{ c: 'O', r: R, tone: 'dim', dash: true }];
+  const texts: Txt[] = [];
+  for (let i = 0; i < n; i++) {
+    pts[`P${i}`] = at(i);
+    const t = tone(i);
+    circles.push({ c: `P${i}`, r: 0.3, tone: t ?? 'dim', fill: t });
+    texts.push({ at: at(i), s: o.labels?.[i] ?? String(i), tone: t ?? 'dim' });
+  }
+  const segs: Geo['segs'] = [];
+  (o.edges ?? []).forEach(([a, b, t], k) => {
+    const [ax, ay] = at(a);
+    const [bx, by] = at(b);
+    const d = Math.hypot(bx - ax, by - ay) || 1;
+    const c = 0.36 / d;
+    pts[`A${k}`] = [ax + (bx - ax) * c, ay + (by - ay) * c];
+    pts[`B${k}`] = [bx - (bx - ax) * c, by - (by - ay) * c];
+    segs.push({ s: `A${k}B${k}`, arrow: true, tone: t ?? 'acc' });
+  });
+  return { t: 'geo', pts, circles, segs, texts, hide: Object.keys(pts), note: o.note };
+}
+
+/** A tower of fields: F at the bottom, K1 and K2 in the middle, L on top; the labels are the degrees on the lower edges. */
+function diamond(names: [string, string, string, string], deg: [string, string, string?, string?], note?: string): Geo {
+  const pts: Record<string, [number, number]> = { F: [0, 0], K: [-1.6, 1.3], M: [1.6, 1.3], L: [0, 2.6] };
+  return {
+    t: 'geo',
+    pts,
+    segs: [
+      { s: 'FK', label: deg[0], tone: 'ok' },
+      { s: 'FM', label: deg[1], tone: 'ok' },
+      { s: 'KL', label: deg[2], tone: 'dim' },
+      { s: 'ML', label: deg[3], tone: 'dim' },
+    ],
+    texts: [
+      { at: pts.F, s: names[0], tone: 'info' },
+      { at: pts.K, s: names[1], tone: 'acc' },
+      { at: pts.M, s: names[2], tone: 'acc' },
+      { at: pts.L, s: names[3], tone: 'warn' },
+    ],
+    hide: Object.keys(pts),
+    note,
+  };
+}
+
 // ---------------------------------------------------------------- Homomorfizma ve izomorfizma
 const homomorfizma: Lesson = {
   id: 'uni-homomorfizma',
@@ -97,12 +185,29 @@ const homomorfizma: Lesson = {
     },
     {
       k: 'explain',
-      text: '$(G, \\ast)$ ve $(H, \\circ)$ iki grup olsun. $\\varphi: G \\to H$ ("fi" diye okunur) eşlemesi her $a, b \\in G$ için\n\n$$\\varphi(a \\ast b) = \\varphi(a) \\circ \\varphi(b)$$\n\nkoşulunu sağlıyorsa $\\varphi$\'ye **homomorfizma** denir: önce işlem sonra eşleme, önce eşleme sonra işlem aynıdır.',
+      text: '$(G, \\ast)$ ve $(H, \\circ)$ iki grup olsun. $\\varphi: G \\to H$ ("fi" diye okunur) eşlemesi her $a, b \\in G$ için\n\n$$\\varphi(a \\ast b) = \\varphi(a) \\circ \\varphi(b)$$\n\nkoşulunu sağlıyorsa $\\varphi$\'ye **homomorfizma** denir: önce işlem sonra eşleme, önce eşleme sonra işlem aynıdır.\n\nTahtada: $\\mathbb{Z}_6 \\to \\mathbb{Z}_3$, $x \\mapsto x \\bmod 3$.',
       rule: 'Homomorfizma: $\\varphi(ab) = \\varphi(a)\\varphi(b)$. İşlemi yapıp eşlemek ile eşleyip işlemi yapmak aynı sonucu verir.',
+      viz: arrows(['0', '1', '2', '3', '4', '5'], ['0', '1', '2'], [0, 1, 2, 3, 4, 5].map((i): [number, number, Tone] => [i, i % 3, i >= 3 ? 'acc' : 'dim']), {
+        names: ['ℤ₆', 'ℤ₃'],
+        toneL: [undefined, undefined, undefined, 'acc', 'acc', 'acc'],
+        note: 'φ(4 + 5) = φ(3) = 0 = 1 + 2 = φ(4) + φ(5)',
+      }),
     },
     {
       k: 'explain',
       text: 'Örnekler:\n- $\\mathbb{Z} \\to \\mathbb{Z}_n$, $x \\mapsto x \\bmod n$: kalanlar toplanır.\n- $(\\mathbb{R}, +) \\to (\\mathbb{R}^{+}, \\cdot)$, $x \\mapsto e^x$: $e^{a + b} = e^a e^b$.\n- $\\det$: tersinir $2 \\times 2$ matrisler $\\to (\\mathbb{R}^{*}, \\cdot)$: $\\det(AB) = \\det A \\det B$.\n\nİkinci örnekte toplama, çarpmaya dönüşür.',
+      viz: {
+        t: 'plot',
+        x: [-1, 3.4],
+        y: [0, 22],
+        fns: [{ f: (x) => Math.exp(x), label: 'y = eˣ', tone: 'acc' }],
+        pts: [
+          { x: 1, y: Math.E, label: 'e¹ ≈ 2,7', tone: 'info' },
+          { x: 2, y: Math.exp(2), label: 'e² ≈ 7,4', tone: 'info' },
+          { x: 3, y: Math.exp(3), label: 'e³ = e¹ · e² ≈ 20,1', tone: 'warn' },
+        ],
+        vlines: [1, 2, 3],
+      },
     },
     {
       k: 'quiz',
@@ -121,6 +226,12 @@ const homomorfizma: Lesson = {
         'Şimdi $a \\ast a^{-1} = e$ eşitliğine $\\varphi$ uygula: $\\varphi(a) \\circ \\varphi(a^{-1}) = e_H$',
         'Demek ki $\\varphi(a^{-1}) = \\varphi(a)^{-1}$',
       ],
+      viz: arrows(['0', '2', '4'], ['0', '1', '2'], [[0, 0, 'ok'], [1, 2, 'acc'], [2, 1, 'info']], {
+        names: ['ℤ₆', 'ℤ₃'],
+        toneL: ['ok', 'acc', 'info'],
+        toneR: ['ok', 'info', 'acc'],
+        note: 'Birim 0 → 0. 4 = −2 ve φ(4) = 1 = −φ(2).',
+      }),
     },
     {
       k: 'explain',
@@ -147,6 +258,23 @@ const homomorfizma: Lesson = {
         'Yani $a b^{-1} \\in \\ker \\varphi = \\{e\\}$, buradan $a b^{-1} = e$',
         'Sonuç: $a = b$. Birebirliği denetlemek için yalnız çekirdeğe bakmak yeter.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'k', min: 1, max: 5, step: 1, value: 2 },
+        view: (k) => {
+          const L = ['0', '1', '2', '3', '4', '5'];
+          return arrows(L, L, [0, 1, 2, 3, 4, 5].map((i): [number, number, Tone] => [i, (k * i) % 6, (k * i) % 6 === 0 ? 'warn' : 'dim']), {
+            names: ['ℤ₆', 'ℤ₆'],
+            toneL: [0, 1, 2, 3, 4, 5].map((i) => ((k * i) % 6 === 0 ? 'warn' : undefined)),
+            toneR: ['warn'],
+            note: `φ(x) = ${k}x`,
+          });
+        },
+        caption: (k) => {
+          const ker = [0, 1, 2, 3, 4, 5].filter((i) => (k * i) % 6 === 0);
+          return `$\\varphi(x) = ${k}x$: $\\ker \\varphi = \\{${ker.join(', ')}\\}$. ${ker.length === 1 ? 'Çekirdek yalnız $0$: her eleman ayrı yere gider, birebir.' : `$0$'a ${ker.length} ok gelir: birebir değil.`}`;
+        },
+      },
     },
     {
       k: 'input',
@@ -160,6 +288,23 @@ const homomorfizma: Lesson = {
       tag: 'dikkat',
       text: 'Birebir ve örten homomorfizmaya **izomorfizma** denir; $G \\cong H$ yazılır. İki grup aynı yapıdadır, yalnız adlar farklıdır.\n\nEleman sayısı aynı olmak yetmez. $\\mathbb{Z}_4$\'te $1$\'in mertebesi $4$; $\\mathbb{Z}_2 \\times \\mathbb{Z}_2$\'de her elemanın mertebesi en çok $2$. İzomorfizma mertebeyi korur: bu iki grup izomorfik değildir.',
       rule: 'İzomorfizma: birebir ve örten homomorfizma. İzomorfik gruplarda elemanların mertebeleri aynıdır.',
+      viz: {
+        t: 'grid',
+        w: 9,
+        h: 4,
+        rects: [0, 1, 2, 3].flatMap((i) =>
+          [0, 1, 2, 3].flatMap((j) => {
+            const T: Tone[] = ['acc', 'info', 'ok', 'vio'];
+            const a = (i + j) % 4;
+            const b = i ^ j;
+            return [
+              { x: j, y: 3 - i, w: 1, h: 1, tone: T[a], label: String(a) },
+              { x: 5 + j, y: 3 - i, w: 1, h: 1, tone: T[b], label: 'eabc'[b] },
+            ];
+          }),
+        ),
+        note: 'Sol ℤ₄, sağ ℤ₂ × ℤ₂. Sağda köşegen hep e.',
+      },
     },
     {
       k: 'quiz',
@@ -178,7 +323,20 @@ const homomorfizma: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- Logaritma cetveli bir izomorfizmadır: $\\log(ab) = \\log a + \\log b$ çarpmayı toplamaya çevirir.\n- Kimyada bir molekülün simetri grubu, izomorfik olduğu soyut grupla sınıflanır; tayf çizgileri buradan okunur.\n- Rubik küpü çözen algoritmalar küpün grubunu daha küçük gruplara eşleyerek çalışır.',
+      viz: {
+        t: 'plot',
+        x: [0, 8],
+        y: [-0.6, 2.2],
+        fns: [{ f: (x) => Math.log(x), tone: 'acc', from: 0.55 }],
+        segs: [
+          { a: [2, 0], b: [2, Math.log(2)], tone: 'info' },
+          { a: [3, 0], b: [3, Math.log(3)], tone: 'ok' },
+          { a: [6, 0], b: [6, Math.log(2)], tone: 'info', label: 'log 2' },
+          { a: [6, Math.log(2)], b: [6, Math.log(6)], tone: 'ok', label: 'log 3' },
+        ],
+        pts: [{ x: 6, y: Math.log(6), label: 'log 6', tone: 'warn' }],
+      },
+      text: '- Logaritma cetveli bir izomorfizmadır: $\\log(ab) = \\log a + \\log b$ çarpmayı toplamaya çevirir. Tahtada: $\\log 6 = \\log 2 + \\log 3$.\n- Kimyada bir molekülün simetri grubu, izomorfik olduğu soyut grupla sınıflanır; tayf çizgileri buradan okunur.\n- Rubik küpü çözen algoritmalar küpün grubunu daha küçük gruplara eşleyerek çalışır.',
     },
     {
       k: 'explain',
@@ -289,8 +447,8 @@ const bolumGrubu: Lesson = {
         param: { label: 'n', min: 2, max: 6, step: 1, value: 3 },
         view: (n) => {
           const marks = [];
-          for (let x = -6; x <= 11; x++) marks.push({ x, label: String(x), tone: TONES[md(x, n)] });
-          return { t: 'numline', min: -6, max: 11, step: 1, labelEvery: 1, marks };
+          for (let x = -6; x <= 11; x++) marks.push({ x, tone: TONES[md(x, n)] });
+          return { t: 'numline', min: -6, max: 11, step: 1, labelEvery: 2, marks };
         },
         caption: (n) => `$${n}\\mathbb{Z}$\'nin $${n}$ yan kümesi var: $0 + ${n}\\mathbb{Z}, \\dots, ${n - 1} + ${n}\\mathbb{Z}$. Aynı renk, aynı yan küme.`,
       },
@@ -299,6 +457,14 @@ const bolumGrubu: Lesson = {
       k: 'explain',
       text: '$H$ alt grubu her $g \\in G$ için $gH = Hg$ sağlıyorsa $H$\'ye **normal alt grup** denir; $H \\trianglelefteq G$ yazılır. Denk koşul: $gHg^{-1} = H$.\n\nDeğişmeli grupta her alt grup normaldir. Ama $S_3$\'te $H = \\{e, (1\\,2)\\}$ normal değildir: $(1\\,3)H \\ne H(1\\,3)$.',
       rule: 'Normal alt grup: her $g$ için $gH = Hg$, yani $gHg^{-1} = H$. Değişmeli gruplarda her alt grup normaldir.',
+      viz: {
+        t: 'table',
+        head: ['$S_3$, $H = \\{e, (1\\,2)\\}$', 'elemanlar'],
+        rows: [
+          ['$(1\\,3)H$', '$(1\\,3),\\ (1\\,3)(1\\,2) = (1\\,2\\,3)$'],
+          ['$H(1\\,3)$', '$(1\\,3),\\ (1\\,2)(1\\,3) = (1\\,3\\,2)$'],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -309,7 +475,17 @@ const bolumGrubu: Lesson = {
     },
     {
       k: 'example',
-      text: 'Yan kümeleri $(aH)(bH) = abH$ diye çarpmak istiyoruz. Bu tanım temsilciden bağımsız mı?',
+      text: 'Yan kümeleri $(aH)(bH) = abH$ diye çarpmak istiyoruz. Bu tanım temsilciden bağımsız mı?\n\nTahtada değişmeli $\\mathbb{Z}_{12}$, $H = \\{0, 3, 6, 9\\}$: temsilci değişir, yan küme değişmez.',
+      viz: {
+        t: 'table',
+        head: ['$a\' \\in 1 + H$', '$b\' \\in 2 + H$', '$a\' + b\'$', 'yan küme'],
+        rows: [
+          ['$1$', '$2$', '$3$', '$H$'],
+          ['$4$', '$5$', '$9$', '$H$'],
+          ['$7$', '$11$', '$6$', '$H$'],
+          ['$10$', '$2$', '$0$', '$H$'],
+        ],
+      },
       lines: [
         'Başka temsilciler seç: $a\' = ah_1$, $b\' = bh_2$ ($h_1, h_2 \\in H$)',
         '$a\'b\' = a h_1 b h_2 = ab \\, (b^{-1} h_1 b) \\, h_2$',
@@ -322,6 +498,22 @@ const bolumGrubu: Lesson = {
       k: 'explain',
       text: '$H \\trianglelefteq G$ ise yan kümeler $(aH)(bH) = abH$ işlemiyle bir grup olur: **bölüm grubu** $G/H$. Birimi $H$\'nin kendisidir.\n\n$G$ sonluysa Lagrange\'dan $|G/H| = \\frac{|G|}{|H|}$. Örnek: $\\mathbb{Z}/n\\mathbb{Z}$, kalanların grubu $\\mathbb{Z}_n$\'dir.',
       rule: 'Bölüm grubu: $G/H = \\{aH\\}$, işlem $(aH)(bH) = abH$. Sonlu grupta $|G/H| = |G| / |H|$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'a', min: 0, max: 11, step: 1, value: 1 },
+        play: true,
+        view: (a) => {
+          const c = a % 3;
+          return ring(12, (i) => (i % 3 === c ? TONES[c] : undefined), {
+            edges: [0, 1, 2].map((j): [number, number, Tone] => [(a + 3 * j) % 12, (a + 3 * j + 3) % 12, TONES[c]]),
+            note: 'ℤ₁₂, H = {0, 3, 6, 9}',
+          });
+        },
+        caption: (a) => {
+          const c = a % 3;
+          return `$${a} + H = \\{${[0, 1, 2, 3].map((j) => (c + 3 * j) % 12).join(', ')}\\} = ${c} + H$. Yalnız $3$ farklı yan küme var: $|G/H| = \\frac{12}{4} = 3$.`;
+        },
+      },
     },
     {
       k: 'input',
@@ -329,12 +521,18 @@ const bolumGrubu: Lesson = {
       answer: 4,
       hints: ['Lagrange: $|G/H| = |G| / |H|$', '$|G| = 12$, $|H| = 3$'],
       solution: '$\\frac{12}{3} = 4$. Yan kümeler: $H$, $1 + H$, $2 + H$, $3 + H$.',
+      viz: ring(12, (i) => (i % 4 === 0 ? 'ok' : undefined), { note: 'ℤ₁₂ ve H = {0, 4, 8}' }),
     },
     {
       k: 'explain',
-      text: '**Birinci izomorfizma teoremi**: $\\varphi: G \\to K$ bir homomorfizma olsun. O zaman $\\ker \\varphi$ normaldir ve\n\n$$G / \\ker \\varphi \\cong \\operatorname{Im} \\varphi$$\n\nYani $\\varphi$, çekirdeği "bir noktaya ezer"; geriye görüntü kalır.',
+      text: '**Birinci izomorfizma teoremi**: $\\varphi: G \\to K$ bir homomorfizma olsun. O zaman $\\ker \\varphi$ normaldir ve\n\n$$G / \\ker \\varphi \\cong \\operatorname{Im} \\varphi$$\n\nYani $\\varphi$, çekirdeği "bir noktaya ezer"; geriye görüntü kalır. Tahtada $x \\mapsto x \\bmod 3$.',
       rule: 'Birinci izomorfizma teoremi: $G / \\ker \\varphi \\cong \\operatorname{Im} \\varphi$. Sonlu grupta $|G| = |\\ker \\varphi| \\cdot |\\operatorname{Im} \\varphi|$.',
-      viz: { t: 'formula', tex: 'G / \\ker \\varphi \\;\\cong\\; \\operatorname{Im} \\varphi', note: 'Çekirdek ezilir, görüntü kalır.' },
+      viz: arrows(['0', '3', '1', '4', '2', '5'], ['0', '1', '2'], [[0, 0, 'acc'], [1, 0, 'acc'], [2, 1, 'info'], [3, 1, 'info'], [4, 2, 'vio'], [5, 2, 'vio']], {
+        names: ['ℤ₆', 'ℤ₃'],
+        toneL: ['acc', 'acc', 'info', 'info', 'vio', 'vio'],
+        toneR: ['acc', 'info', 'vio'],
+        note: 'ker φ = {0, 3}. Her renk bir yan küme.',
+      }),
     },
     {
       k: 'example',
@@ -364,6 +562,18 @@ const bolumGrubu: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: {
+        t: 'plot',
+        x: [-1.4, 1.4],
+        y: [-1.3, 1.3],
+        equal: true,
+        tick: 1,
+        curves: [
+          { p: (t) => [Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], tone: 'dim', dash: true },
+          { p: (t) => [(0.3 + 0.1 * t) * Math.cos(t), (0.3 + 0.1 * t) * Math.sin(t)], t: [0, (370 * Math.PI) / 180], tone: 'info', arrow: true, label: '370°' },
+        ],
+        segs: [{ a: [0, 0], b: [Math.cos(Math.PI / 18), Math.sin(Math.PI / 18)], tone: 'acc', arrow: true, label: '10°' }],
+      },
       text: '- Açılar $\\mathbb{R}/2\\pi\\mathbb{Z}$\'nin elemanlarıdır: $370^\\circ$ ile $10^\\circ$ aynı yönü gösterir.\n- Hata düzelten kodlarda alınan mesajın yan kümesi bulunur; hata, o yan kümenin en hafif elemanı sayılır (sendrom çözümü).\n- Kristallerde ötelemeler alt grubuna bölmek, simetrinin "nokta grubunu" verir.',
     },
     {
@@ -459,15 +669,51 @@ const ideal: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Çift sayılar kümesi iki özelliğe sahip: iki çiftin toplamı çifttir. Bir çifti **herhangi bir** tam sayıyla çarparsan yine çift çıkar.\n\nİkinci özellik bir "yutma" özelliğidir. Halkayı bölüp kalanlarla çarpma yapabilmek için tam da bu gerekir.',
+      viz: {
+        t: 'numline',
+        min: -6,
+        max: 14,
+        step: 1,
+        labelEvery: 2,
+        marks: [
+          ...[-6, -4, -2, 0, 2, 6, 8, 10, 14].map((x) => ({ x, tone: 'acc' as const })),
+          { x: 4, label: '4', tone: 'ok' },
+          { x: 12, label: '3 · 4', tone: 'warn' },
+        ],
+      },
     },
     {
       k: 'explain',
-      text: '$R$ değişmeli bir halka olsun. $I \\subseteq R$ şu iki koşulu sağlıyorsa **ideal**dir:\n- $I$, toplamaya göre alt gruptur.\n- $r \\in R$ ve $a \\in I$ ise $ra \\in I$ (yutma).\n\n$a$\'nın katlarından oluşan $(a) = aR$ idealine **temel ideal** denir.',
+      text: '$R$ değişmeli bir halka olsun. $I \\subseteq R$ şu iki koşulu sağlıyorsa **ideal**dir:\n- $I$, toplamaya göre alt gruptur.\n- $r \\in R$ ve $a \\in I$ ise $ra \\in I$ (yutma).\n\n$a$\'nın katlarından oluşan $(a) = aR$ idealine **temel ideal** denir. Tahtada $I = 3\\mathbb{Z}$, $a = 6$.',
       rule: 'İdeal: toplamaya göre alt grup ve yutma özelliği: $r \\in R$, $a \\in I$ ise $ra \\in I$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'r', min: -4, max: 4, step: 1, value: 2 },
+        play: true,
+        view: (r) => {
+          const marks: { x: number; label?: string; tone: Tone }[] = [];
+          for (let x = -24; x <= 24; x += 3) if (x !== 6 && x !== 6 * r) marks.push({ x, tone: 'acc' });
+          if (r !== 1) marks.push({ x: 6, label: 'a', tone: 'ok' });
+          marks.push({ x: 6 * r, label: r === 1 ? 'a = r·a' : 'r·a', tone: 'warn' });
+          return { t: 'numline', min: -24, max: 24, step: 3, labelEvery: 2, marks };
+        },
+        caption: (r) => `$r = ${r}$: $r \\cdot 6 = ${6 * r}$, yine $3\\mathbb{Z}$\'de. Hangi $r$\'yi seçersen seç, $3\\mathbb{Z}$ yutar.`,
+      },
     },
     {
       k: 'explain',
       text: 'Örnekler:\n- $n\\mathbb{Z}$, $\\mathbb{Z}$\'nin idealidir.\n- $\\mathbb{R}[x]$\'te $x^2 + 1$\'in katları bir idealdir.\n\nKarşı örnek: $\\mathbb{Z} \\subseteq \\mathbb{Q}$ bir alt halkadır ama ideal değildir: $\\frac{1}{2} \\cdot 1 \\notin \\mathbb{Z}$. Alt halka olmak yutmayı sağlamaz.',
+      viz: {
+        t: 'numline',
+        min: -2,
+        max: 2,
+        step: 0.5,
+        labelEvery: 2,
+        marks: [
+          ...[-2, -1, 0, 1, 2].map((x) => ({ x, tone: 'info' as const })),
+          { x: 0.5, label: '½ · 1', tone: 'err' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -478,7 +724,17 @@ const ideal: Lesson = {
     },
     {
       k: 'example',
-      text: '$I$ ideal ise $R/I$ yan kümeleri $(a + I)(b + I) = ab + I$ çarpımıyla bir **bölüm halkası** olur. Çarpım neden temsilciden bağımsız?',
+      text: '$I$ ideal ise $R/I$ yan kümeleri $(a + I)(b + I) = ab + I$ çarpımıyla bir **bölüm halkası** olur. Çarpım neden temsilciden bağımsız? Tahtada $I = 3\\mathbb{Z}$.',
+      viz: {
+        t: 'table',
+        head: ['$a\' \\in 1 + I$', '$b\' \\in 2 + I$', '$a\'b\'$', '$3$\'e göre kalan'],
+        rows: [
+          ['$1$', '$2$', '$2$', '$2$'],
+          ['$4$', '$2$', '$8$', '$2$'],
+          ['$4$', '$8$', '$32$', '$2$'],
+          ['$7$', '$5$', '$35$', '$2$'],
+        ],
+      },
       lines: [
         'Başka temsilciler: $a\' = a + i$, $b\' = b + j$ ($i, j \\in I$)',
         '$a\'b\' = ab + aj + ib + ij$',
@@ -498,6 +754,23 @@ const ideal: Lesson = {
         'Demek ki her $a$, $n$\'nin katı: $I = n\\mathbb{Z}$',
         'Sonuç: $(a) + (b) = (\\gcd(a, b))$. Bezout eşitliğinin halka dilindeki hâli.',
       ],
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 20,
+        step: 1,
+        labelEvery: 5,
+        jumps: [
+          { from: 0, to: 5, label: '+n' },
+          { from: 5, to: 10, label: '+n' },
+          { from: 10, to: 15, label: '+n' },
+        ],
+        ranges: [{ from: 15, to: 17, tone: 'warn' }],
+        marks: [
+          { x: 15, label: 'qn', tone: 'acc' },
+          { x: 17, label: 'a', tone: 'ok' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -505,22 +778,31 @@ const ideal: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'n', min: 4, max: 13, step: 1, value: 6 },
-        view: (n) => {
-          const rows: string[][] = [];
-          const units: string[] = [];
-          const zd: string[] = [];
-          for (let a = 1; a < n; a++) (gcd(a, n) === 1 ? units : zd).push(gcd(a, n) === 1 ? `${a}^{-1} = ${inv(a, n)}` : String(a));
-          rows.push(['tersi var', units.length ? `$${units.join(',\\ ')}$` : '-']);
-          rows.push(['sıfır bölen', zd.length ? `$${zd.join(',\\ ')}$` : 'yok']);
-          return { t: 'table', head: ['', `$\\mathbb{Z}/${n}\\mathbb{Z}$`], rows };
+        view: (n) => ring(n, (a) => (a === 0 ? undefined : gcd(a, n) === 1 ? 'ok' : 'err'), { note: `ℤ/${n}ℤ: yeşil tersi olan, kırmızı sıfır bölen` }),
+        caption: (n) => {
+          if (isPrime(n)) return `$${n}$ asal: sıfırdan farklı her elemanın tersi var (örnek: $2 \\cdot ${inv(2, n)} \\equiv 1$). $\\mathbb{Z}/${n}\\mathbb{Z}$ bir cisimdir.`;
+          const p = primeFactors(n)[0];
+          return `$${n}$ asal değil: $${p} \\cdot ${n / p} \\equiv 0$, sıfır bölen var. $\\mathbb{Z}/${n}\\mathbb{Z}$ cisim değildir.`;
         },
-        caption: (n) => (isPrime(n) ? `$${n}$ asal: sıfırdan farklı her elemanın tersi var. $\\mathbb{Z}/${n}\\mathbb{Z}$ bir cisimdir.` : `$${n}$ asal değil: sıfır bölen var. $\\mathbb{Z}/${n}\\mathbb{Z}$ cisim değildir.`),
       },
     },
     {
       k: 'explain',
       text: '$M \\ne R$ idealini içeren tek idealler $M$ ve $R$ ise $M$ bir **maksimal ideal**dir.\n\n**Teorem**: $R/M$ bir cisimdir $\\iff$ $M$ maksimaldir. $\\mathbb{Z}$\'de $n\\mathbb{Z}$ maksimaldir $\\iff$ $n$ asaldır. Bu yüzden $\\mathbb{Z}/p\\mathbb{Z}$ bir cisimdir.',
       rule: '$R/M$ cisimdir $\\iff$ $M$ maksimal idealdir. $\\mathbb{Z}/n\\mathbb{Z}$ cisimdir $\\iff$ $n$ asaldır.',
+      viz: (() => {
+        const pts: Record<string, [number, number]> = { A: [0, 3], B: [-1.2, 2], C: [1.2, 2], D: [-1.9, 1], E: [0.5, 1], F: [-0.7, 0] };
+        const lab: [string, string, Tone][] = [['A', 'ℤ', 'dim'], ['B', '2ℤ', 'ok'], ['C', '3ℤ', 'ok'], ['D', '4ℤ', 'acc'], ['E', '6ℤ', 'acc'], ['F', '12ℤ', 'acc']];
+        const g: Geo = {
+          t: 'geo',
+          pts,
+          segs: ['AB', 'AC', 'BD', 'BE', 'CE', 'DF', 'EF'].map((s) => ({ s, tone: 'dim' as const })),
+          texts: lab.map(([p, s, tone]) => ({ at: pts[p], s, tone })),
+          hide: Object.keys(pts),
+          note: '12ℤ\'yi içeren idealler; yukarı çıktıkça büyür. Maksimal: 2ℤ, 3ℤ.',
+        };
+        return g;
+      })(),
     },
     {
       k: 'input',
@@ -546,7 +828,8 @@ const ideal: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- Bilgisayarın tam sayı aritmetiği $\\mathbb{Z}/2^{64}\\mathbb{Z}$ halkasında yapılır: taşma kalan almaktır.\n- RSA şifrelemesi $\\mathbb{Z}/n\\mathbb{Z}$\'deki tersinir elemanlarla çalışır.\n- Robot kolunun konum denklemleri polinom idealleriyle çözülür (Gröbner tabanı).',
+      viz: ring(8, (i) => (i === 7 ? 'info' : i === 0 ? 'warn' : undefined), { edges: [[7, 0, 'acc']], note: '3 bitlik sayaç: 7 + 1 = 8 ≡ 0 (mod 8)' }),
+      text: '- Bilgisayarın tam sayı aritmetiği $\\mathbb{Z}/2^{64}\\mathbb{Z}$ halkasında yapılır: taşma kalan almaktır. Tahtada küçük örnek: $\\mathbb{Z}/2^3\\mathbb{Z}$.\n- RSA şifrelemesi $\\mathbb{Z}/n\\mathbb{Z}$\'deki tersinir elemanlarla çalışır.\n- Robot kolunun konum denklemleri polinom idealleriyle çözülür (Gröbner tabanı).',
     },
     {
       k: 'explain',
@@ -633,28 +916,74 @@ const polinomHalkasi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$x^2 - 2$ polinomunun rasyonel kökü yok; rasyonel katsayılı çarpanlara ayrılmaz. Ama gerçel sayılarda $x^2 - 2 = (x - \\sqrt{2})(x + \\sqrt{2})$.\n\nDemek ki bir polinomun "asal" olup olmadığı, katsayıları hangi kümeden aldığına bağlıdır.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-3, 5],
+        fns: [{ f: (x) => x * x - 2, label: 'y = x² − 2', tone: 'acc' }],
+        pts: [
+          { x: -Math.SQRT2, y: 0, label: '−√2', tone: 'info' },
+          { x: Math.SQRT2, y: 0, label: '√2', tone: 'info' },
+        ],
+      },
     },
     {
       k: 'explain',
-      text: '$F$ bir cisim olsun. Katsayıları $F$\'de olan polinomların kümesi $F[x]$, toplama ve çarpmayla bir halkadır: **polinom halkası**.\n\nCisimde sıfır bölen olmadığından baş katsayılar çarpılınca sıfır olmaz: $\\deg(fg) = \\deg f + \\deg g$. $F[x]$\'te kalanlı bölme de yapılır.',
+      text: '$F$ bir cisim olsun. Katsayıları $F$\'de olan polinomların kümesi $F[x]$, toplama ve çarpmayla bir halkadır: **polinom halkası**.\n\nCisimde sıfır bölen olmadığından baş katsayılar çarpılınca sıfır olmaz: $\\deg(fg) = \\deg f + \\deg g$. $F[x]$\'te kalanlı bölme de yapılır. Tahtada $x^3 - 2x^2 + 3x - 5$, $x - 2$ ile bölünüyor.',
+      viz: {
+        t: 'table',
+        head: ['kalan', 'çıkarılan'],
+        rows: [
+          ['$x^3 - 2x^2 + 3x - 5$', '$x^2 (x - 2) = x^3 - 2x^2$'],
+          ['$3x - 5$', '$3 (x - 2) = 3x - 6$'],
+          ['$1$', '$\\deg 1 = 0 < 1$: dur.'],
+          ['sonuç', '$q = x^2 + 3$, $r = 1$'],
+        ],
+      },
       rule: '$F$ cisim ise $F[x]$\'te $\\deg(fg) = \\deg f + \\deg g$ ve kalanlı bölme vardır: $f = qg + r$, $\\deg r < \\deg g$.',
     },
     {
       k: 'explain',
-      text: 'Derecesi en az $1$ olan $f \\in F[x]$, $f = gh$ yazılınca $g$ ya da $h$ hep sabit çıkıyorsa $F$ üzerinde **indirgenemez**dir.\n\nİndirgenemez polinomlar, tam sayılardaki asalların karşılığıdır: her polinom bunların çarpımına tek türlü ayrılır.',
+      text: 'Derecesi en az $1$ olan $f \\in F[x]$, $f = gh$ yazılınca $g$ ya da $h$ hep sabit çıkıyorsa $F$ üzerinde **indirgenemez**dir.\n\nİndirgenemez polinomlar, tam sayılardaki asalların karşılığıdır: her polinom bunların çarpımına tek türlü ayrılır.\n\nTahtada $\\mathbb{R}$ üzerinde: $x^2 + 1$\'in kökü yok, ekseni kesmez; indirgenemez. $x^2 - 1 = (x - 1)(x + 1)$.',
       rule: 'İndirgenemez: $f = gh$ ise $g$ veya $h$ sabittir. İndirgenemezlik, katsayı cismine bağlıdır.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-2, 6],
+        fns: [
+          { f: (x) => x * x + 1, label: 'y = x² + 1', tone: 'acc' },
+          { f: (x) => x * x - 1, label: 'y = x² − 1', tone: 'info' },
+        ],
+        pts: [
+          { x: -1, y: 0, tone: 'info' },
+          { x: 1, y: 0, tone: 'info' },
+        ],
+      },
     },
     {
       k: 'example',
       text: 'Derece $2$ veya $3$ ise: $f$ indirgenemez $\\iff$ $F$\'de kökü yok. $x^3 - 2$\'yi $\\mathbb{Q}$ üzerinde dene.',
       lines: [
-        'Neden? Bir ayrışımda çarpanlardan biri $1.$ dereceden olmak zorunda: $3 = 1 + 2$ ya da $2 = 1 + 1$.',
-        '$1.$ dereceden çarpan $ax + b$ ise $-\\frac{b}{a}$ bir köktür.',
-        'Rasyonel kök testi: $x^3 - 2$\'nin olası rasyonel kökleri $\\pm 1, \\pm 2$',
-        '$1 - 2 = -1$, $-1 - 2 = -3$, $8 - 2 = 6$, $-8 - 2 = -10$: hiçbiri $0$ değil.',
+        'Bir ayrışımda $1.$ dereceden bir çarpan $ax + b$ olur ($3 = 1 + 2$, $2 = 1 + 1$); $-\\frac{b}{a}$ köktür.',
+        'Olası rasyonel kökler: $\\pm 1, \\pm 2$',
+        '$f(\\pm 1) = -1, -3$ ve $f(\\pm 2) = 6, -10$: hiçbiri $0$ değil.',
         'Sonuç: $x^3 - 2$, $\\mathbb{Q}$ üzerinde indirgenemez.',
         'Derece $4$ ve üstünde kök olmaması yetmez: $x^4 + 4 = (x^2 + 2x + 2)(x^2 - 2x + 2)$',
       ],
+      viz: {
+        t: 'plot',
+        x: [-2.5, 2.5],
+        y: [-11, 7],
+        fns: [{ f: (x) => x ** 3 - 2, label: 'y = x³ − 2', tone: 'acc' }],
+        pts: [
+          { x: 1, y: -1, tone: 'err' },
+          { x: -1, y: -3, tone: 'err' },
+          { x: 2, y: 6, tone: 'err' },
+          { x: -2, y: -10, tone: 'err' },
+          { x: Math.cbrt(2), y: 0, label: '∛2', tone: 'ok' },
+        ],
+        vlines: [-2, -1, 1, 2],
+      },
     },
     {
       k: 'quiz',
@@ -668,6 +997,7 @@ const polinomHalkasi: Lesson = {
       text: 'Sürgüyle $c$\'yi değiştir: $x^2 - c$ polinomu. Gerçel kökler her $c > 0$ için var. Rasyonel kök ise yalnız $c$ bir tam kareyken var.',
       viz: {
         t: 'dyn',
+        play: true,
         param: { label: 'c', min: 0, max: 12, step: 1, value: 2 },
         view: (c) => ({
           t: 'plot',
@@ -688,18 +1018,27 @@ const polinomHalkasi: Lesson = {
       k: 'example',
       text: '$f = x^5 + 6x^3 - 9x + 3$ için $p = 3$ al. İspat fikriyle birlikte.',
       lines: [
-        'Katsayılar $6, 0, -9, 3$ ve sıfırlar $3$\'e bölünür; baş katsayı $1$ bölünmez; $9 \\nmid 3$.',
-        'İspat fikri: $f = gh$ olsun. Katsayıları $3$\'e göre kalana indir: $\\bar f = x^5$',
+        'Tahtaya bak: $3$, baş katsayı $1$ dışında hepsini böler; $9 \\nmid 3$.',
+        'İspat: $f = gh$ olsun. $3$\'e göre kalana indir: $\\bar f = x^5$',
         '$\\mathbb{Z}_3[x]$\'te $x^5 = \\bar g \\bar h$ ise $\\bar g = x^k$, $\\bar h = x^m$ olmalı.',
         '$k, m \\ge 1$ ise $g$ ve $h$\'nin sabit terimleri $3$\'e bölünür.',
-        'O zaman $a_0 = g(0)h(0)$, $9$\'a bölünür. Çelişki: $9 \\nmid 3$.',
-        'Sonuç: $f$, $\\mathbb{Q}$ üzerinde indirgenemez.',
+        'O zaman $9 \\mid g(0)h(0) = a_0 = 3$: çelişki. Sonuç: $f$, $\\mathbb{Q}$ üzerinde indirgenemez.',
       ],
+      viz: {
+        t: 'table',
+        head: ['$x^5$', '$x^4$', '$x^3$', '$x^2$', '$x$', '$1$'],
+        rows: [['$1$ ✗', '$0$ ✓', '$6$ ✓', '$0$ ✓', '$-9$ ✓', '$3$ ✓']],
+      },
     },
     {
       k: 'input',
       text: '$f(x) = x^4 + 10x^2 + 15x + 5$ polinomuna Eisenstein ölçütü hangi $p$ asalıyla uygulanır?',
       answer: 5,
+      viz: {
+        t: 'table',
+        head: ['$x^4$', '$x^3$', '$x^2$', '$x$', '$1$'],
+        rows: [['$1$', '$0$', '$10$', '$15$', '$5$']],
+      },
       hints: ['Baş katsayı dışındaki katsayılar: $0, 10, 15, 5$. Hepsini bölen asal hangisi?', 'Sonra $p^2 \\nmid 5$ koşulunu denetle.'],
       solution: '$5$ hepsini böler, $1$\'i bölmez ve $25 \\nmid 5$. $p = 5$: $f$, $\\mathbb{Q}$ üzerinde indirgenemez.',
     },
@@ -725,7 +1064,17 @@ const polinomHalkasi: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
-      text: '- İndirgenemez polinom, polinomların "asal"ıdır.\n- Derece $2$–$3$: indirgenemez $\\iff$ kök yok.\n- Eisenstein: bir $p$ baş katsayı dışındakileri böler, $p^2 \\nmid a_0$.\n\nKarıştırma: **kökü yok** ile **indirgenemez** derece $4$ ve üstünde aynı şey değildir.',
+      text: '- İndirgenemez polinom, polinomların "asal"ıdır.\n- Derece $2$–$3$: indirgenemez $\\iff$ kök yok.\n- Eisenstein: bir $p$ baş katsayı dışındakileri böler, $p^2 \\nmid a_0$.\n\nKarıştırma: **kökü yok** ile **indirgenemez** derece $4$ ve üstünde aynı şey değildir. Tahtada $x^4 + 4$ ve iki çarpanı: hiçbiri ekseni kesmez.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [-1, 12],
+        fns: [
+          { f: (x) => x ** 4 + 4, label: 'x⁴ + 4', tone: 'acc' },
+          { f: (x) => x * x + 2 * x + 2, label: 'x² + 2x + 2', tone: 'info' },
+          { f: (x) => x * x - 2 * x + 2, label: 'x² − 2x + 2', tone: 'vio' },
+        ],
+      },
     },
   ],
   gens: [
@@ -796,10 +1145,11 @@ const cisimGenislemesi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$\\mathbb{Q}$\'da $x^2 = 2$ çözümsüz. Gerçel sayılardan $\\mathbb{C}$\'ye $i$\'yi katarak geçmiştik. Aynısını yap: $\\mathbb{Q}$\'ya $\\sqrt{2}$\'yi kat.\n\n$$\\mathbb{Q}(\\sqrt{2}) = \\{a + b\\sqrt{2} : a, b \\in \\mathbb{Q}\\}$$\n\nToplama ve çarpma bu kümede kalır: $\\sqrt{2} \\cdot \\sqrt{2} = 2$.',
+      viz: { t: 'formula', tex: '(1 + \\sqrt{2})(3 - \\sqrt{2}) = 1 + 2\\sqrt{2}', note: '$3 - \\sqrt{2} + 3\\sqrt{2} - 2$: çarpım yine $a + b\\sqrt{2}$ biçiminde, $a = 1$, $b = 2$.' },
     },
     {
       k: 'example',
-      text: '$\\mathbb{Q}(\\sqrt{2})$ bir cisimdir: sıfırdan farklı her elemanın tersi yine bu kümededir. Neden?',
+      text: '$\\mathbb{Q}(\\sqrt{2})$ bir cisimdir: sıfırdan farklı her elemanın tersi yine bu kümededir. Neden? (Tahtada $a + b\\sqrt{2}$, $(a, b)$ noktasıdır.)',
       lines: [
         'Eşlenikle genişlet: $\\frac{1}{a + b\\sqrt{2}} = \\frac{a - b\\sqrt{2}}{(a + b\\sqrt{2})(a - b\\sqrt{2})}$',
         'Payda: $a^2 - 2b^2$, bir rasyonel sayı.',
@@ -807,11 +1157,43 @@ const cisimGenislemesi: Lesson = {
         'Sonuç: $\\frac{a}{a^2 - 2b^2} - \\frac{b}{a^2 - 2b^2}\\sqrt{2}$, yine $\\mathbb{Q}(\\sqrt{2})$\'de.',
         'Örnek: $\\frac{1}{3 + 2\\sqrt{2}} = \\frac{3 - 2\\sqrt{2}}{9 - 8} = 3 - 2\\sqrt{2}$',
       ],
+      viz: {
+        t: 'plot',
+        x: [-0.5, 4],
+        y: [-2.6, 2.6],
+        equal: true,
+        tick: 1,
+        xLabel: 'a',
+        yLabel: 'b',
+        curves: [{ p: (t) => [Math.cosh(t), Math.sinh(t) / Math.SQRT2], t: [-1.9, 1.9], tone: 'dim', label: 'a² − 2b² = 1' }],
+        segs: [{ a: [3, 2], b: [3, -2], tone: 'dim', dash: true }],
+        pts: [
+          { x: 3, y: 2, label: '3 + 2√2', tone: 'acc' },
+          { x: 3, y: -2, label: '3 − 2√2', tone: 'warn' },
+          { x: 1, y: 0, label: '1', tone: 'info' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: '$K \\supseteq F$ iki cisim ise $K$\'ye $F$\'nin **genişlemesi** denir. $K$, $F$ üzerinde bir vektör uzayıdır: skalerler $F$\'den gelir.\n\nBu uzayın boyutuna genişlemenin **derecesi** denir: $[K : F]$. $\\mathbb{Q}(\\sqrt{2})$\'nin tabanı $\\{1, \\sqrt{2}\\}$, yani $[\\mathbb{Q}(\\sqrt{2}) : \\mathbb{Q}] = 2$. Aynı biçimde $[\\mathbb{C} : \\mathbb{R}] = 2$.',
       rule: 'Genişlemenin derecesi: $[K : F] = \\dim_F K$, $K$\'nin $F$ üzerinde vektör uzayı olarak boyutu.',
+      viz: {
+        t: 'plot',
+        x: [-0.6, 4],
+        y: [-0.6, 3],
+        equal: true,
+        tick: 1,
+        xLabel: '1 katsayısı',
+        yLabel: '√2 katsayısı',
+        segs: [
+          { a: [0, 0], b: [1, 0], tone: 'info', arrow: true, label: '1' },
+          { a: [0, 0], b: [0, 1], tone: 'vio', arrow: true, label: '√2' },
+          { a: [3, 0], b: [3, 2], tone: 'dim', dash: true },
+          { a: [0, 2], b: [3, 2], tone: 'dim', dash: true },
+        ],
+        pts: [{ x: 3, y: 2, label: '3 + 2√2', tone: 'acc' }],
+      },
     },
     {
       k: 'explain',
@@ -846,11 +1228,26 @@ const cisimGenislemesi: Lesson = {
       k: 'explain',
       text: '$\\alpha$ bir polinomun kökü ise $\\alpha$, $F$ üzerinde **cebirsel**dir. $\\alpha$\'yı kök kabul eden en küçük dereceli, baş katsayısı $1$ olan polinom $\\alpha$\'nın **minimal polinomu**dur; indirgenemezdir.\n\n**Teorem**: $[F(\\alpha) : F] = \\deg m_\\alpha$. Taban: $1, \\alpha, \\dots, \\alpha^{n-1}$. Örnek: $\\sqrt[3]{2}$\'nin minimal polinomu $x^3 - 2$, derece $3$.',
       rule: '$[F(\\alpha) : F]$, $\\alpha$\'nın minimal polinomunun derecesidir. Taban: $1, \\alpha, \\dots, \\alpha^{n - 1}$.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2.4],
+        y: [-6, 6],
+        fns: [{ f: (x) => x ** 3 - 2, label: 'y = x³ − 2', tone: 'acc' }],
+        pts: [{ x: Math.cbrt(2), y: 0, label: '∛2 ≈ 1,26', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
-      text: '**Kule teoremi**: $F \\subseteq K \\subseteq L$ ise\n\n$$[L : F] = [L : K] \\cdot [K : F]$$\n\nİspat fikri: $K$\'nin $F$ üzerindeki tabanı $\\{u_i\\}$, $L$\'nin $K$ üzerindeki tabanı $\\{v_j\\}$ ise $\\{u_i v_j\\}$ çarpımları $L$\'nin $F$ üzerindeki tabanıdır.',
+      text: '**Kule teoremi**: $F \\subseteq K \\subseteq L$ ise\n\n$$[L : F] = [L : K] \\cdot [K : F]$$\n\nİspat fikri: $K$\'nin $F$ üzerindeki tabanı $\\{u_i\\}$, $L$\'nin $K$ üzerindeki tabanı $\\{v_j\\}$ ise $\\{u_i v_j\\}$ çarpımları $L$\'nin $F$ üzerindeki tabanıdır. Tahtada $u_i \\in \\{1, \\sqrt{2}\\}$, $v_j \\in \\{1, \\sqrt{3}\\}$.',
       rule: 'Kule teoremi: $[L : F] = [L : K] \\cdot [K : F]$. Ara cismin derecesi, büyük derecenin bölenidir.',
+      viz: {
+        t: 'table',
+        head: ['$u_i \\cdot v_j$', '$v = 1$', '$v = \\sqrt{3}$'],
+        rows: [
+          ['$u = 1$', '$1$', '$\\sqrt{3}$'],
+          ['$u = \\sqrt{2}$', '$\\sqrt{2}$', '$\\sqrt{6}$'],
+        ],
+      },
     },
     {
       k: 'example',
@@ -868,6 +1265,7 @@ const cisimGenislemesi: Lesson = {
       k: 'input',
       text: '$[\\mathbb{Q}(\\sqrt[3]{2}, \\sqrt{3}) : \\mathbb{Q}]$ kaçtır?',
       answer: 6,
+      viz: diamond(['ℚ', 'ℚ(∛2)', 'ℚ(√3)', 'ℚ(∛2, √3)'], ['3', '2'], '[ℚ(∛2, √3) : ℚ] = ?'),
       hints: ['İki ara cisim var: $\\mathbb{Q}(\\sqrt[3]{2})$ derece $3$, $\\mathbb{Q}(\\sqrt{3})$ derece $2$.', 'Kule teoremine göre büyük derece hem $2$\'ye hem $3$\'e bölünür. En çok kaç olabilir?'],
       solution: 'Derece $2$ ve $3$\'ün katı, yani $6$\'nın katı. Öte yandan $\\mathbb{Q}(\\sqrt[3]{2})$ üzerinde $x^2 - 3$ en çok $2$ katar: en çok $3 \\cdot 2 = 6$. Yanıt $6$.',
     },
@@ -894,6 +1292,7 @@ const cisimGenislemesi: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $F(\\alpha)$: $F$\'ye $\\alpha$ katılarak elde edilen en küçük cisim.\n- $[F(\\alpha) : F] = $ minimal polinomun derecesi.\n- Kule: $[L : F] = [L : K][K : F]$.\n\nKarıştırma: **derece**, polinomun derecesi değil, genişlemenin vektör uzayı olarak **boyutudur**; ikisi minimal polinomda buluşur.',
+      viz: diamond(['ℚ', 'ℚ(√2)', 'ℚ(√3)', 'ℚ(√2, √3)'], ['2', '2', '2', '2'], 'Kule: [ℚ(√2, √3) : ℚ] = 2 · 2 = 4'),
     },
   ],
   gens: [
@@ -1016,12 +1415,26 @@ const sonluCisim: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir QR kodun bir köşesi yırtılsa da telefon onu okur. Silinen baytlar, kalan baytlardan geri hesaplanır.\n\nBu hesabın bölme dahil hatasız yapılması gerekir. Bilgisayar sonsuz sayılarla değil, sonlu bir kümeyle çalışır: gereken yapı **sonlu cisim**dir.',
+      text: 'Bir QR kodun bir köşesi yırtılsa da telefon onu okur. Silinen baytlar, kalan baytlardan geri hesaplanır.\n\nBu hesabın bölme dahil hatasız yapılması gerekir. Bilgisayar sonsuz sayılarla değil, sonlu bir kümeyle çalışır: gereken yapı **sonlu cisim**dir. Tahtada $\\mathbb{Z}_7$: sıfırdan farklı her elemanın tersi var, yani bölme yapılır.',
+      viz: {
+        t: 'table',
+        head: ['$a$', ...[1, 2, 3, 4, 5, 6].map((a) => `$${a}$`)],
+        rows: [['$a^{-1}$', ...[1, 2, 3, 4, 5, 6].map((a) => `$${inv(a, 7)}$`)]],
+      },
     },
     {
       k: 'explain',
       text: '$p$ asalsa $\\mathbb{Z}_p$ bir cisimdir. $\\mathbb{Z}_4$ değildir: $2 \\cdot 2 = 0$.\n\n4 elemanlı cismi başka yoldan kur: $x^2 + x + 1$, $\\mathbb{Z}_2$ üzerinde indirgenemez (kökü yok). $\\alpha$ onun kökü olsun: $\\alpha^2 = \\alpha + 1$ ($\\mathbb{Z}_2$\'de $-1 = 1$). Elemanlar $0, 1, \\alpha, \\alpha + 1$.',
       rule: '$f$, $\\mathbb{Z}_p$ üzerinde $n.$ dereceden indirgenemez ise $\\mathbb{Z}_p[x]/(f)$, $p^n$ elemanlı bir cisimdir: $GF(p^n)$.',
+      viz: {
+        t: 'table',
+        head: ['$\\mathbb{Z}_4$: $\\cdot$', '$1$', '$2$', '$3$'],
+        rows: [
+          ['$1$', '$1$', '$2$', '$3$'],
+          ['$2$', '$2$', '$\\mathbf{0}$', '$2$'],
+          ['$3$', '$3$', '$2$', '$1$'],
+        ],
+      },
     },
     {
       k: 'example',
@@ -1051,8 +1464,25 @@ const sonluCisim: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Teorem**: Sonlu bir cismin eleman sayısı bir asalın kuvvetidir, $p^n$. Her $p^n$ için böyle bir cisim vardır ve izomorfizma dışında tektir.\n\nNeden $p^n$? $1 + 1 + \\dots$ bir yerde $0$ olur; bu ilk sayı bir asal $p$\'dir. Cisim $\\mathbb{Z}_p$ üzerinde $n$ boyutlu vektör uzayıdır: $p^n$ eleman.',
+      text: '**Teorem**: Sonlu bir cismin eleman sayısı bir asalın kuvvetidir, $p^n$. Her $p^n$ için böyle bir cisim vardır ve izomorfizma dışında tektir.\n\nNeden $p^n$? $1 + 1 + \\dots$ bir yerde $0$ olur; bu ilk sayı bir asal $p$\'dir. Cisim $\\mathbb{Z}_p$ üzerinde $n$ boyutlu vektör uzayıdır: $p^n$ eleman. Tahtada $GF(9)$: $a + b\\alpha$, $a, b \\in \\mathbb{Z}_3$.',
       rule: 'Sonlu cismin eleman sayısı $p^n$\'dir; her $p^n$ için tek bir cisim vardır: $GF(p^n)$.',
+      viz: {
+        t: 'plot',
+        x: [-0.5, 2.8],
+        y: [-0.5, 2.8],
+        equal: true,
+        tick: 1,
+        xLabel: '1 katsayısı',
+        yLabel: 'α katsayısı',
+        pts: [0, 1, 2].flatMap((a) =>
+          [0, 1, 2].map((b) => ({
+            x: a,
+            y: b,
+            tone: 'acc' as const,
+            label: a === 0 && b === 0 ? '0' : a === 1 && b === 0 ? '1' : a === 0 && b === 1 ? 'α' : a === 2 && b === 2 ? '2 + 2α' : undefined,
+          })),
+        ),
+      },
     },
     {
       k: 'explain',
@@ -1078,6 +1508,20 @@ const sonluCisim: Lesson = {
         'Denetim: $20 = 2 \\cdot 7 + 6$',
         'Ters: $4^{-1} = 3^{-4} = 3^{2} = 2$. Denetim: $4 \\cdot 2 = 8 \\equiv 1$',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'k', min: 1, max: 12, step: 1, value: 1 },
+        play: true,
+        view: (k) => {
+          const cur = powMod(3, k, 7);
+          const seen = new Set<number>();
+          for (let j = 1; j <= Math.min(k, 6); j++) seen.add(powMod(3, j, 7));
+          const edges: [number, number, Tone][] = [];
+          for (let j = 1; j <= Math.min(k - 1, 6); j++) edges.push([powMod(3, j, 7) - 1, powMod(3, j + 1, 7) - 1, 'acc']);
+          return ring(6, (i) => (i + 1 === cur ? 'warn' : seen.has(i + 1) ? 'acc' : undefined), { labels: ['1', '2', '3', '4', '5', '6'], edges, note: 'ℤ₇\'nin sıfırdan farklı elemanları' });
+        },
+        caption: (k) => (k <= 6 ? `$3^{${k}} = ${powMod(3, k, 7)}$${k === 6 ? ': altı kuvvet, altı farklı eleman.' : ''}` : `$3^{${k}} = 3^{${k - 6}} = ${powMod(3, k, 7)}$: $3^6 = 1$ olduğu için döngü başa döndü.`),
+      },
     },
     {
       k: 'input',
@@ -1090,6 +1534,15 @@ const sonluCisim: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$GF(p^n)$ ile $\\mathbb{Z}_{p^n}$ farklıdır. $\\mathbb{Z}_{8}$ cisim değildir ($2 \\cdot 4 = 0$); $GF(8)$ ise cisimdir.\n\n$GF(8)$\'de toplama "elde yok" toplamadır: $\\alpha + \\alpha = 0$. Kalanlarla değil, polinomlarla hesap yapılır.',
+      viz: {
+        t: 'table',
+        head: ['', '$\\mathbb{Z}_8$', '$GF(8)$'],
+        rows: [
+          ['cisim mi?', 'hayır: $2 \\cdot 4 = 0$', 'evet'],
+          ['$1 + 1$', '$2$', '$0$'],
+          ['elemanlar', '$0, 1, \\dots, 7$', '$a + b\\alpha + c\\alpha^2$'],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -1114,6 +1567,11 @@ const sonluCisim: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Sonlu cismin eleman sayısı $p^n$; her $p^n$ için tek cisim.\n- $GF(p^n) = \\mathbb{Z}_p[x]/(f)$, $f$ indirgenemez ve derecesi $n$.\n- Sıfırdan farklı elemanlar döngüsel bir grup.\n\nKarıştırma: $GF(p^n)$ ile $\\mathbb{Z}_{p^n}$ $n \\ge 2$ için **aynı değildir**.',
+      viz: ring(6, () => 'acc', {
+        labels: ['1', '2', '3', '4', '5', '6'],
+        edges: [1, 2, 3, 4, 5, 6].map((j): [number, number, Tone] => [powMod(3, j, 7) - 1, powMod(3, j + 1, 7) - 1, 'acc']),
+        note: 'ℤ₇: 3 → 2 → 6 → 4 → 5 → 1 → 3',
+      }),
     },
   ],
   gens: [
