@@ -1,5 +1,5 @@
 // Üniversite · Olasılık kuramı ve istatistik
-import type { Lesson } from '../types';
+import type { Lesson, Plot, PlotArea, Tone } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { comb, fact, fr, simp, tex } from '../../core/num';
 
@@ -40,6 +40,24 @@ function Phi(z: number): number {
   return z >= 0 ? (1 + y) / 2 : (1 - y) / 2;
 }
 const normPdf = (x: number, m: number, s: number) => Math.exp(-((x - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+const phi = (x: number) => normPdf(x, 0, 1);
+const r2 = (x: number) => Math.round(x * 100) / 100;
+/** a number as plain text with a decimal comma (for labels in drawings) */
+const dec = (x: number) => String(r6(x)).replace('.', ',');
+const pois = (lam: number, k: number) => (Math.exp(-lam) * lam ** k) / fact(k);
+/** bars of a histogram drawn in a plot: [centre, height, tone] → coloured regions of width w */
+const bars = (bs: [number, number, Tone?][], w = 0.8): PlotArea[] => bs.map(([x, h, tone]) => ({ f: () => h, from: x - w / 2, to: x + w / 2, tone: tone ?? 'acc' }));
+/** ln Γ(z) (Lanczos), for the density of the t distribution */
+function lgamma(z: number): number {
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z);
+  z -= 1;
+  let x = c[0];
+  for (let i = 1; i < 9; i++) x += c[i] / (z + i);
+  const t = z + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+const tPdf = (x: number, v: number) => Math.exp(lgamma((v + 1) / 2) - lgamma(v / 2) - 0.5 * Math.log(v * Math.PI) - ((v + 1) / 2) * Math.log(1 + (x * x) / v));
 
 // ---------------------------------------------------------------- Olasılık aksiyomları
 const olasilikAksiyom: Lesson = {
@@ -50,15 +68,24 @@ const olasilikAksiyom: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$[0, 1]$ aralığından rastgele bir gerçek sayı seç. Tam olarak $0,5$ gelme olasılığı kaç? Sonsuz çok sonuç var; "istenen / bütün" diye sayamazsın.\n\nYanıt $0$ çıkar, ama $0,5$ gelmesi imkânsız değildir. Sayma yetmeyince olasılığa kurallarla tanım gerekir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Daraltma $n$', min: 1, max: 20, step: 1, value: 1 },
+        view: (n) => ({ t: 'numline', min: 0, max: 1, step: 0.1, labelEvery: 5, marks: [{ x: 0.5, tone: 'warn' }], ranges: [{ from: 0.5 - 1 / (4 * n), to: 0.5 + 1 / (4 * n), tone: 'acc' }] }),
+        caption: (n) => `$0,5$'i içeren, uzunluğu $\\tfrac{1}{${2 * n}}$ olan aralığa düşme olasılığı $\\tfrac{1}{${2 * n}}$. Aralık daraldıkça bu olasılık $0$'a iner.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
-      text: '**Örnek uzay** $\\Omega$ ("omega"): bütün olası sonuçların kümesi. **Olay**: $\\Omega$\'nın bir alt kümesi.\n\nOlaylar ailesi $\\mathcal{F}$, $\\Omega$\'yı içerir; tümleyen ve sayılabilir birleşim altında kapalıdır. Böyle bir aileye **$\\sigma$-cebir** ("sigma cebir") denir.',
+      text: '**Örnek uzay** $\\Omega$ ("omega"): bütün olası sonuçların kümesi. **Olay**: $\\Omega$\'nın bir alt kümesi.\n\nOlaylar ailesi $\\mathcal{F}$, $\\Omega$\'yı içerir; tümleyen ve sayılabilir birleşim altında kapalıdır. Böyle bir aileye **$\\sigma$-cebir** ("sigma cebir") denir.\n\nTahtada bir zar: $\\Omega = \\{1, \\dots, 6\\}$, $A$ = çift, $B$ = en az $4$.',
+      viz: { t: 'venn', sets: ['A', 'B'], regions: { a: '2', ab: '4, 6', b: '5', out: '1, 3' } },
       rule: 'Olasılık uzayı: $(\\Omega, \\mathcal{F}, P)$. $\\mathcal{F}$, tümleyen ve sayılabilir birleşim altında kapalı olay ailesidir.',
     },
     {
       k: 'explain',
       text: '**Kolmogorov aksiyomları**: $P: \\mathcal{F} \\to \\mathbb{R}$ şunları sağlar.\n\n- Her olay için $P(A) \\ge 0$.\n- $P(\\Omega) = 1$.\n- $A_1, A_2, \\dots$ ikişer ikişer ayrık ise $P(\\bigcup A_i) = \\sum P(A_i)$.\n\nOlasılığın bütün kuralları bu üçünden çıkar.',
+      viz: { t: 'chart', kind: 'bar', title: 'Hileli bir zar: her değer ≥ 0, toplam 1', data: [0.1, 0.1, 0.2, 0.2, 0.3, 0.1].map((v, i) => ({ label: String(i + 1), value: v })) },
       rule: 'Kolmogorov: $P(A) \\ge 0$, $P(\\Omega) = 1$, ayrık olaylarda $P(\\bigcup A_i) = \\sum P(A_i)$.',
     },
     {
@@ -86,7 +113,7 @@ const olasilikAksiyom: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'P(A∩B)', min: 0, max: 0.4, step: 0.05, value: 0.2 },
-        view: (x) => ({ t: 'venn', sets: ['A', 'B'], regions: { a: tex(r6(0.5 - x)), ab: tex(r6(x)), b: tex(r6(0.4 - x)), out: tex(r6(0.1 + x)) }, shade: ['ab'] }),
+        view: (x) => ({ t: 'venn', sets: ['A', 'B'], regions: { a: dec(0.5 - x), ab: dec(x), b: dec(0.4 - x), out: dec(0.1 + x) }, shade: ['ab'] }),
         caption: (x) => `$P(A \\cup B) = 0,5 + 0,4 - ${tex(r6(x))} = ${tex(r6(0.9 - x))}$`,
       },
     },
@@ -95,17 +122,39 @@ const olasilikAksiyom: Lesson = {
       text: '$P(A) = 0,6$, $P(B) = 0,5$ ve $P(A \\cup B) = 0,8$ ise $P(A \\cap B)$ kaçtır?',
       answer: '0,3',
       hints: ['İçerme–dışlama formülünü yaz.', '$0,8 = 0,6 + 0,5 - P(A \\cap B)$'],
+      viz: { t: 'venn', sets: ['A: 0,6', 'B: 0,5'], regions: { ab: '?' }, shade: ['ab'] },
       solution: '$P(A \\cap B) = 0,6 + 0,5 - 0,8 = 0,3$.',
     },
     {
       k: 'explain',
-      text: '$A$ ve $B$, $P(A \\cap B) = P(A)P(B)$ ise **bağımsız**dır: birinin olması öbürünün olasılığını değiştirmez.\n\nSürekli bir örnek uzayda, ör. $[0, 1]$\'de düzgün seçimde, $P([a, b]) = b - a$. Tek bir noktanın olasılığı $0$\'dır; buna karşın nokta seçilebilir.',
+      text: '$A$ ve $B$, $P(A \\cap B) = P(A)P(B)$ ise **bağımsız**dır: birinin olması öbürünün olasılığını değiştirmez.\n\nSürekli bir örnek uzayda, ör. $[0, 1]$\'de düzgün seçimde, $P([a, b]) = b - a$. Tek bir noktanın olasılığı $0$\'dır; buna karşın nokta seçilebilir.\n\nTahtada karede düzgün seçim: alan = olasılık.',
+      viz: {
+        t: 'grid',
+        w: 10,
+        h: 10,
+        rects: [
+          { x: 0, y: 5, w: 4, h: 5, tone: 'info', label: 'A' },
+          { x: 4, y: 0, w: 6, h: 5, tone: 'ok', label: 'B' },
+          { x: 0, y: 0, w: 4, h: 5, tone: 'acc', label: '0,4·0,5' },
+        ],
+        note: 'A: sol 4 sütun (0,4). B: alt 5 satır (0,5). A∩B = 0,2.',
+      },
       rule: 'Bağımsızlık: $P(A \\cap B) = P(A)P(B)$.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: '**Ayrık** ile **bağımsız** farklıdır. $P(A), P(B) > 0$ ve $A$, $B$ ayrık ise $P(A \\cap B) = 0 \\ne P(A)P(B)$: bağımsız olamazlar. Biri olursa öbürünün olmadığını kesin bilirsin.\n\n"Olasılığı $0$" ile "imkânsız" da farklıdır.',
+      viz: {
+        t: 'grid',
+        w: 10,
+        h: 10,
+        rects: [
+          { x: 0, y: 0, w: 3, h: 10, tone: 'info', label: 'A' },
+          { x: 7, y: 0, w: 3, h: 10, tone: 'ok', label: 'B' },
+        ],
+        note: 'Ayrık: P(A∩B) = 0, ama P(A)·P(B) = 0,3·0,3 = 0,09.',
+      },
     },
     {
       k: 'quiz',
@@ -130,6 +179,7 @@ const olasilikAksiyom: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Olasılık uzayı $(\\Omega, \\mathcal{F}, P)$; üç aksiyom.\n- $P(A^c) = 1 - P(A)$; $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$.\n- Bağımsız: $P(A \\cap B) = P(A)P(B)$.\n\nKarıştırma: ayrık (kesişim boş) ile bağımsız (kesişim olasılığı çarpım).',
+      viz: { t: 'venn', sets: ['A', 'B'], regions: { a: 'A∖B', ab: 'A∩B', b: 'B∖A' }, shade: ['a', 'ab', 'b'] },
     },
   ],
   gens: [
@@ -242,6 +292,21 @@ const olasilikAksiyom: Lesson = {
 
 // ---------------------------------------------------------------- Rastgele değişken, varyans
 const DICE2 = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
+/** running average of the two-dice sum in 150 fixed games (a fixed pseudo-random sequence, the same on every visit) */
+const GAME_AVG: number[] = (() => {
+  let st = 7;
+  const roll = () => {
+    st = (st * 1103515245 + 12345) % 2147483648;
+    return 1 + Math.floor((st / 2147483648) * 6);
+  };
+  const out = [0];
+  let sum = 0;
+  for (let i = 1; i <= 150; i++) {
+    sum += roll() + roll();
+    out.push(sum / i);
+  }
+  return out;
+})();
 
 const rastgeleDegisken: Lesson = {
   id: 'uni-rastgele-degisken',
@@ -250,7 +315,22 @@ const rastgeleDegisken: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'İki zar atıyorsun ve gelen sayıların toplamı kadar lira kazanıyorsun. Tek bir oyunun sonucu şansa bağlı. Ama $1000$ oyun oynarsan oyun başına ortalama ne kazanırsın? Sonuçlar ne kadar dağınık olur?\n\nBunlar iki sayıyla ölçülür: beklenen değer ve varyans.',
+      text: 'İki zar atıyorsun ve gelen sayıların toplamı kadar lira kazanıyorsun. Tek bir oyunun sonucu şansa bağlı. Ama $1000$ oyun oynarsan oyun başına ortalama ne kazanırsın? Sonuçlar ne kadar dağınık olur?\n\nBunlar iki sayıyla ölçülür: beklenen değer ve varyans. Oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Oyun sayısı $n$', min: 2, max: 150, step: 2, value: 2 },
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 150],
+          y: [2, 12],
+          hlines: [7],
+          xLabel: 'n',
+          fns: [{ f: (x) => GAME_AVG[Math.min(Math.max(1, Math.round(x)), 150)], from: 1, to: n, tone: 'acc' }],
+          pts: [{ x: n, y: GAME_AVG[n], tone: 'acc' }],
+        }),
+        caption: (n) => `$${n}$ oyunda ortalama $${tex(r2(GAME_AVG[n]))}$ lira; kesikli çizgi $7$.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -260,19 +340,29 @@ const rastgeleDegisken: Lesson = {
     },
     {
       k: 'explain',
-      text: '**Beklenen değer**: değerlerin olasılıklarla ağırlıklı ortalaması.\n\n$$E[X] = \\sum_x x\\,p(x)$$\n\nBüyük sayılar yasası: çok sayıda bağımsız tekrarda gözlenen ortalama $E[X]$\'e yaklaşır. Tanım bu yüzden "uzun vadeli ortalama" diye okunur.',
+      text: '**Beklenen değer**: değerlerin olasılıklarla ağırlıklı ortalaması.\n\n$$E[X] = \\sum_x x\\,p(x)$$\n\nBüyük sayılar yasası: çok sayıda bağımsız tekrarda gözlenen ortalama $E[X]$\'e yaklaşır. Tanım bu yüzden "uzun vadeli ortalama" diye okunur. Tahtada $E[X] = 2$: çubukların denge noktası.',
+      viz: {
+        t: 'plot',
+        x: [-0.6, 3.6],
+        y: [0, 0.5],
+        xLabel: 'x',
+        areas: bars([[0, 0.1], [1, 0.2], [2, 0.3], [3, 0.4]], 0.6),
+        pts: [{ x: 2, y: 0, label: 'E[X] = 2', tone: 'warn' }],
+      },
       rule: 'Beklenen değer: $E[X] = \\sum x\\,p(x)$.',
     },
     {
       k: 'quiz',
       text: 'Hilesiz tek bir zarın beklenen değeri kaçtır?',
       options: ['$3$', '$\\tfrac{21}{6} = 3,5$', '$6$', '$4$', '$\\tfrac{1}{6}$'],
+      viz: { t: 'plot', x: [0, 7], y: [0, 0.25], xLabel: 'x', yLabel: 'p(x)', areas: bars([1, 2, 3, 4, 5, 6].map((k) => [k, 1 / 6] as [number, number]), 0.6) },
       answer: 1,
       why: '$\\frac{1 + 2 + \\dots + 6}{6} = \\frac{21}{6} = 3,5$. Beklenen değerin zarın bir yüzü olması gerekmez. $\\tfrac{1}{6}$, tek bir yüzün olasılığıdır.',
     },
     {
       k: 'explain',
       text: '**Doğrusallık**: her $X, Y$ ve sabit $a, b$ için\n\n$$E[aX + bY] = aE[X] + bE[Y]$$\n\nBağımsızlık **gerekmez**: toplamdaki her terim ayrı ayrı ağırlıklanır. İki zarın toplamı: $3,5 + 3,5 = 7$.',
+      viz: { t: 'numline', min: 0, max: 8, step: 1, jumps: [{ from: 0, to: 3.5, label: '+3,5' }, { from: 3.5, to: 7, label: '+3,5', tone: 'info' }], marks: [{ x: 7, label: 'E[X + Y]', tone: 'acc' }] },
       rule: 'Doğrusallık: $E[aX + bY] = aE[X] + bE[Y]$ (bağımsızlık gerekmez).',
     },
     {
@@ -301,12 +391,19 @@ const rastgeleDegisken: Lesson = {
       k: 'input',
       text: '$X$; $0$, $1$, $2$ değerlerini $0,2$; $0,5$; $0,3$ olasılıklarıyla alıyor. $\\text{Var}(X)$ kaçtır?',
       answer: '0,49',
+      viz: { t: 'chart', kind: 'bar', title: 'P(X = x)', data: [{ label: '0', value: 0.2 }, { label: '1', value: 0.5 }, { label: '2', value: 0.3 }] },
       hints: ['Önce $E[X]$ ve $E[X^2]$\'yi bul.', '$E[X] = 1,1$ ve $E[X^2] = 0,5 + 1,2 = 1,7$.'],
       solution: '$E[X] = 0,5 + 0,6 = 1,1$. $E[X^2] = 0,5 + 4 \\cdot 0,3 = 1,7$. $\\text{Var}(X) = 1,7 - 1,21 = 0,49$.',
     },
     {
       k: 'explain',
       text: 'Varyansın kuralları:\n\n- $\\text{Var}(aX + b) = a^2\\,\\text{Var}(X)$: kaydırma yayılımı değiştirmez, ölçek karesiyle girer.\n- $X$, $Y$ bağımsızsa $\\text{Var}(X + Y) = \\text{Var}(X) + \\text{Var}(Y)$.\n\nİkinciden: $\\text{Var}(X - Y)$ da bir **toplamdır**, fark değil.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Ölçek $a$', min: -3, max: 3, step: 0.5, value: 2 },
+        view: (a) => ({ t: 'plot', x: [-19, 19], y: [0, 0.25], xLabel: 'aX', areas: bars([1, 2, 3, 4, 5, 6].map((k) => [a * k, 1 / 6] as [number, number]), 0.7) }),
+        caption: (a) => `Zar $X$: $\\text{Var}(${tex(a)}X) = ${p(a)}^2 \\cdot \\tfrac{35}{12} \\approx ${tex(r2((a * a * 35) / 12))}$`,
+      },
       rule: '$\\text{Var}(aX + b) = a^2\\text{Var}(X)$; bağımsızsa $\\text{Var}(X \\pm Y) = \\text{Var}(X) + \\text{Var}(Y)$.',
     },
     {
@@ -448,10 +545,32 @@ const dagilimlar: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir çağrı merkezine saatte ortalama $4$ arama geliyor. Bir saatte $10$ arama gelmesi ne kadar olası? Bir sonraki aramayı ne kadar beklersin?\n\nHer problemde olasılıkları sıfırdan saymak yerine, aynı yapıdaki durumlar için hazır **dağılımlar** kullanılır.',
+      viz: {
+        t: 'plot',
+        x: [-0.7, 12.7],
+        y: [0, 0.22],
+        xLabel: 'arama',
+        areas: bars(Array.from({ length: 13 }, (_, k) => [k, pois(4, k), k === 10 ? 'warn' : 'acc'] as [number, number, Tone])),
+        texts: [{ at: [10, 0.035], s: '?', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
       text: '$n$ bağımsız deneme, her birinde başarı olasılığı $p$. Başarı sayısı $X$ **binom** dağılımlıdır:\n\n$$P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$$\n\n$\\binom{n}{k}$: başarıların hangi denemelerde olacağı. $E[X] = np$, $\\text{Var}(X) = np(1 - p)$.',
+      viz: {
+        t: 'tree',
+        root: {
+          label: 'n = 3',
+          kids: ['B', 'F'].map((a, i) => ({
+            label: a,
+            edge: i ? '1−p' : 'p',
+            kids: ['B', 'F'].map((b) => ({
+              label: a + b,
+              kids: ['B', 'F'].map((c) => ({ label: a + b + c, tone: (a + b + c).split('B').length === 3 ? ('ok' as const) : undefined })),
+            })),
+          })),
+        },
+      },
       rule: 'Binom: $P(X = k) = \\binom{n}{k}p^k(1 - p)^{n - k}$; $E = np$, $\\text{Var} = np(1 - p)$.',
     },
     {
@@ -460,7 +579,7 @@ const dagilimlar: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'p', min: 0.1, max: 0.9, step: 0.1, value: 0.3 },
-        view: (q) => ({ t: 'chart', kind: 'bar', data: Array.from({ length: 11 }, (_, k) => ({ label: String(k), value: r4(comb(10, k) * q ** k * (1 - q) ** (10 - k)) })) }),
+        view: (q) => ({ t: 'plot', x: [-0.7, 10.7], y: [0, 0.42], xLabel: 'k', vlines: [10 * q], areas: bars(Array.from({ length: 11 }, (_, k) => [k, comb(10, k) * q ** k * (1 - q) ** (10 - k)] as [number, number])) }),
         caption: (q) => `$E[X] = 10 \\cdot ${tex(r6(q))} = ${tex(r6(10 * q))}$, $\\text{Var}(X) = ${tex(r6(10 * q * (1 - q)))}$`,
       },
     },
@@ -474,6 +593,17 @@ const dagilimlar: Lesson = {
     {
       k: 'explain',
       text: 'Çok sayıda deneme, her biri çok küçük olasılıklı: $n \\to \\infty$, $p \\to 0$, $np = \\lambda$ sabit. Binom olasılıkları şuna yaklaşır:\n\n$$P(X = k) = e^{-\\lambda} \\frac{\\lambda^k}{k!}$$\n\nBu **Poisson** dağılımıdır. $\\lambda$, birim zamandaki ortalama olay sayısı. $E = \\text{Var} = \\lambda$.',
+      viz: {
+        t: 'plot',
+        x: [-0.6, 7.6],
+        y: [0, 0.32],
+        xLabel: 'k',
+        areas: [
+          ...bars(Array.from({ length: 8 }, (_, k) => [k - 0.19, comb(20, k) * 0.1 ** k * 0.9 ** (20 - k), 'acc'] as [number, number, Tone]), 0.36),
+          ...bars(Array.from({ length: 8 }, (_, k) => [k + 0.19, pois(2, k), 'info'] as [number, number, Tone]), 0.36),
+        ],
+        texts: [{ at: [5.6, 0.29], s: 'binom n = 20, p = 0,1', tone: 'acc' }, { at: [5.6, 0.25], s: 'Poisson λ = 2', tone: 'info' }],
+      },
       rule: 'Poisson: $P(X = k) = e^{-\\lambda}\\lambda^k / k!$; $E[X] = \\text{Var}(X) = \\lambda$.',
     },
     {
@@ -490,6 +620,15 @@ const dagilimlar: Lesson = {
     {
       k: 'explain',
       text: 'Poisson olaylar arasındaki bekleme süresi $T$ **üstel** dağılımlıdır: $P(T > t) = e^{-\\lambda t}$, yoğunluğu $\\lambda e^{-\\lambda t}$, $E[T] = 1/\\lambda$.\n\n**Belleksizlik**: $P(T > s + t \\mid T > s) = P(T > t)$. Çünkü $e^{-\\lambda(s + t)} / e^{-\\lambda s} = e^{-\\lambda t}$.',
+      viz: {
+        t: 'plot',
+        x: [0, 5],
+        y: [0, 1.1],
+        xLabel: 't',
+        fns: [{ f: (t) => Math.exp(-t), label: 'λ = 1 için yoğunluk', tone: 'acc' }],
+        area: { f: (t) => Math.exp(-t), from: 1.5, to: 5, tone: 'warn' },
+        texts: [{ at: [3, 0.4], s: 'P(T > 1,5) ≈ 0,22', tone: 'warn' }],
+      },
       rule: 'Üstel: $P(T > t) = e^{-\\lambda t}$, $E[T] = 1/\\lambda$; belleksizdir: $P(T > s + t \\mid T > s) = P(T > t)$.',
     },
     {
@@ -504,6 +643,18 @@ const dagilimlar: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Binom bağımsız denemeler ister. Bir kutudan geri koymadan çekilişte denemeler bağımsız değildir; binom yalnız yaklaşık doğrudur.\n\nBelleksizlik sezgiye ters düşer: "Uzun süredir bekliyorum, otobüs artık gelir" düşüncesi üstel modelde yanlıştır. Kalan bekleme hep aynı dağılımdadır.',
+      viz: {
+        t: 'plot',
+        x: [0, 10],
+        y: [0, 1.1],
+        xLabel: 't',
+        legend: 'tr',
+        vlines: [2],
+        fns: [
+          { f: (t) => Math.exp(-0.5 * t), label: 'P(T > t)', tone: 'dim', dash: true },
+          { f: (t) => Math.exp(-0.5 * (t - 2)), from: 2, label: '2 dk sonra kalan', tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -523,11 +674,13 @@ const dagilimlar: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Fabrikada bir partideki kusurlu ürün sayısı binomla modellenir.\n- Sunucuya gelen istek sayısı ve çağrı merkezi kapasitesi Poisson ile planlanır.\n- Radyoaktif bir çekirdeğin bozunma süresi üsteldir; yarı ömür $\\ln 2 / \\lambda$\'dır.',
+      viz: { t: 'plot', x: [0, 4], y: [0, 1.1], xLabel: 't', hlines: [0.5], vlines: [Math.LN2], fns: [{ f: (t) => Math.exp(-t), label: 'P(T > t), λ = 1', tone: 'acc' }], texts: [{ at: [1.45, 0.58], s: 'ln 2 ≈ 0,69' }] },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Binom: $n$ bağımsız deneme, $E = np$, $\\text{Var} = np(1 - p)$.\n- Poisson: seyrek olay sayısı, $E = \\text{Var} = \\lambda$.\n- Üstel: bekleme süresi, $P(T > t) = e^{-\\lambda t}$, belleksiz.\n\nKarıştırma: Poisson bir **sayı** (kaç olay), üstel bir **süre** (ne kadar bekleme).',
+      viz: { t: 'numline', min: 0, max: 10, step: 1, marks: [0.8, 1.9, 2.3, 4.6, 5.1, 7.4, 9.2].map((x) => ({ x, tone: 'acc' as const })), jumps: [{ from: 2.3, to: 4.6, label: 'bekleme', tone: 'info' }] },
     },
   ],
   gens: [
@@ -620,6 +773,9 @@ function diceSum(n: number): number[] {
   return d;
 }
 
+/** sample means of 15 batches on a control chart: μ = 50, σ of the mean = 1; only the 10th is outside μ ± 3σ */
+const CTRL = [50.4, 49.1, 51.2, 50.8, 48.7, 49.9, 52.1, 50.3, 49.4, 53.8, 50.6, 48.9, 51.5, 49.7, 50.2];
+
 const merkeziLimit: Lesson = {
   id: 'uni-merkezi-limit',
   goal: 'Örnek ortalamasının beklenen değerini ve standart hatasını hesaplayabilir, merkezî limit teoremini doğru ifade edip normal yaklaşımla olasılık kestirebilirsin.',
@@ -628,10 +784,28 @@ const merkeziLimit: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Tek bir zarın her yüzü eşit olasılıklıdır: grafik düzdür. Ama $10$ zarın ortalamasına bakarsan değerler $3,5$ çevresinde toplanır ve çan biçimli bir eğri çıkar.\n\nBaşlangıç dağılımı ne olursa olsun bu çan neden hep ortaya çıkıyor?',
+      viz: {
+        t: 'plot',
+        x: [0.5, 6.5],
+        y: [0, 0.9],
+        xLabel: 'ortalama',
+        areas: bars([1, 2, 3, 4, 5, 6].map((k) => [k, 1 / 6, 'dim'] as [number, number, Tone]), 0.7),
+        segs: diceSum(10)
+          .map((v, k) => ({ a: [k / 10, 0] as [number, number], b: [k / 10, v * 10] as [number, number], tone: 'acc' as const }))
+          .filter((_, k) => k >= 10),
+        texts: [{ at: [1.6, 0.26], s: '1 zar', tone: 'dim' }, { at: [5.2, 0.7], s: '10 zarın ortalaması', tone: 'acc' }],
+      },
     },
     {
       k: 'explain',
       text: '$X_1, \\dots, X_n$ bağımsız ve aynı dağılımlı, $E = \\mu$, $\\text{Var} = \\sigma^2$ olsun. **Örnek ortalaması** $\\bar{X} = \\frac{1}{n}\\sum X_i$.\n\nDoğrusallık: $E[\\bar{X}] = \\mu$. Bağımsızlık: $\\text{Var}(\\bar{X}) = \\frac{n\\sigma^2}{n^2} = \\frac{\\sigma^2}{n}$. $\\sigma/\\sqrt{n}$\'ye **standart hata** denir.',
+      viz: {
+        t: 'plot',
+        x: [-3, 3],
+        y: [0, 1.7],
+        legend: 'tr',
+        fns: [1, 4, 16].map((n, i) => ({ f: (x: number) => normPdf(x, 0, 1 / Math.sqrt(n)), label: `σ = 1, n = ${n}`, tone: (['dim', 'info', 'acc'] as const)[i] })),
+      },
       rule: '$E[\\bar{X}] = \\mu$, $\\text{Var}(\\bar{X}) = \\sigma^2/n$; standart hata $\\sigma/\\sqrt{n}$.',
     },
     {
@@ -648,6 +822,7 @@ const merkeziLimit: Lesson = {
           return { t: 'plot', x: [0.5, 6.5], y: [0, 1.4], segs, fns: [{ f: (x) => normPdf(x, 3.5, s), tone: 'info', dash: true }] };
         },
         caption: (n) => `$n = ${n}$: standart hata $\\sqrt{35/12} / \\sqrt{${n}} \\approx ${tex(Math.round(Math.sqrt(35 / 12 / n) * 100) / 100)}$.`,
+        play: true,
       },
     },
     {
@@ -660,6 +835,7 @@ const merkeziLimit: Lesson = {
     {
       k: 'explain',
       text: '**Merkezî limit teoremi**: $\\sigma^2$ sonlu ise standartlaştırılmış ortalama\n\n$$Z_n = \\frac{\\bar{X} - \\mu}{\\sigma / \\sqrt{n}}$$\n\nbüyük $n$ için **standart normal** $N(0, 1)$ dağılıma yaklaşır: her $z$ için $P(Z_n \\le z) \\to \\Phi(z)$. ($\\Phi$: standart normalin dağılım fonksiyonu.)',
+      viz: { t: 'plot', x: [-3.5, 3.5], y: [0, 0.45], xLabel: 'z', vlines: [1], fns: [{ f: phi, tone: 'acc' }], area: { f: phi, from: -3.5, to: 1, tone: 'acc' }, texts: [{ at: [-2.1, 0.3], s: 'Φ(1) ≈ 0,84', tone: 'acc' }] },
       rule: 'MLT: $\\frac{\\bar{X} - \\mu}{\\sigma/\\sqrt{n}}$ dağılımı $n \\to \\infty$ iken $N(0, 1)$\'e yaklaşır (sonlu varyans yeter).',
     },
     {
@@ -677,6 +853,19 @@ const merkeziLimit: Lesson = {
     {
       k: 'explain',
       text: 'Standart normalde sık kullanılan değerler:\n\n- $P(|Z| \\le 1) \\approx 0,68$\n- $P(|Z| \\le 1,96) \\approx 0,95$\n- $P(|Z| \\le 3) \\approx 0,997$\n\nÖrnek: $100$ hilesiz para atışında tura sayısı $\\mu = 50$, $\\sigma = 5$. $60$ ya da daha çok tura, $2\\sigma$ üstü: olasılığı yaklaşık $0,023$.',
+      viz: {
+        t: 'plot',
+        x: [-3.5, 3.5],
+        y: [0, 0.45],
+        xLabel: 'z',
+        fns: [{ f: phi, tone: 'acc' }],
+        areas: [
+          { f: phi, from: -1, to: 1, tone: 'acc' },
+          { f: phi, from: -1.96, to: -1, tone: 'info' },
+          { f: phi, from: 1, to: 1.96, tone: 'info' },
+        ],
+        texts: [{ at: [0, 0.15], s: '0,68' }, { at: [2.4, 0.2], s: '±1,96: 0,95', tone: 'info' }],
+      },
       rule: 'Standart normal: $P(|Z| \\le 1) \\approx 0,68$, $P(|Z| \\le 1,96) \\approx 0,95$, $P(|Z| \\le 3) \\approx 0,997$.',
     },
     {
@@ -690,6 +879,7 @@ const merkeziLimit: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'MLT, **ortalamanın** (ya da toplamın) dağılımından söz eder. Tek tek gözlemler normalleşmez: $1000$ zar atsan da her zar düzgün dağılır.\n\nSonlu varyans şarttır. Cauchy dağılımında varyans yoktur; ortalama hiç daralmaz. "$n \\ge 30$ yeter" de yalnız kaba bir kuraldır.',
+      viz: { t: 'plot', x: [0, 7], y: [0, 0.25], xLabel: 'tek zar', areas: bars([1, 2, 3, 4, 5, 6].map((k) => [k, 1 / 6] as [number, number]), 0.7), texts: [{ at: [3.5, 0.215], s: 'her zar düzgün: 1/6' }] },
     },
     {
       k: 'quiz',
@@ -704,11 +894,31 @@ const merkeziLimit: Lesson = {
       when: '1733 – 1810',
       who: 'Abraham de Moivre ve Pierre-Simon Laplace',
       text: 'De Moivre, çok sayıda para atışında tura sayısının dağılımının bir çan eğrisine yaklaştığını gösterdi. Laplace bu sonucu bağımsız değişkenlerin toplamlarına genelleştirdi.\n\nTeorem bugünkü genel ve kesin biçimine 20. yüzyılın başında Lyapunov ve Lindeberg ile kavuştu.',
+      viz: {
+        t: 'plot',
+        x: [30, 70],
+        y: [0, 0.09],
+        xLabel: 'tura',
+        hideNums: ['y'],
+        areas: bars(Array.from({ length: 41 }, (_, i) => [30 + i, comb(100, 30 + i) / 2 ** 100] as [number, number]), 0.8),
+        fns: [{ f: (x) => normPdf(x, 50, 5), tone: 'info', label: 'çan eğrisi' }],
+        legend: 'tr',
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Ölçüm hataları birçok küçük etkinin toplamıdır; bu yüzden çoğu zaman normal dağılır.\n- Kalite kontrolde "$3\\sigma$" sınırının dışına düşen ürün ortalamaları alarm verir.\n- Seçim anketlerinin hata payı MLT ile hesaplanır.',
+      viz: {
+        t: 'plot',
+        x: [0, 16],
+        y: [45, 56],
+        xLabel: 'parti',
+        hlines: [47, 53],
+        segs: CTRL.slice(1).map((v, i) => ({ a: [i + 1, CTRL[i]] as [number, number], b: [i + 2, v] as [number, number], tone: 'dim' as const })),
+        pts: CTRL.map((v, i) => ({ x: i + 1, y: v, tone: Math.abs(v - 50) > 3 ? ('err' as const) : ('acc' as const) })),
+        texts: [{ at: [13.5, 53.6], s: 'μ + 3σ' }, { at: [13.5, 46.4], s: 'μ − 3σ' }],
+      },
     },
     {
       k: 'explain',
@@ -807,6 +1017,20 @@ const merkeziLimit: Lesson = {
 /** 20 fixed standard normal draws for the interval picture; only the 4th falls outside ±1,96 */
 const ZS = [0.3, -1.1, 0.8, 2.2, -0.4, 1.5, -0.9, 0.1, -1.7, 0.6, -0.2, 1.2, -0.6, 0.9, -1.3, 0.4, 1.8, -0.7, 0.0, -1.5];
 const ZL: [string, number][] = [['%90', 1.645], ['%95', 1.96], ['%99', 2.576]];
+/** the 20 intervals x̄ ± 1,96·σ/√n around μ = 50 with σ = 10 */
+const ciPlot = (n: number): Plot => {
+  const se = 10 / Math.sqrt(n);
+  return {
+    t: 'plot',
+    x: [35, 65],
+    y: [0, 21],
+    hideNums: ['y'],
+    vlines: [50],
+    segs: ZS.map((z, i) => ({ a: [50 + z * se - 1.96 * se, i + 1] as [number, number], b: [50 + z * se + 1.96 * se, i + 1] as [number, number], tone: Math.abs(z) > 1.96 ? ('err' as const) : ('ok' as const) })),
+  };
+};
+/** t values for a 95 % interval, by degrees of freedom 1–30 */
+const T975 = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.16, 2.145, 2.131, 2.12, 2.11, 2.101, 2.093, 2.086, 2.08, 2.074, 2.069, 2.064, 2.06, 2.056, 2.052, 2.048, 2.045, 2.042];
 
 const guvenAraligi: Lesson = {
   id: 'uni-guven-araligi',
@@ -816,10 +1040,36 @@ const guvenAraligi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir fabrikada $36$ çikolata tartıyorsun; ortalama $49,2$ gram. Bütün üretimin ortalaması tam $49,2$ mi? Neredeyse kesinlikle değil.\n\nTek bir sayı yerine "gerçek ortalama büyük olasılıkla şu aralıkta" demek daha dürüst olur. Peki aralık ne kadar geniş olmalı?',
+      viz: {
+        t: 'plot',
+        x: [-3.5, 3.5],
+        y: [0, 0.48],
+        xLabel: 'x̄',
+        hideNums: ['x', 'y'],
+        vlines: [0],
+        fns: [{ f: phi, tone: 'dim', label: 'olası x̄ değerleri' }],
+        legend: 'tr',
+        texts: [{ at: [-0.75, 0.2], s: 'μ = ?', tone: 'warn' }],
+        pts: [{ x: 0.8, y: 0, label: '49,2', tone: 'acc' }],
+      },
     },
     {
       k: 'explain',
       text: 'MLT\'ye göre $\\frac{\\bar{X} - \\mu}{\\sigma/\\sqrt{n}}$ yaklaşık $N(0, 1)$ ve $P(|Z| \\le 1,96) = 0,95$. Eşitsizliği $\\mu$ için çözersen\n\n$$\\bar{X} \\pm 1,96 \\frac{\\sigma}{\\sqrt{n}}$$\n\nçıkar. Bu, $\\mu$ için **%95 güven aralığı**dır. $1,96 \\sigma/\\sqrt{n}$\'ye **hata payı** denir.',
+      viz: {
+        t: 'plot',
+        x: [-3.5, 3.5],
+        y: [0, 0.45],
+        xLabel: 'z',
+        vlines: [-1.96, 1.96],
+        fns: [{ f: phi, tone: 'acc' }],
+        areas: [
+          { f: phi, from: -1.96, to: 1.96, tone: 'acc' },
+          { f: phi, from: -3.5, to: -1.96, tone: 'warn' },
+          { f: phi, from: 1.96, to: 3.5, tone: 'warn' },
+        ],
+        texts: [{ at: [0, 0.15], s: '0,95' }, { at: [-2.7, 0.07], s: '0,025', tone: 'warn' }, { at: [2.7, 0.07], s: '0,025', tone: 'warn' }],
+      },
       rule: '$\\mu$ için güven aralığı ($\\sigma$ biliniyor): $\\bar{x} \\pm z \\frac{\\sigma}{\\sqrt{n}}$; $z = 1,645$ (%90), $1,96$ (%95), $2,576$ (%99).',
     },
     {
@@ -828,16 +1078,7 @@ const guvenAraligi: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'n', min: 9, max: 100, step: 1, value: 16 },
-        view: (n) => {
-          const se = 10 / Math.sqrt(n);
-          return {
-            t: 'plot',
-            x: [35, 65],
-            y: [0, 21],
-            vlines: [50],
-            segs: ZS.map((z, i) => ({ a: [50 + z * se - 1.96 * se, i + 1] as [number, number], b: [50 + z * se + 1.96 * se, i + 1] as [number, number], tone: Math.abs(z) > 1.96 ? ('err' as const) : ('acc' as const) })),
-          };
-        },
+        view: ciPlot,
         caption: (n) => `$n = ${n}$: hata payı $1,96 \\cdot 10 / \\sqrt{${n}} \\approx ${tex(Math.round((19.6 / Math.sqrt(n)) * 100) / 100)}$. $20$ aralıktan $19$ tanesi $\\mu$\'yü içeriyor.`,
       },
     },
@@ -862,6 +1103,13 @@ const guvenAraligi: Lesson = {
     {
       k: 'explain',
       text: '$\\sigma$ bilinmiyorsa onun yerine örnek standart sapması $s$ konur. Küçük $n$\'de bu ek belirsizlik yüzünden $z$ yerine daha büyük bir **$t$ değeri** ($n - 1$ serbestlik dereceli) kullanılır. $n$ büyüdükçe $t$ değeri $z$\'ye yaklaşır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Serbestlik derecesi', min: 1, max: 30, step: 1, value: 1 },
+        view: (v) => ({ t: 'plot', x: [-4, 4], y: [0, 0.42], legend: 'tr', fns: [{ f: phi, label: 'N(0, 1)', tone: 'info', dash: true }, { f: (x) => tPdf(x, v), label: 't', tone: 'acc' }] }),
+        caption: (v) => `$${v}$ serbestlik: %95 için $t \\approx ${tex(T975[v])}$, $z = 1,96$.`,
+        play: true,
+      },
       rule: 'Oran için: $\\hat{p} \\pm z\\sqrt{\\hat{p}(1 - \\hat{p})/n}$. $\\sigma$ bilinmiyorsa $s$ ve $t_{n-1}$ değeri kullanılır.',
     },
     {
@@ -874,7 +1122,8 @@ const guvenAraligi: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Kurulan **bir** aralık için "$\\mu$ bu aralıkta %95 olasılıkla" demek yanlıştır: $\\mu$ sabit bir sayıdır, aralık ya onu içerir ya içermez.\n\n%95, **yöntemin** başarı oranıdır: aynı yolla kurulan aralıkların uzun vadede %95\'i $\\mu$\'yü içerir. Yukarıdaki resimde $20$ aralıktan $19$\'u gibi.',
+      text: 'Kurulan **bir** aralık için "$\\mu$ bu aralıkta %95 olasılıkla" demek yanlıştır: $\\mu$ sabit bir sayıdır, aralık ya onu içerir ya içermez.\n\n%95, **yöntemin** başarı oranıdır: aynı yolla kurulan aralıkların uzun vadede %95\'i $\\mu$\'yü içerir. Tahtada $20$ aralıktan $19$\'u gibi.',
+      viz: ciPlot(25),
     },
     {
       k: 'quiz',
@@ -889,16 +1138,28 @@ const guvenAraligi: Lesson = {
       when: '1908 – 1937',
       who: 'William Gosset ve Jerzy Neyman',
       text: 'Dublin\'deki Guinness bira fabrikasında çalışan Gosset, küçük örneklerle çalışırken $t$ dağılımını buldu ve 1908\'de "Student" takma adıyla yayımladı.\n\nNeyman 1937\'de güven aralığı kavramını bugünkü kesin biçimiyle tanımladı ve %95\'in yöntemin özelliği olduğunu vurguladı.',
+      viz: { t: 'plot', x: [-4, 4], y: [0, 0.42], legend: 'tr', fns: [{ f: phi, label: 'normal', tone: 'info', dash: true }, { f: (x) => tPdf(x, 3), label: 'Student t (3)', tone: 'acc' }] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Seçim anketlerinde verilen "hata payı ± 3 puan", %95 güven aralığının yarı genişliğidir.\n- İlaç denemelerinde etkinin güven aralığı, etkinin ne kadar büyük olabileceğini gösterir.\n- Üretimde parçaların ortalama ölçüsü güven aralığıyla izlenir.',
+      viz: { t: 'numline', min: 38, max: 52, step: 1, labelEvery: 2, ranges: [{ from: 42, to: 48, tone: 'acc' }], marks: [{ x: 45, label: '%45 ± 3', tone: 'acc' }] },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Aralık: $\\bar{x} \\pm z\\,\\sigma/\\sqrt{n}$; oran: $\\hat{p} \\pm z\\sqrt{\\hat{p}(1 - \\hat{p})/n}$.\n- Genişlik $1/\\sqrt{n}$ ile küçülür: yarıya indirmek için $4$ kat veri gerekir.\n- Güven düzeyi yükselirse aralık genişler.\n\nKarıştırma: %95 yöntemin başarı oranıdır; tek bir aralık için olasılık değildir.',
+      viz: {
+        t: 'plot',
+        x: [42, 58],
+        y: [0, 4],
+        hideNums: ['y'],
+        xLabel: 'x̄ = 50',
+        vlines: [50],
+        segs: ZL.map(([, z], i) => ({ a: [50 - 2 * z, 3 - i] as [number, number], b: [50 + 2 * z, 3 - i] as [number, number], tone: (['info', 'acc', 'vio'] as const)[i] })),
+        texts: ZL.map(([lab], i) => ({ at: [43.4, 3 - i] as [number, number], s: lab })),
+      },
     },
   ],
   gens: [
@@ -1013,11 +1274,22 @@ const hipotezTesti: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir para $100$ kez atılıyor ve $61$ tura geliyor. Para hileli mi, yoksa bu sadece şans mı?\n\nKesin yanıt yok: hilesiz para da $61$ tura verebilir. Ama "hilesiz olsaydı bu sonuç ne kadar şaşırtıcı olurdu?" sorusu hesaplanabilir.',
+      text: 'Bir para $100$ kez atılıyor ve $61$ tura geliyor. Para hileli mi, yoksa bu sadece şans mı?\n\nKesin yanıt yok: hilesiz para da $61$ tura verebilir. Ama "hilesiz olsaydı bu sonuç ne kadar şaşırtıcı olurdu?" sorusu hesaplanabilir.\n\nTahtada hilesiz paranın $100$ atışta tura sayısı dağılımı.',
+      viz: {
+        t: 'plot',
+        x: [30, 70],
+        y: [0, 0.09],
+        xLabel: 'tura',
+        hideNums: ['y'],
+        vlines: [61],
+        areas: bars(Array.from({ length: 41 }, (_, i) => [30 + i, comb(100, 30 + i) / 2 ** 100, 30 + i >= 61 ? 'warn' : 'acc'] as [number, number, Tone])),
+        texts: [{ at: [64.5, 0.03], s: '≥ 61', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
       text: '**Sıfır hipotezi** $H_0$: "etki yok" iddiası, ör. $p = 0,5$. **Alternatif** $H_1$: ör. $p \\ne 0,5$.\n\n$H_0$ doğru varsayılıp bir **test istatistiği** hesaplanır:\n\n$$z = \\frac{\\bar{x} - \\mu_0}{\\sigma/\\sqrt{n}}$$\n\n$H_0$ altında $z$ yaklaşık $N(0, 1)$ dağılır.',
+      viz: { t: 'plot', x: [-4, 4], y: [0, 0.45], xLabel: 'z', fns: [{ f: phi, label: 'H₀ altında N(0, 1)', tone: 'acc' }], legend: 'tr', pts: [{ x: 2.2, y: 0, label: 'para: z = 2,2', tone: 'warn' }] },
       rule: 'Test istatistiği: $z = \\frac{\\bar{x} - \\mu_0}{\\sigma / \\sqrt{n}}$; $H_0$ altında yaklaşık $N(0, 1)$.',
     },
     {
@@ -1052,6 +1324,31 @@ const hipotezTesti: Lesson = {
     {
       k: 'explain',
       text: 'İki tür hata vardır:\n\n- **I. tür hata**: $H_0$ doğruyken reddetmek. Olasılığı $\\alpha$, önceden seçilir (ör. $0,05$).\n- **II. tür hata**: $H_0$ yanlışken reddetmemek. Olasılığı $\\beta$; $1 - \\beta$ testin **gücü**dür.\n\n$n$ büyürse, aynı $\\alpha$ ile güç artar.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Örnek büyüklüğü $n$', min: 4, max: 36, step: 1, value: 9 },
+        view: (n) => {
+          const se = 1 / Math.sqrt(n);
+          const c = 1.645 * se;
+          const h0 = (x: number) => normPdf(x, 0, se);
+          const h1 = (x: number) => normPdf(x, 0.5, se);
+          return {
+            t: 'plot',
+            x: [-1.2, 1.7],
+            y: [0, 2.5],
+            xLabel: 'x̄ − μ₀ (σ birimi)',
+            hideNums: ['y'],
+            vlines: [c],
+            legend: 'tl',
+            fns: [{ f: h0, label: 'H₀: μ₀', tone: 'acc' }, { f: h1, label: 'gerçek: μ₀ + 0,5σ', tone: 'info' }],
+            areas: [
+              { f: h1, from: c, to: 1.7, tone: 'ok' },
+              { f: h0, from: c, to: 1.7, tone: 'err' },
+            ],
+          };
+        },
+        caption: (n) => `$n = ${n}$: kırmızı $\\alpha = 0,05$, yeşil güç $\\approx ${tex(r2(1 - Phi(1.645 - 0.5 * Math.sqrt(n))))}$`,
+      },
       rule: 'I. tür hata: $H_0$ doğruyken reddetme ($\\alpha$). II. tür hata: $H_0$ yanlışken reddetmeme ($\\beta$). Güç $= 1 - \\beta$.',
     },
     {
@@ -1065,6 +1362,13 @@ const hipotezTesti: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '"$H_0$ reddedilmedi", "$H_0$ doğru" demek değildir; yalnız yeterli kanıt olmadığını söyler.\n\nÇok sayıda test yaparsan bazıları şans eseri anlamlı çıkar: $20$ bağımsız testte, hepsinde $H_0$ doğru olsa bile, en az bir yanlış red olasılığı $1 - 0,95^{20} \\approx 0,64$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Test sayısı $k$', min: 1, max: 40, step: 1, value: 1 },
+        view: (k) => ({ t: 'plot', x: [0, 40], y: [0, 1], xLabel: 'k', fns: [{ f: (x) => 1 - 0.95 ** x, tone: 'dim', dash: true }], pts: [{ x: k, y: 1 - 0.95 ** k, tone: 'err' }] }),
+        caption: (k) => `$${k}$ test: en az bir yanlış red $1 - 0,95^{${k}} \\approx ${tex(r2(1 - 0.95 ** k))}$.`,
+        play: true,
+      },
     },
     {
       k: 'quiz',
@@ -1079,16 +1383,38 @@ const hipotezTesti: Lesson = {
       when: '1925 – 1933',
       who: 'Ronald Fisher, Jerzy Neyman ve Egon Pearson',
       text: 'Fisher 1925\'te yazdığı kitapla $p$ değerini ve $0,05$ eşiğini yaygınlaştırdı. Neyman ile Egon Pearson 1933\'te testi iki hipotez arasında bir karar olarak kurdular; I. ve II. tür hata kavramları buradan gelir.\n\nİki yaklaşım arasındaki tartışma yıllarca sürdü.',
+      viz: {
+        t: 'plot',
+        x: [-4, 4],
+        y: [0, 0.45],
+        xLabel: 'z',
+        vlines: [-1.96, 1.96],
+        fns: [{ f: phi, tone: 'acc' }],
+        areas: [
+          { f: phi, from: -4, to: -1.96, tone: 'err' },
+          { f: phi, from: 1.96, to: 4, tone: 'err' },
+        ],
+        texts: [{ at: [0, 0.06], s: 'α = 0,05: iki kuyruk', tone: 'err' }],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- İlaç onayında yeni ilacın plasebodan daha etkili olduğu hipotez testiyle gösterilir.\n- Web sitelerinde iki tasarımın tıklanma oranları A/B testleriyle karşılaştırılır.\n- Parçacık fiziğinde bir keşif için çok küçük bir $p$ değeri ("$5\\sigma$") istenir.',
+      viz: { t: 'plot', x: [-6, 6], y: [0, 0.45], xLabel: 'z', vlines: [5], fns: [{ f: phi, tone: 'acc' }], texts: [{ at: [3.4, 0.2], s: '5σ: p ≈ 0,0000003', tone: 'warn' }] },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- $H_0$ altında test istatistiği: $z = (\\bar{x} - \\mu_0)/(\\sigma/\\sqrt{n})$.\n- $p$ değeri: $H_0$ doğruysa bu kadar uç sonuç olasılığı; $p < \\alpha$ ise red.\n- I. tür hata $\\alpha$, II. tür hata $\\beta$.\n\nKarıştırma: $p$ değeri $H_0$\'ın doğru olma olasılığı değildir.',
+      viz: {
+        t: 'table',
+        head: ['', '$H_0$ reddedilir', '$H_0$ reddedilmez'],
+        rows: [
+          ['$H_0$ doğru', { s: 'I. tür ($\\alpha$)', tone: 'err' }, { s: 'doğru karar', tone: 'ok' }],
+          ['$H_0$ yanlış', { s: 'doğru karar', tone: 'ok' }, { s: 'II. tür ($\\beta$)', tone: 'err' }],
+        ],
+      },
     },
   ],
   gens: [
@@ -1200,6 +1526,19 @@ const hipotezTesti: Lesson = {
 // ---------------------------------------------------------------- En küçük kareler regresyonu
 const RX = [1, 2, 3, 4, 5];
 const RY = [2, 3, 5, 4, 6];
+const rPts = (hot = -1) => RX.map((x, i) => ({ x, y: RY[i], tone: i === hot ? ('warn' as const) : ('info' as const) }));
+/** a scatter whose sample correlation is exactly r: y = r·x + √(1 − r²)·e, with e centred, orthogonal to x and as long as x */
+const CX = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+const CE: number[] = (() => {
+  let e = [0.8, -1.2, 0.3, 1.1, -0.9, -0.4, 1.3, -0.6, 0.2];
+  const m = e.reduce((a, b) => a + b, 0) / e.length;
+  e = e.map((v) => v - m);
+  const dot = (a: number[], b: number[]) => a.reduce((t, v, i) => t + v * b[i], 0);
+  const k = dot(e, CX) / dot(CX, CX);
+  e = e.map((v, i) => v - k * CX[i]);
+  const sc = Math.sqrt(dot(CX, CX) / dot(e, e));
+  return e.map((v) => v * sc);
+})();
 
 const regresyon: Lesson = {
   id: 'uni-regresyon',
@@ -1209,10 +1548,33 @@ const regresyon: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Çalışma saati ile sınav puanı arasındaki ilişkiyi gösteren noktalar bir doğru çevresinde dağılıyor ama tam bir doğru üzerinde değil.\n\nNoktalara "en iyi" uyan doğru hangisi? Önce "en iyi"nin ne demek olduğuna karar vermek gerekir.',
+      viz: {
+        t: 'plot',
+        x: [0, 9],
+        y: [30, 95],
+        xLabel: 'saat',
+        yLabel: 'puan',
+        pts: [[1, 45], [2, 50], [2, 58], [3, 55], [4, 62], [4, 70], [5, 68], [6, 75], [7, 73], [8, 85]].map(([x, y]) => ({ x, y, tone: 'info' as const })),
+      },
     },
     {
       k: 'explain',
-      text: 'Doğru $\\hat{y} = a + bx$ olsun. Her noktanın **artığı** $e_i = y_i - \\hat{y}_i$: noktanın doğrudan dikey uzaklığı (işaretli).\n\n**En küçük kareler**: artıkların kareleri toplamını en küçük yapan $a$ ve $b$\'yi seç:\n\n$$S(a, b) = \\sum (y_i - a - bx_i)^2$$',
+      text: 'Doğru $\\hat{y} = a + bx$ olsun. Her noktanın **artığı** $e_i = y_i - \\hat{y}_i$: noktanın doğrudan dikey uzaklığı (işaretli).\n\n**En küçük kareler**: artıkların kareleri toplamını en küçük yapan $a$ ve $b$\'yi seç:\n\n$$S(a, b) = \\sum (y_i - a - bx_i)^2$$\n\nTahtada $\\hat{y} = 4$ doğrusu: kareler $4 + 1 + 1 + 0 + 4 = 10$.',
+      viz: {
+        t: 'plot',
+        x: [-1.5, 7.5],
+        y: [0, 7],
+        equal: true,
+        fns: [{ f: () => 4, tone: 'acc' }],
+        areas: [
+          { f: () => 4, g: () => 2, from: -1, to: 1, tone: 'warn' },
+          { f: () => 4, g: () => 3, from: 2, to: 3, tone: 'warn' },
+          { f: () => 5, g: () => 4, from: 3, to: 4, tone: 'warn' },
+          { f: () => 6, g: () => 4, from: 5, to: 7, tone: 'warn' },
+        ],
+        segs: RX.map((x, i) => ({ a: [x, RY[i]] as [number, number], b: [x, 4] as [number, number], tone: 'warn' as const })),
+        pts: rPts(),
+      },
       rule: 'Artık: $e_i = y_i - \\hat{y}_i$. En küçük kareler, $\\sum e_i^2$\'yi en küçük yapar.',
     },
     {
@@ -1246,19 +1608,43 @@ const regresyon: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Yukarıdaki veride $S_{xy} = 9$ ve $S_{xx} = 10$. Doğru:\n\n$$b = 0,9, \\quad a = 4 - 0,9 \\cdot 3 = 1,3, \\quad \\hat{y} = 1,3 + 0,9x$$',
+      text: 'Yukarıdaki veride $S_{xy} = 9$ ve $S_{xx} = 10$. Doğru:\n\n$$b = 0,9, \\quad a = 4 - 0,9 \\cdot 3 = 1,3$$\n\n$$\\hat{y} = 1,3 + 0,9x$$',
+      viz: {
+        t: 'plot',
+        x: [0, 6],
+        y: [0, 8],
+        fns: [{ f: (x) => 1.3 + 0.9 * x, tone: 'acc' }],
+        segs: [
+          { a: [3.5, 4.45], b: [4.5, 4.45], tone: 'dim', dash: true },
+          { a: [4.5, 4.45], b: [4.5, 5.35], tone: 'ok', label: '0,9' },
+        ],
+        pts: [...rPts(), { x: 0, y: 1.3, label: 'a = 1,3', tone: 'ok' }],
+      },
       rule: '$b = \\frac{S_{xy}}{S_{xx}}$, $a = \\bar{y} - b\\bar{x}$; doğru $(\\bar{x}, \\bar{y})$\'den geçer.',
     },
     {
       k: 'quiz',
       text: '$\\hat{y} = 1,3 + 0,9x$ doğrusunda $(4, 4)$ noktasının artığı kaçtır?',
-      options: ['$0,6$', '$-0,6$', '$4,9$', '$0$', '$-4,9$'],
+      options: ['$0,9$', '$-0,9$', '$4,9$', '$0$', '$-4,9$'],
       answer: 1,
-      why: '$\\hat{y}(4) = 1,3 + 3,6 = 4,9$. Artık $y - \\hat{y} = 4 - 4,9 = -0,6$: nokta doğrunun altında. $0,6$, farkı ters sırayla almaktır.',
+      why: '$\\hat{y}(4) = 1,3 + 3,6 = 4,9$. Artık $y - \\hat{y} = 4 - 4,9 = -0,9$: nokta doğrunun altında. $0,9$, farkı ters sırayla almaktır.',
+      viz: { t: 'plot', x: [0, 6], y: [0, 8], fns: [{ f: (x) => 1.3 + 0.9 * x, tone: 'acc' }], pts: rPts(3) },
     },
     {
       k: 'explain',
       text: '**Korelasyon katsayısı**\n\n$$r = \\frac{S_{xy}}{\\sqrt{S_{xx}S_{yy}}}, \\quad -1 \\le r \\le 1$$\n\ndoğrusal ilişkinin gücünü ölçer. $r^2 = R^2$, $y$\'deki değişkenliğin doğruyla açıklanan payıdır. Örnekte $S_{yy} = 10$, $r = 0,9$, $R^2 = 0,81$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$r$', min: -1, max: 1, step: 0.1, value: 0.9 },
+        view: (r) => ({
+          t: 'plot',
+          x: [-2.5, 2.5],
+          y: [-2.8, 2.8],
+          fns: [{ f: (x) => r * x, tone: 'acc' }],
+          pts: CX.map((x, i) => ({ x, y: r * x + Math.sqrt(Math.max(0, 1 - r * r)) * CE[i], tone: 'info' as const })),
+        }),
+        caption: (r) => `$r = ${tex(r6(r))}$: ${Math.abs(r) > 0.999 ? 'tam bir doğru' : Math.abs(r) < 0.05 ? 'doğrusal eğilim yok' : `${r > 0 ? 'artan' : 'azalan'} eğilim`}`,
+      },
       rule: '$r = \\frac{S_{xy}}{\\sqrt{S_{xx}S_{yy}}}$; $R^2 = r^2$ açıklanan değişkenlik payı; $b = r\\,\\frac{s_y}{s_x}$.',
     },
     {
@@ -1266,12 +1652,30 @@ const regresyon: Lesson = {
       text: '$\\bar{x} = 10$, $\\bar{y} = 50$ ve eğim $b = 3$. $x = 12$ için tahmin $\\hat{y}$ kaçtır?',
       answer: 56,
       hints: ['Doğru $(\\bar{x}, \\bar{y})$\'den geçer.', '$\\hat{y} = \\bar{y} + b(x - \\bar{x})$'],
+      viz: {
+        t: 'plot',
+        x: [6, 16],
+        y: [35, 70],
+        hideNums: ['x', 'y'],
+        vlines: [12],
+        fns: [{ f: (x) => 50 + 3 * (x - 10), tone: 'acc' }],
+        pts: [{ x: 10, y: 50, label: '(10, 50)', tone: 'ok' }, { x: 12, y: 56, label: '?', tone: 'warn' }],
+        texts: [{ at: [13.2, 38], s: 'x = 12' }],
+      },
       solution: '$\\hat{y} = 50 + 3(12 - 10) = 56$.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Korelasyon nedensellik değildir: dondurma satışı ile boğulma vakaları birlikte artar, çünkü ikisi de yaz sıcağına bağlıdır.\n\n$r = 0$ ilişki olmadığını değil, yalnız **doğrusal** ilişki olmadığını söyler: $y = x^2$ verisi $[-1, 1]$\'de simetrikse $r = 0$ çıkar.',
+      viz: {
+        t: 'plot',
+        x: [-1.5, 1.5],
+        y: [-0.3, 1.4],
+        legend: 'bl',
+        fns: [{ f: (x) => x * x, tone: 'dim', dash: true }, { f: () => 0.5, label: 'en iyi doğru: eğim 0', tone: 'acc' }],
+        pts: [-1, -0.5, 0, 0.5, 1].map((x) => ({ x, y: x * x, tone: 'info' as const })),
+      },
     },
     {
       k: 'quiz',
