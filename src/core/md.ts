@@ -73,10 +73,10 @@ export function md(src: string): string {
 export const mdInline = (src: string): string => inline(src.trim());
 
 /** LaTeX commands that change the meaning: they stay as a symbol in the plain text */
-const SYM: Record<string, string> = { le: '≤', leq: '≤', ge: '≥', geq: '≥', lt: '<', gt: '>', ne: '≠', neq: '≠', wedge: '∧', land: '∧', vee: '∨', lor: '∨', neg: '¬', lnot: '¬', cap: '∩', cup: '∪', subset: '⊂', subseteq: '⊆', supset: '⊃', in: '∈', notin: '∉', emptyset: '∅', varnothing: '∅', cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', pi: 'π', infty: '∞', sqrt: '√', Rightarrow: '⇒', Leftrightarrow: '⇔', to: '→', alpha: 'α', beta: 'β', theta: 'θ', lambda: 'λ', sigma: 'σ', Delta: 'Δ', sum: 'Σ', int: '∫', prime: '′', circ: '°' };
+const SYM: Record<string, string> = { le: '≤', leq: '≤', ge: '≥', geq: '≥', lt: '<', gt: '>', ne: '≠', neq: '≠', wedge: '∧', land: '∧', vee: '∨', lor: '∨', neg: '¬', lnot: '¬', cap: '∩', cup: '∪', subset: '⊂', subseteq: '⊆', supset: '⊃', in: '∈', notin: '∉', emptyset: '∅', varnothing: '∅', cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', pi: 'π', infty: '∞', sqrt: '√', Rightarrow: '⇒', Leftrightarrow: '⇔', to: '→', alpha: 'α', beta: 'β', theta: 'θ', lambda: 'λ', sigma: 'σ', Delta: 'Δ', sum: 'Σ', int: '∫', prime: '′', circ: '°', parallel: '∥', perp: '⊥', angle: '∠', triangle: '△', cong: '≅', sim: '∼', approx: '≈', equiv: '≡', mid: '|', ldots: '…', cdots: '⋯', forall: '∀', exists: '∃', mathbb: '' };
 
 /** layout commands that carry no meaning in plain text */
-const SKIP = new Set(['left', 'right', 'big', 'Big', 'bigg', 'Bigg', 'quad', 'qquad', 'displaystyle', 'textstyle', 'text', 'mathrm', 'mathbf', 'mathit', 'mathbb', 'mathcal', 'operatorname', 'boldsymbol', 'overline', 'underline', 'hat', 'bar', 'vec', 'tilde', 'dot', 'ddot', 'begin', 'end', 'limits', 'nolimits', 'phantom', 'hline']);
+const SKIP = new Set(['left', 'right', 'big', 'Big', 'bigg', 'Bigg', 'quad', 'qquad', 'displaystyle', 'textstyle', 'text', 'mathrm', 'mathbf', 'mathit', 'mathbb', 'mathcal', 'operatorname', 'boldsymbol', 'overline', 'underline', 'widehat', 'overrightarrow', 'overleftrightarrow', 'hat', 'bar', 'vec', 'tilde', 'dot', 'ddot', 'begin', 'end', 'limits', 'nolimits', 'phantom', 'hline']);
 
 /** \frac{a}{b} to (a)/(b), innermost first, so nested fractions stay distinct */
 function fracs(t: string): string {
