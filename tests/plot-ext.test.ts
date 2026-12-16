@@ -87,3 +87,11 @@ describe('tablo hücre rengi', () => {
     expect(a).toContain('>1<');
   });
 });
+
+describe('terazi', () => {
+  it('uzun etiket için çizim genişler', () => {
+    const w = (html: string) => Number(/viewBox="0 0 ([\d.]+)/.exec(html)?.[1]);
+    expect(w(vizHtml({ t: 'balance', left: '1 kg', right: '500 g' }))).toBe(300);
+    expect(w(vizHtml({ t: 'balance', left: '4 kg + 500 g', right: '4500 g' }))).toBeGreaterThan(300);
+  });
+});

@@ -276,7 +276,9 @@ export function clock(v: Clock): string {
 }
 
 export function balance(v: Balance): string {
-  const W = 300;
+  // a pan as wide as its label; the drawing grows so that a long label ("4 kg + 500 g") is not cut off
+  const panW = (label: string) => Math.max(64, label.length * (label.length > 9 ? 8 : 9) + 24);
+  const W = Math.max(300, Math.ceil(2 * (100 + Math.max(panW(v.left), panW(v.right)) / 2) + 8));
   const tilt = (v.tilt ?? 0) * 7;
   const cx = W / 2;
   const by = 46;
@@ -294,10 +296,10 @@ export function balance(v: Balance): string {
   s += line(lx, lyy, rx, ry, { tone: 'fg', w: 3 });
   s += circle(cx, by, 4.5, { tone: 'fg', fill: col('fg') });
   const pan = (x: number, y: number, label: string, tone: Tone) => {
-    const w = Math.max(64, label.length * 9 + 24);
+    const w = panW(label);
     let g = line(x, y, x - w / 2 + 6, y + 36, { tone: 'dim', w: 1 }) + line(x, y, x + w / 2 - 6, y + 36, { tone: 'dim', w: 1 });
     g += path(`M${r2(x - w / 2)} ${r2(y + 36)}Q${r2(x)} ${r2(y + 58)} ${r2(x + w / 2)} ${r2(y + 36)}Z`, { tone, fill: col(tone), op: 0.3, w: 1.6 });
-    g += text(x, y + 31, label, { size: 15, bold: true, halo: true });
+    g += text(x, y + 31, label, { size: label.length > 9 ? 13.5 : 15, bold: true, halo: true });
     return g;
   };
   s += pan(lx, lyy, v.left, 'info') + pan(rx, ry, v.right, 'acc');
