@@ -28,15 +28,28 @@ const metrikUzay: Lesson = {
       k: 'explain',
       text: '$X$ bir küme olsun. $d: X \\times X \\to \\mathbb{R}$ her $x, y, z \\in X$ için şunları sağlıyorsa bir **metrik**tir:\n- $d(x, y) \\ge 0$ ve $d(x, y) = 0 \\iff x = y$\n- $d(x, y) = d(y, x)$ (simetri)\n- $d(x, z) \\le d(x, y) + d(y, z)$ (üçgen eşitsizliği)\n\n$(X, d)$ ikilisine **metrik uzay** denir.',
       rule: 'Metrik: $d \\ge 0$, $d(x, y) = 0 \\iff x = y$, simetri, üçgen eşitsizliği $d(x, z) \\le d(x, y) + d(y, z)$.',
+      viz: {
+        t: 'geo',
+        pts: { x: [0, 0], y: [3.6, 2], z: [6, 0] },
+        segs: [{ s: 'xy', label: 'd(x, y)', tone: 'acc' }, { s: 'yz', label: 'd(y, z)', tone: 'acc' }, { s: 'xz', label: 'd(x, z)', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
       text: '$\\mathbb{R}^2$\'de $x = (x_1, x_2)$, $y = (y_1, y_2)$ için üç metrik:\n- Öklid: $d_2 = \\sqrt{(x_1 - y_1)^2 + (x_2 - y_2)^2}$\n- Taksi: $d_1 = |x_1 - y_1| + |x_2 - y_2|$\n- Maksimum: $d_\\infty = \\max(|x_1 - y_1|, |x_2 - y_2|)$\n\nHer zaman $d_\\infty \\le d_2 \\le d_1$.',
       rule: '$d_1 = \\sum |x_i - y_i|$, $d_2 = \\sqrt{\\sum (x_i - y_i)^2}$, $d_\\infty = \\max |x_i - y_i|$ ve $d_\\infty \\le d_2 \\le d_1$.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [4, 3], C: [4, 0], E: [8.6, 0] },
+        segs: [{ s: 'AB', label: '5', tone: 'info' }, { s: 'AC', label: '4', tone: 'acc' }, { s: 'CB', label: '3', tone: 'acc' }],
+        texts: [{ at: [6.7, 2.5], s: 'd₁ = 4 + 3 = 7', tone: 'acc' }, { at: [6.7, 1.5], s: 'd₂ = 5', tone: 'info' }, { at: [6.7, 0.5], s: 'd∞ = 4', tone: 'vio' }],
+        hide: ['C', 'E'],
+      },
     },
     {
       k: 'quiz',
       text: '$P = (-1, 3)$ ve $Q = (2, -1)$ için taksi uzaklığı $d_1(P, Q)$ kaçtır?',
+      viz: { t: 'geo', pts: { P: [-1, 3], Q: [2, -1], R: [-1, -1] }, segs: [{ s: 'PR', tone: 'acc', dash: true }, { s: 'RQ', tone: 'acc', dash: true }], hide: ['R'], axes: true },
       options: ['$5$', '$4$', '$7$', '$25$', '$1$'],
       answer: 2,
       why: 'Farklar $|{-1} - 2| = 3$ ve $|3 - (-1)| = 4$. $d_1 = 3 + 4 = 7$. $5$, öklid uzaklığıdır; $4$, maksimum uzaklığıdır; $1$, işaretli farkları toplamaktır.',
@@ -58,6 +71,7 @@ const metrikUzay: Lesson = {
           ],
           xLabel: 'x₁',
           yLabel: 'x₂',
+          equal: true,
         }),
         caption: (pp) => (pp === 1 ? '$p = 1$: taksi metriği, birim top bir eşkenar dörtgen.' : pp === 2 ? '$p = 2$: öklid metriği, birim top bir daire.' : `$p = ${tex(pp)}$: ${pp > 2 ? 'kareye yaklaşıyor (maksimum metriği).' : 'dörtgen ile daire arasında.'}`),
       },
@@ -66,10 +80,32 @@ const metrikUzay: Lesson = {
       k: 'explain',
       text: '$U \\subseteq X$ olsun. $U$\'nun her $x$ noktası için $B(x, r) \\subseteq U$ olan bir $r > 0$ varsa $U$ **açık küme**dir: her noktanın çevresinde biraz boşluk vardır.\n\n$d_1$, $d_2$, $d_\\infty$ aynı açık kümeleri verir: birinin her topunun içine diğerinin bir topu sığar.',
       rule: 'Açık küme: her noktası için içinde kalan bir açık top vardır.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], x: [-1.2, 0.2], y: [2.1, -0.3] },
+        ellipses: [{ c: 'O', rx: 3.2, ry: 1.8, fill: 'acc', tone: 'acc', dash: true }],
+        circles: [{ c: 'x', r: 1.1, tone: 'info' }, { c: 'y', r: 0.5, tone: 'info' }],
+        texts: [{ at: [0.7, 1.15], s: 'U', tone: 'acc' }],
+        hide: ['O'],
+      },
     },
     {
       k: 'example',
       text: 'Teorem: her açık top bir açık kümedir. İspat (üçgen eşitsizliğiyle).',
+      viz: {
+        t: 'dyn',
+        param: { label: 'd(x, y)', min: 0.1, max: 0.9, step: 0.05, value: 0.4 },
+        view: (t) => ({
+          t: 'geo',
+          pts: { x: [0, 0], y: [t, 0], P: [1, 0], Q: [0, -1] },
+          circles: [{ c: 'x', r: 1, tone: 'acc', dash: true }, { c: 'y', r: 1 - t, tone: 'info', fill: 'info' }],
+          segs: [{ s: 'xy', tone: 'acc' }, { s: 'yP', tone: 'info' }],
+          texts: [{ at: [t / 2, -0.14], s: 'd(x, y)', tone: 'acc' }, { at: [(1 + t) / 2, -0.14], s: 's', tone: 'info' }, { at: [-0.5, 0.55], s: 'B(x, r)', tone: 'acc' }],
+          hide: ['P', 'Q'],
+        }),
+        caption: (t) => `$r = 1$, $d(x, y) = ${rd(t, 2)}$: $s = 1 - ${rd(t, 2)} = ${rd(1 - t, 2)} > 0$. $B(y, s)$ içeride kalır.`,
+        play: true,
+      },
       lines: [
         '$y \\in B(x, r)$ al. $s = r - d(x, y) > 0$ olsun.',
         '$B(y, s) \\subseteq B(x, r)$ olduğunu göstereceğiz.',
@@ -89,6 +125,14 @@ const metrikUzay: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$d(x, y) = (x - y)^2$, $\\mathbb{R}$\'de bir metrik **değildir**. İlk iki koşul sağlanır ama üçgen eşitsizliği bozulur:\n\n$d(0, 2) = 4$, oysa $d(0, 1) + d(1, 2) = 1 + 1 = 2$.\n\nKare almak uzak noktaları "fazla uzak" yapar. Üçgen eşitsizliğini her zaman ayrıca denetle.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1, 0], C: [2, 0], M: [0.5, 0], N: [1.5, 0] },
+        segs: [{ s: 'AC', tone: 'dim' }],
+        arcs: [{ c: 'M', from: 'B', to: 'A', tone: 'ok', label: 'd = 1' }, { c: 'N', from: 'C', to: 'B', tone: 'ok', label: 'd = 1' }, { c: 'B', from: 'A', to: 'C', tone: 'err', label: 'd = 4' }],
+        texts: [{ at: [-0.14, -0.16], s: '0' }, { at: [1, -0.2], s: '1' }, { at: [2.14, -0.16], s: '2' }],
+        hide: ['A', 'B', 'C', 'M', 'N'],
+      },
     },
     {
       k: 'quiz',
@@ -113,6 +157,14 @@ const metrikUzay: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Metrik: pozitiflik, simetri, üçgen eşitsizliği.\n- $d_1$, $d_2$, $d_\\infty$: birim topları dörtgen, daire, kare.\n- Açık küme: her noktanın çevresinde içeride kalan bir top var.\n\nKarıştırma: $(x - y)^2$ gibi "uzaklığa benzeyen" her fonksiyon metrik değildir; **üçgen eşitsizliği** belirleyicidir.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [1, 0], B: [0, 1], C: [-1, 0], D: [0, -1], E: [1, 1], F: [-1, 1], G: [-1, -1], H: [1, -1] },
+        polys: [{ p: 'EFGH', tone: 'vio' }, { p: 'ABCD', tone: 'acc', fill: 'acc' }],
+        circles: [{ c: 'O', r: 1, tone: 'info' }],
+        texts: [{ at: [0, 0], s: 'd₁', tone: 'acc' }, { at: [0.6, 0.6], s: 'd₂', tone: 'info' }, { at: [0.84, 0.86], s: 'd∞', tone: 'vio' }],
+        hide: ['O', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+      },
     },
   ],
   gens: [
@@ -193,6 +245,10 @@ const ALT = Array.from({ length: 31 }, (_, n) => {
   for (let k = 1; k <= n; k++) s += (k % 2 ? 1 : -1) / k;
   return s;
 });
+/** x_n = 1 + (-1)^n / n: the terms after N lie within 1/N of 1 */
+const OSC = (n: number) => 1 + (n % 2 ? -1 : 1) / n;
+/** Newton iterates for √2: 1, 3/2, 17/12, 577/408 */
+const NEWTON2 = [1, 3 / 2, 17 / 12, 577 / 408];
 
 const cauchyDizisi: Lesson = {
   id: 'uni-cauchy-dizisi',
@@ -202,11 +258,34 @@ const cauchyDizisi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$1$; $1{,}4$; $1{,}41$; $1{,}414$; $\\dots$ dizisinin terimleri rasyoneldir ve birbirine giderek yaklaşır.\n\nAma limiti $\\sqrt{2}$, rasyonel değildir. Yalnız $\\mathbb{Q}$\'yu bilen biri bu dizinin "bir yere gittiğini" söyleyemez. Limiti bilmeden yakınsamayı nasıl anlarız?',
+      viz: {
+        t: 'plot',
+        x: [0, 7],
+        y: [0.9, 1.55],
+        pts: [1, 1.4, 1.41, 1.414, 1.4142, 1.41421].map((v, i) => ({ x: i + 1, y: v, tone: 'acc' as const })),
+        hlines: [Math.SQRT2],
+        segs: [{ a: [0, Math.SQRT2], b: [0.9, Math.SQRT2], tone: 'err', label: '√2 ∉ ℚ' }],
+        xLabel: 'n',
+      },
     },
     {
       k: 'explain',
       text: '$(x_n)$ bir metrik uzayda dizi olsun. Her $\\varepsilon > 0$ için öyle bir $N$ varsa ki\n\n$$m, n \\ge N \\implies d(x_m, x_n) < \\varepsilon$$\n\noluyorsa $(x_n)$ bir **Cauchy dizisi**dir. Tanımda limit yok: yalnız terimlerin birbirine uzaklığı var.',
       rule: 'Cauchy dizisi: her $\\varepsilon > 0$ için bir $N$ vardır; $m, n \\ge N$ ise $d(x_m, x_n) < \\varepsilon$.',
+      viz: {
+        t: 'plot',
+        x: [0, 17],
+        y: [0, 1.6],
+        areas: [{ f: () => 1.25, g: () => 0.75, from: 4.5, to: 17, tone: 'info' }],
+        segs: [{ a: [16.6, 0.75], b: [16.6, 1.25], tone: 'info', label: 'ε' }],
+        pts: [
+          ...Array.from({ length: 16 }, (_, i) => i + 1).filter((n) => n !== 6 && n !== 9).map((n) => ({ x: n, y: OSC(n), tone: n >= 5 ? ('acc' as const) : ('dim' as const) })),
+          { x: 6, y: OSC(6), tone: 'warn', label: 'xₘ' },
+          { x: 9, y: OSC(9), tone: 'warn', label: 'xₙ' },
+        ],
+        vlines: [5],
+        xLabel: 'n',
+      },
     },
     {
       k: 'explain',
@@ -226,6 +305,7 @@ const cauchyDizisi: Lesson = {
           };
         },
         caption: (N) => `$m, n \\ge ${N}$ için $|s_m - s_n| \\le \\frac{1}{${N + 1}} \\approx ${rd(1 / (N + 1))}$`,
+        play: true,
       },
     },
     {
@@ -238,6 +318,23 @@ const cauchyDizisi: Lesson = {
         'Toplam $< \\frac{\\varepsilon}{2} + \\frac{\\varepsilon}{2} = \\varepsilon$',
         'Tersi her uzayda doğru değil: limit uzayın dışında kalabilir.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'ε', min: 0.2, max: 1, step: 0.05, value: 0.5 },
+        view: (e) => {
+          const N = Math.floor(2 / e + 1e-9) + 1;
+          return {
+            t: 'plot',
+            x: [0, 31],
+            y: [0, 2],
+            areas: [{ f: () => 1 + e / 2, g: () => 1 - e / 2, from: N - 0.5, to: 31, tone: 'info' }],
+            segs: [{ a: [0, 1], b: [1.6, 1], tone: 'ok', label: 'L' }],
+            pts: Array.from({ length: 30 }, (_, i) => ({ x: i + 1, y: OSC(i + 1), tone: i + 1 >= N ? ('acc' as const) : ('dim' as const) })),
+            xLabel: 'n',
+          };
+        },
+        caption: (e) => `$L = 1$, $\\varepsilon = ${rd(e, 2)}$: $n \\ge ${Math.floor(2 / e + 1e-9) + 1}$ ise $|x_n - L| < \\frac{\\varepsilon}{2}$`,
+      },
     },
     {
       k: 'quiz',
@@ -250,6 +347,15 @@ const cauchyDizisi: Lesson = {
       k: 'explain',
       text: 'Her Cauchy dizisi uzayın **içinde** bir limite yakınsıyorsa metrik uzaya **tam** denir.\n\n$\\mathbb{R}$ tamdır: bu, gerçel sayıların tamlık aksiyomunun bir sonucudur. $\\mathbb{Q}$ tam değildir. $\\mathbb{R}$, $\\mathbb{Q}$\'daki "delikleri" doldurarak elde edilir.',
       rule: 'Tam metrik uzay: her Cauchy dizisi uzayın içindeki bir noktaya yakınsar. $\\mathbb{R}$ tamdır, $\\mathbb{Q}$ değildir.',
+      viz: {
+        t: 'table',
+        head: ['Uzay', 'Cauchy dizisi', 'Limit', 'Tam mı?'],
+        rows: [
+          ['$\\mathbb{R}$', 'her biri', 'içeride', 'evet'],
+          ['$(0, 1]$', '$\\frac{1}{n}$', '$0 \\notin (0, 1]$', 'hayır'],
+          ['$\\mathbb{Q}$', '$1;\\ 1{,}4;\\ 1{,}41;\\ \\dots$', '$\\sqrt{2} \\notin \\mathbb{Q}$', 'hayır'],
+        ],
+      },
     },
     {
       k: 'example',
@@ -261,6 +367,15 @@ const cauchyDizisi: Lesson = {
         'Limit $L$ ise $L = \\frac{1}{2}(L + \\frac{2}{L})$, yani $L^2 = 2$.',
         '$\\sqrt{2} \\notin \\mathbb{Q}$: dizi $\\mathbb{Q}$\'da Cauchy ama limiti $\\mathbb{Q}$\'da yok.',
       ],
+      viz: {
+        t: 'plot',
+        x: [0, 5],
+        y: [0.9, 1.6],
+        hlines: [Math.SQRT2],
+        segs: [{ a: [0, Math.SQRT2], b: [0.7, Math.SQRT2], tone: 'err', label: '√2' }],
+        pts: NEWTON2.map((v, i) => ({ x: i + 1, y: v, tone: 'acc' as const, label: ['1', '3/2', '17/12', '577/408'][i] })),
+        xLabel: 'n',
+      },
     },
     {
       k: 'input',
@@ -273,6 +388,26 @@ const cauchyDizisi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Ardışık terimlerin farkı sıfıra gidiyor diye dizi Cauchy olmaz.\n\n$x_n = \\sqrt{n}$ için $x_{n+1} - x_n = \\frac{1}{\\sqrt{n + 1} + \\sqrt{n}} \\to 0$. Ama $x_{4n} - x_n = \\sqrt{n} \\to \\infty$.\n\nCauchy koşulu **her** $m, n \\ge N$ çiftini ister, yalnız komşuları değil.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'n', min: 1, max: 9, step: 1, value: 4 },
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 37],
+          y: [0, 6.6],
+          fns: [{ f: (x) => Math.sqrt(x), from: 0, to: 37, tone: 'dim' }],
+          segs: [
+            { a: [n, Math.sqrt(n)], b: [4 * n, Math.sqrt(n)], tone: 'dim', dash: true },
+            { a: [4 * n, Math.sqrt(n)], b: [4 * n, 2 * Math.sqrt(n)], tone: 'warn', label: '√n' },
+          ],
+          pts: [
+            { x: n, y: Math.sqrt(n), tone: 'acc', label: 'xₙ' },
+            { x: 4 * n, y: 2 * Math.sqrt(n), tone: 'warn', label: 'x₄ₙ' },
+          ],
+          xLabel: 'n',
+        }),
+        caption: (n) => `Komşu fark $\\approx ${rd(Math.sqrt(n + 1) - Math.sqrt(n), 2)}$, ama $x_{${4 * n}} - x_{${n}} \\approx ${rd(Math.sqrt(n), 2)}$.`,
+      },
     },
     {
       k: 'quiz',
@@ -292,11 +427,28 @@ const cauchyDizisi: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Sayısal yöntemler durma ölçütü olarak $|x_{n+1} - x_n| < 10^{-8}$ kullanır: limiti bilmeden Cauchy koşulunu yoklar.\n- Banach sabit nokta teoremi tam uzaylarda çalışır: diferansiyel denklemlerin çözüm varlığı ve PageRank\'in yakınsaması buna dayanır.\n- Kuantum mekaniğinin durum uzayı tam bir uzaydır (Hilbert uzayı).',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$x_n$', '$|x_{n+1} - x_n|$'],
+        rows: [
+          ['$3$', '$1{,}416667$', '$0{,}0025$'],
+          ['$4$', '$1{,}414216$', '$2{,}1 \\cdot 10^{-6}$'],
+          ['$5$', '$1{,}41421356$', '$1{,}6 \\cdot 10^{-12}$'],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Cauchy dizisi: terimler sonunda birbirine istenildiği kadar yakın.\n- Yakınsak $\\implies$ Cauchy. Tersi yalnız **tam** uzaylarda.\n- $\\mathbb{R}$ tam, $\\mathbb{Q}$ tam değil.\n\nKarıştırma: "ardışık farklar $\\to 0$" ile "Cauchy" aynı değildir; $\\sqrt{n}$ buna örnektir.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], P: [-1.1, -0.2] },
+        ellipses: [{ c: 'O', rx: 4, ry: 2.4, tone: 'info' }, { c: 'P', rx: 2.4, ry: 1.5, tone: 'acc', fill: 'acc' }],
+        texts: [{ at: [0, 1.85], s: 'Cauchy', tone: 'info' }, { at: [-1.1, -0.2], s: 'Yakınsak', tone: 'acc' }, { at: [2.5, -0.2], s: 'ℚ: √2 dizisi', tone: 'vio' }],
+        hide: ['O', 'P'],
+        note: 'Tam uzayda iki küme çakışır.',
+      },
     },
   ],
   gens: [
@@ -395,12 +547,33 @@ const duzgunSureklilik: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir makine $f(x) = \\frac{1}{x}$ değerini hesaplıyor. Girişte $0{,}01$ hata var. Çıkıştaki hata ne kadar?\n\n$x = 10$ civarında çok küçük. $x = 0{,}02$ civarında çok büyük. Tek bir giriş hassasiyeti her yerde yetmiyor.',
+      text: 'Bir makine $f(x) = \\frac{1}{x}$ değerini hesaplıyor. Girişte $0{,}01$ hata var. Çıkıştaki hata ne kadar?\n\n$x = 10$ civarında çok küçük. $x = 0{,}02$ civarında çok büyük. Tek bir giriş hassasiyeti her yerde yetmiyor. Tahtada eşit genişlikte iki giriş aralığı var; çıkışlarına bak.',
+      viz: {
+        t: 'plot',
+        x: [0, 2.6],
+        y: [0, 3.8],
+        fns: [{ f: (x) => 1 / x, from: 0.24, to: 2.6, tone: 'acc', label: 'y = 1/x' }],
+        areas: [
+          { f: (x) => 1 / x, from: 0.3, to: 0.5, tone: 'info' },
+          { f: () => 1 / 0.3, g: () => 2, from: 0, to: 0.3, tone: 'info' },
+          { f: (x) => 1 / x, from: 2, to: 2.2, tone: 'vio' },
+          { f: () => 0.5, g: () => 1 / 2.2, from: 0, to: 2, tone: 'vio' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Süreklilik: her $x$ ve her $\\varepsilon > 0$ için bir $\\delta > 0$ var; $|y - x| < \\delta$ ise $|f(y) - f(x)| < \\varepsilon$. Burada $\\delta$, $x$\'e bağlı olabilir.\n\n**Düzgün süreklilik**: $\\delta$ yalnız $\\varepsilon$\'a bağlıdır; aynı $\\delta$ **bütün** $x$\'ler için çalışır.',
       rule: 'Düzgün sürekli: her $\\varepsilon > 0$ için tek bir $\\delta > 0$ vardır; her $x, y$ için $|x - y| < \\delta$ ise $|f(x) - f(y)| < \\varepsilon$.',
+      viz: {
+        t: 'table',
+        head: ['', 'Süreklilik', 'Düzgün süreklilik'],
+        rows: [
+          ['Niceleyici sırası', '$\\forall x\\ \\forall \\varepsilon\\ \\exists \\delta$', '$\\forall \\varepsilon\\ \\exists \\delta\\ \\forall x$'],
+          ['$\\delta$ neye bağlı', '$x$ ve $\\varepsilon$', 'yalnız $\\varepsilon$'],
+          ['$\\frac{1}{x}$, $(0, 1)$', 'evet', 'hayır'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -433,6 +606,24 @@ const duzgunSureklilik: Lesson = {
         '$|x - y| < \\delta$ ise $|x^2 - y^2| < 2 \\cdot \\frac{\\varepsilon}{2} = \\varepsilon$',
         '$\\delta$, $x$\'e bağlı değil: süreklilik düzgündür.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'x₀', min: 0, max: 1, step: 0.05, value: 0.5 },
+        view: (x0) => {
+          const a = Math.max(0, x0 - EPS / 2);
+          const b = Math.min(1, x0 + EPS / 2);
+          return {
+            t: 'plot',
+            x: [-0.1, 1.2],
+            y: [-0.6, 1.6],
+            areas: [{ f: () => x0 * x0 + EPS, g: () => x0 * x0 - EPS, from: a, to: b, tone: 'info' }],
+            fns: [{ f: (x) => x * x, from: 0, to: 1, tone: 'acc', label: 'y = x²' }],
+            pts: [{ x: x0, y: x0 * x0, tone: 'warn' }],
+          };
+        },
+        caption: (x0) => `$\\varepsilon = 0{,}5$, $\\delta = 0{,}25$, $x_0 = ${rd(x0, 2)}$: eğri kutudan çıkmıyor. Aynı $\\delta$ her yerde yeter.`,
+        play: true,
+      },
     },
     {
       k: 'quiz',
@@ -451,11 +642,32 @@ const duzgunSureklilik: Lesson = {
         'Ama $|f(x_n) - f(y_n)| = |n - (n + 1)| = 1$, hiç küçülmüyor.',
         '$\\varepsilon = 1$ için hiçbir $\\delta$ işe yaramaz.',
       ],
+      viz: {
+        t: 'plot',
+        x: [0, 0.6],
+        y: [0, 5.6],
+        fns: [{ f: (x) => 1 / x, from: 0.17, to: 0.6, tone: 'acc', label: 'y = 1/x' }],
+        hlines: [2, 3, 4, 5],
+        vlines: [1 / 2, 1 / 3, 1 / 4, 1 / 5],
+        pts: [2, 3, 4, 5].map((n) => ({ x: 1 / n, y: n, tone: 'warn' as const })),
+      },
     },
     {
       k: 'explain',
       text: 'Her $x, y$ için $|f(x) - f(y)| \\le L|x - y|$ olan bir $L$ varsa $f$ **Lipschitz** süreklidir. O zaman $\\delta = \\frac{\\varepsilon}{L}$ her yerde işe yarar.\n\nTürevli $f$ için ortalama değer teoreminden $L = \\sup |f\'|$ alınabilir. $\\sin x$ için $L = 1$.',
       rule: 'Lipschitz: $|f(x) - f(y)| \\le L|x - y|$. Lipschitz fonksiyon düzgün süreklidir: $\\delta = \\varepsilon / L$.',
+      viz: {
+        t: 'plot',
+        x: [-3.5, 3.5],
+        y: [-2.5, 2.5],
+        fns: [
+          { f: (x) => Math.sin(x), tone: 'acc', label: 'y = sin x' },
+          { f: (x) => Math.sin(1) + (x - 1), tone: 'dim', dash: true },
+          { f: (x) => Math.sin(1) - (x - 1), tone: 'dim', dash: true },
+        ],
+        pts: [{ x: 1, y: Math.sin(1), tone: 'warn' }],
+        equal: true,
+      },
     },
     {
       k: 'input',
@@ -469,6 +681,16 @@ const duzgunSureklilik: Lesson = {
       tag: 'dikkat',
       text: '$x^2$, $[0, 1]$\'de düzgün sürekli; $\\mathbb{R}$\'de değil. $x = n$, $y = n + \\frac{1}{n}$ al: fark $\\to 0$, ama $y^2 - x^2 = 2 + \\frac{1}{n^2} > 2$.\n\nFark aralığın türündedir. **Heine–Cantor**: kapalı ve sınırlı bir aralıkta sürekli her fonksiyon düzgün süreklidir.',
       rule: 'Heine–Cantor: $[a, b]$ üzerinde sürekli her fonksiyon düzgün süreklidir.',
+      viz: {
+        t: 'table',
+        head: ['$x$', '$y = x + \\frac{1}{x}$', '$y - x$', '$y^2 - x^2$'],
+        rows: [
+          ['$1$', '$2$', '$1$', '$3$'],
+          ['$2$', '$2{,}5$', '$0{,}5$', '$2{,}25$'],
+          ['$4$', '$4{,}25$', '$0{,}25$', '$2{,}0625$'],
+          ['$10$', '$10{,}1$', '$0{,}1$', '$2{,}01$'],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -493,6 +715,19 @@ const duzgunSureklilik: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Süreklilik: $\\delta$, $x$\'e bağlı olabilir. Düzgün: tek $\\delta$ her yerde.\n- Lipschitz $\\implies$ düzgün sürekli.\n- $[a, b]$\'de sürekli $\\implies$ düzgün sürekli.\n\nKarıştırma: $\\frac{1}{x}$, $(0, 1)$\'de **sürekli** ama **düzgün sürekli değil**.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], P: [-1, -0.3], Q: [-2.2, -0.6] },
+        ellipses: [{ c: 'O', rx: 5.4, ry: 3.7, tone: 'vio' }, { c: 'P', rx: 4.2, ry: 2.6, tone: 'info' }, { c: 'Q', rx: 2.4, ry: 1.6, tone: 'acc', fill: 'acc' }],
+        texts: [
+          { at: [0.4, 2.85], s: 'Sürekli: 1/x, (0, 1)', tone: 'vio' },
+          { at: [1.4, -0.3], s: 'Düzgün', tone: 'info' },
+          { at: [1.4, -0.9], s: '√x, [0, ∞)', tone: 'info' },
+          { at: [-2.2, -0.3], s: 'Lipschitz', tone: 'acc' },
+          { at: [-2.2, -0.9], s: 'sin x', tone: 'acc' },
+        ],
+        hide: ['O', 'P', 'Q'],
+      },
     },
   ],
   gens: [
@@ -575,6 +810,24 @@ const duzgunSureklilik: Lesson = {
 };
 
 // ---------------------------------------------------------------- Riemann integralinin kesin tanımı
+type Area = { f: (x: number) => number; g?: (x: number) => number; from: number; to: number; tone: 'ok' | 'warn' | 'vio' | 'info' };
+/** inf and sup of f on [a, b], read from 61 samples (enough for the smooth functions drawn here) */
+const infSup = (f: (x: number) => number, a: number, b: number): [number, number] => {
+  const ys = Array.from({ length: 61 }, (_, i) => f(a + ((b - a) * i) / 60));
+  return [Math.min(...ys), Math.max(...ys)];
+};
+/** the rectangles of an upper (warn) and a lower (ok) sum over the cut points xs */
+const darboux = (f: (x: number) => number, xs: number[], which: 'both' | 'upper' | 'lower' = 'both', upTone: Area['tone'] = 'warn'): Area[] => {
+  const out: Area[] = [];
+  for (let i = 1; i < xs.length; i++) {
+    const [m, M] = infSup(f, xs[i - 1], xs[i]);
+    if (which !== 'lower') out.push({ f: () => M, from: xs[i - 1], to: xs[i], tone: upTone });
+    if (which !== 'upper') out.push({ f: () => m, from: xs[i - 1], to: xs[i], tone: 'ok' });
+  }
+  return out;
+};
+const cuts = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+const WAVE = (x: number) => 1 + 0.5 * Math.sin(2 * Math.PI * x);
 const riemannKesin: Lesson = {
   id: 'uni-riemann-kesin',
   goal: 'Alt ve üst toplamları hesaplayabilir, Riemann ölçütüyle bir fonksiyonun integrallenebilir olup olmadığına karar verebilirsin.',
@@ -583,11 +836,28 @@ const riemannKesin: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Riemann toplamında her dilimden **bir** nokta seçtin. Sonuç seçime bağlı olabilir. Hangi fonksiyonların "alanı" vardır?\n\nKesin yanıt için seçimden kurtul: her dilimde en düşük ve en yüksek değeri al. İkisi aynı sayıya sıkışıyorsa alan odur.',
+      viz: {
+        t: 'plot',
+        x: [0, 2.1],
+        y: [0, 1.7],
+        areas: darboux((x) => 1 + 0.5 * Math.sin(3 * x), [0.6, 1.2]),
+        fns: [{ f: (x) => 1 + 0.5 * Math.sin(3 * x), from: 0, to: 2, tone: 'acc', label: 'y = f(x)' }],
+        pts: [{ x: 0.9, y: 1 + 0.5 * Math.sin(2.7), tone: 'info', label: 'seçilen' }],
+        vlines: [0.6, 1.2],
+      },
     },
     {
       k: 'explain',
-      text: '$[a, b]$\'nin bir **bölüntüsü** $P$: $a = x_0 < x_1 < \\dots < x_n = b$. $f$ sınırlı olsun. $i.$ dilimde $m_i = \\inf f$, $M_i = \\sup f$ ($\\inf$: en büyük alt sınır, $\\sup$: en küçük üst sınır).\n\n$$L(f, P) = \\sum m_i \\Delta x_i, \\quad U(f, P) = \\sum M_i \\Delta x_i$$\n\nAlt toplam ve üst toplam.',
+      text: '$[a, b]$\'nin bir **bölüntüsü** $P$: $a = x_0 < x_1 < \\dots < x_n = b$. $f$ sınırlı olsun. $i.$ dilimde $m_i = \\inf f$, $M_i = \\sup f$ ($\\inf$: en büyük alt sınır, $\\sup$: en küçük üst sınır).\n\n$$L = \\sum m_i \\Delta x_i, \\quad U = \\sum M_i \\Delta x_i$$\n\nAlt toplam $L(f, P)$ ve üst toplam $U(f, P)$.',
       rule: 'Alt toplam $L(f, P) = \\sum m_i \\Delta x_i$, üst toplam $U(f, P) = \\sum M_i \\Delta x_i$; $m_i$, $M_i$ dilimdeki inf ve sup.',
+      viz: {
+        t: 'plot',
+        x: [0, 1.1],
+        y: [0, 1.6],
+        areas: darboux(WAVE, [0, 0.2, 0.45, 0.7, 1]),
+        fns: [{ f: WAVE, from: 0, to: 1, tone: 'acc', label: 'y = f(x)' }],
+        vlines: [0.2, 0.45, 0.7, 1],
+      },
     },
     {
       k: 'explain',
@@ -595,15 +865,15 @@ const riemannKesin: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'n', min: 1, max: 12, step: 1, value: 4 },
-        view: (n) => {
-          const fns: { f: (x: number) => number; from: number; to: number; tone: 'ok' | 'warn' | 'acc'; label?: string }[] = [{ f: (x) => x * x, from: 0, to: 1, tone: 'acc', label: 'y = x²' }];
-          for (let i = 0; i < n; i++) {
-            fns.push({ f: () => (i / n) ** 2, from: i / n, to: (i + 1) / n, tone: 'ok' });
-            fns.push({ f: () => ((i + 1) / n) ** 2, from: i / n, to: (i + 1) / n, tone: 'warn' });
-          }
-          return { t: 'plot', x: [0, 1.1], y: [0, 1.1], fns, vlines: Array.from({ length: n - 1 }, (_, i) => (i + 1) / n) };
-        },
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 1.1],
+          y: [0, 1.1],
+          areas: darboux((x) => x * x, cuts(0, 1, n)),
+          fns: [{ f: (x) => x * x, from: 0, to: 1, tone: 'acc', label: 'y = x²' }],
+        }),
         caption: (n) => `$L = ${rd(((n - 1) * (2 * n - 1)) / (6 * n * n))}$, $U = ${rd(((n + 1) * (2 * n + 1)) / (6 * n * n))}$, $U - L = \\frac{1}{${n}}$. İkisi de $\\frac{1}{3}$\'e yaklaşır.`,
+        play: true,
       },
     },
     {
@@ -616,10 +886,19 @@ const riemannKesin: Lesson = {
         '$U = \\frac{1}{4}(\\frac{1}{4} + \\frac{1}{2} + \\frac{3}{4} + 1) = \\frac{5}{8}$',
         'Gerçek alan $\\frac{1}{2}$, ikisinin arasında. $U - L = \\frac{1}{4}$',
       ],
+      viz: {
+        t: 'plot',
+        x: [-0.12, 1.1],
+        y: [0, 1.1],
+        areas: darboux((x) => x, cuts(0, 1, 4)),
+        fns: [{ f: (x) => x, from: 0, to: 1, tone: 'acc', label: 'y = x' }],
+        tick: 0.25,
+      },
     },
     {
       k: 'quiz',
       text: '$f(x) = x^2$, $[0, 2]$ aralığı $2$ eşit parçaya bölünüyor. $U(f, P)$ kaçtır?',
+      viz: { t: 'plot', x: [0, 2.2], y: [0, 4.4], fns: [{ f: (x) => x * x, from: 0, to: 2, tone: 'acc', label: 'y = x²' }], vlines: [1, 2] },
       options: ['$1$', '$5$', '$3$', '$\\frac{8}{3}$', '$4$'],
       answer: 1,
       why: 'Dilimler $[0, 1]$ ve $[1, 2]$, genişlik $1$. Üst değerler sağ uçlarda: $1$ ve $4$. $U = 1 + 4 = 5$. $1$ alt toplamdır; $\\frac{8}{3}$ gerçek integraldir.',
@@ -628,6 +907,18 @@ const riemannKesin: Lesson = {
       k: 'explain',
       text: 'Bölüntüyü inceltince $L$ artar, $U$ azalır. Her $L$ her $U$\'dan küçüktür. Alt integral $\\sup_P L$, üst integral $\\inf_P U$. Eşitlerse $f$ **Riemann integrallenebilir** ve integral bu ortak değerdir.\n\n**Riemann ölçütü**: her $\\varepsilon > 0$ için $U(f, P) - L(f, P) < \\varepsilon$ olan bir $P$ var.',
       rule: 'Riemann ölçütü: $f$ integrallenebilir $\\iff$ her $\\varepsilon > 0$ için $U(f, P) - L(f, P) < \\varepsilon$ olan bir bölüntü $P$ vardır.',
+      viz: {
+        t: 'plot',
+        x: [0, 1.1],
+        y: [0, 1.1],
+        // x² is increasing: the upper sum of 4 slices (info) and the part cut away from the upper sum of 2 slices (warn)
+        areas: cuts(0, 1, 4).slice(1).flatMap((b): Area[] => {
+          const M2 = (Math.ceil(b * 2 - 1e-9) / 2) ** 2;
+          return [{ f: () => b * b, from: b - 0.25, to: b, tone: 'info' }, { f: () => M2, g: () => b * b, from: b - 0.25, to: b, tone: 'warn' }];
+        }),
+        fns: [{ f: (x) => x * x, from: 0, to: 1, tone: 'acc', label: 'y = x²' }],
+        vlines: [0.25, 0.5, 0.75],
+      },
     },
     {
       k: 'example',
@@ -640,6 +931,22 @@ const riemannKesin: Lesson = {
         '$U - L = \\frac{(b - a)(f(b) - f(a))}{n} \\to 0$. Ölçüt sağlandı.',
         'Sürekli fonksiyonlar için de benzer: düzgün süreklilik her dilimde $M_i - m_i$\'yi küçültür.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'n', min: 1, max: 10, step: 1, value: 4 },
+        view: (n) => {
+          const xs = cuts(0, 1, n);
+          const strips: Area[] = [];
+          for (let i = 1; i <= n; i++) {
+            const lo = xs[i - 1] ** 2;
+            const hi = xs[i] ** 2;
+            const tone = i % 2 ? 'warn' : 'vio';
+            strips.push({ f: () => hi, g: () => lo, from: xs[i - 1], to: xs[i], tone }, { f: () => hi, g: () => lo, from: 1.15, to: 1.15 + 1 / n, tone });
+          }
+          return { t: 'plot', x: [0, 2.2], y: [0, 1.1], areas: strips, fns: [{ f: (x) => x * x, from: 0, to: 1, tone: 'acc', label: 'y = x²' }], vlines: [1.15] };
+        },
+        caption: (n) => `$f(x) = x^2$, $[0, 1]$: $U - L$ şeritleri sağda tek sütuna dizilir. Sütun $\\frac{1}{${n}}$ geniş, $1$ yüksek: $U - L = \\frac{1}{${n}}$.`,
+      },
     },
     {
       k: 'input',
@@ -652,6 +959,17 @@ const riemannKesin: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Her sınırlı fonksiyon integrallenebilir değildir. **Dirichlet fonksiyonu**: $x$ rasyonelse $1$, değilse $0$.\n\nHer dilimde hem rasyonel hem irrasyonel sayı vardır: $m_i = 0$, $M_i = 1$. Her $P$ için $L = 0$, $U = b - a$. Alt ve üst integral hiç buluşmaz.',
+      viz: {
+        t: 'plot',
+        x: [0, 1.05],
+        y: [-0.15, 1.3],
+        areas: [{ f: () => 1, from: 0, to: 1, tone: 'warn' }],
+        vlines: [0.25, 0.5, 0.75],
+        pts: [
+          ...[0, 1, 1 / 2, 1 / 3, 2 / 3, 1 / 4, 3 / 4, 1 / 5, 2 / 5, 3 / 5, 4 / 5, 1 / 6, 5 / 6, 1 / 8, 3 / 8, 5 / 8, 7 / 8].map((x) => ({ x, y: 1, tone: 'acc' as const })),
+          ...Array.from({ length: 14 }, (_, k) => ({ x: ((k + 1) * Math.SQRT2) % 1, y: 0, tone: 'info' as const })),
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -676,6 +994,18 @@ const riemannKesin: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $L(f, P) \\le \\int f \\le U(f, P)$.\n- İntegrallenebilir $\\iff$ $U - L$ istenildiği kadar küçük olur.\n- Monoton ve sürekli fonksiyonlar integrallenebilir; Dirichlet fonksiyonu değil.\n\nKarıştırma: **sınırlı** olmak integrallenebilir olmak için yetmez.',
+      viz: {
+        t: 'plot',
+        x: [0, 13],
+        y: [0, 1.05],
+        hlines: [1 / 3],
+        pts: Array.from({ length: 12 }, (_, i) => i + 1).flatMap((n) => [
+          { x: n, y: ((n + 1) * (2 * n + 1)) / (6 * n * n), tone: 'warn' as const },
+          { x: n, y: ((n - 1) * (2 * n - 1)) / (6 * n * n), tone: 'ok' as const },
+        ]),
+        segs: [{ a: [12.3, 1 / 3], b: [13, 1 / 3], tone: 'acc', label: '1/3' }],
+        xLabel: 'n',
+      },
     },
   ],
   gens: [
@@ -799,6 +1129,20 @@ const fonksiyonDizisi: Lesson = {
       k: 'explain',
       text: '$(f_n)$, $A$ kümesinde tanımlı fonksiyonlar olsun. Her $x \\in A$ için $f_n(x) \\to f(x)$ ise $(f_n)$, $f$\'ye **noktasal yakınsar**.\n\nε dilinde: her $x$ ve her $\\varepsilon > 0$ için bir $N$ var; $n \\ge N$ ise $|f_n(x) - f(x)| < \\varepsilon$. Burada $N$, $x$\'e bağlı olabilir.',
       rule: 'Noktasal yakınsama: her $x$ için $f_n(x) \\to f(x)$. Gereken $N$, $x$\'e bağlı olabilir.',
+      viz: {
+        t: 'plot',
+        x: [0, 1.1],
+        y: [0, 1.05],
+        fns: [
+          { f: (x) => x, from: 0, to: 1, tone: 'dim' },
+          { f: (x) => x ** 8, from: 0, to: 1, tone: 'dim', dash: true },
+        ],
+        pts: [
+          ...Array.from({ length: 8 }, (_, i) => ({ x: 0.5, y: 0.5 ** (i + 1), tone: 'info' as const })),
+          ...Array.from({ length: 8 }, (_, i) => ({ x: 0.9, y: 0.9 ** (i + 1), tone: 'vio' as const })),
+        ],
+        vlines: [0.5, 0.9],
+      },
     },
     {
       k: 'example',
@@ -810,6 +1154,14 @@ const fonksiyonDizisi: Lesson = {
         '$x = 0{,}9$ için $0{,}9^n < 0{,}01$ olması $n \\ge 44$ ister; $x = 0{,}99$ için $n \\ge 459$.',
         '$x$, $1$\'e yaklaştıkça gereken $N$ sınırsız büyür.',
       ],
+      viz: {
+        t: 'plot',
+        x: [0, 1.1],
+        y: [-0.1, 1.15],
+        fns: [{ f: (x) => x ** 20, from: 0, to: 1, tone: 'dim', dash: true, label: 'y = x²⁰' }],
+        segs: [{ a: [0, 0], b: [1, 0], tone: 'acc' }],
+        pts: [{ x: 1, y: 0, tone: 'acc', open: true }, { x: 1, y: 1, tone: 'acc', label: 'f(1) = 1' }],
+      },
     },
     {
       k: 'explain',
@@ -822,11 +1174,11 @@ const fonksiyonDizisi: Lesson = {
           t: 'plot',
           x: [0, 1.1],
           y: [-0.1, 1.15],
+          areas: [{ f: () => 0.1, g: () => -0.1, from: 0, to: 1, tone: 'info' }],
           fns: [{ f: (x) => x ** n, from: 0, to: 1, tone: 'acc', label: `y = xⁿ` }],
-          hlines: [0.1],
-          pts: [{ x: 0.95, y: 0.95 ** n, tone: 'info' }],
         }),
-        caption: (n) => `$n = ${n}$: $f_n(0{,}95) = ${rd(0.95 ** n)}$. Ama $\\sup_{[0, 1)} x^{${n}} = 1$: kesikli şerit ($\\varepsilon = 0{,}1$) hiçbir $n$ için yetmez.`,
+        caption: (n) => `$n = ${n}$: $\\sup_{[0, 1)} x^{${n}} = 1$, eğri $\\varepsilon = 0{,}1$ şeridinden çıkar.`,
+        play: true,
       },
     },
     {
@@ -840,6 +1192,16 @@ const fonksiyonDizisi: Lesson = {
       k: 'explain',
       text: '**Teorem**: Her $f_n$ sürekli ve $f_n \\to f$ düzgün ise $f$ süreklidir.\n\n$x^n$ örneğinde limit süreksizdi: demek ki $[0, 1]$\'de yakınsama düzgün olamaz. Teorem bir uyarı aracı olarak da kullanılır.',
       rule: 'Sürekli fonksiyonların düzgün limiti süreklidir. Limit süreksizse yakınsama düzgün değildir.',
+      viz: {
+        t: 'plot',
+        x: [0, 2.1],
+        y: [0, 1.2],
+        areas: [{ f: (x) => 0.6 + 0.3 * Math.sin(3 * x) + 0.15, g: (x) => 0.6 + 0.3 * Math.sin(3 * x) - 0.15, from: 0, to: 2, tone: 'info' }],
+        fns: [
+          { f: (x) => 0.6 + 0.3 * Math.sin(3 * x), from: 0, to: 2, tone: 'dim', dash: true, label: 'f' },
+          { f: (x) => 0.6 + 0.3 * Math.sin(3 * x) + 0.1 * Math.sin(14 * x), from: 0, to: 2, tone: 'acc', label: 'fₙ' },
+        ],
+      },
     },
     {
       k: 'example',
@@ -863,6 +1225,19 @@ const fonksiyonDizisi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Limit fonksiyonu sürekli diye yakınsama düzgün olmaz. $f_n(x) = \\frac{nx}{1 + n^2x^2}$, $\\mathbb{R}$\'de her noktada $0$\'a gider; limit sürekli.\n\nAma $x = \\frac{1}{n}$\'de $f_n = \\frac{1}{2}$: $\\sup |f_n - 0| = \\frac{1}{2}$, hiç küçülmez. Tümsek sıfıra doğru kayar ama erimez.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'n', min: 1, max: 20, step: 1, value: 2 },
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 3],
+          y: [0, 0.65],
+          hlines: [0.5],
+          fns: [{ f: (x) => (n * x) / (1 + n * n * x * x), from: 0, to: 3, tone: 'acc', label: 'y = fₙ(x)' }],
+          pts: [{ x: 1 / n, y: 0.5, tone: 'warn' }],
+        }),
+        caption: (n) => `$n = ${n}$: tümsek $x = \\frac{1}{${n}}$\'de, yüksekliği hep $\\frac{1}{2}$.`,
+      },
     },
     {
       k: 'quiz',
@@ -881,12 +1256,33 @@ const fonksiyonDizisi: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- Fourier serisi kare dalgaya noktasal yakınsar ama sıçramada hep yüzde 9 kadar taşar (Gibbs olayı): yakınsama düzgün değildir. Ses ve görüntü sıkıştırmada bu yüzden halkalanma görülür.\n- Hesap makinesi $\\sin x$\'i bir polinomla hesaplar; düzgün yakınsama, aralığın her yerinde aynı hata sınırını garanti eder.',
+      text: '- Fourier serisi kare dalgaya noktasal yakınsar ama sıçramada hep sıçramanın yüzde 9\'u kadar taşar (Gibbs olayı: tepe ≈ 1,18): yakınsama düzgün değildir. Ses ve görüntü sıkıştırmada bu yüzden halkalanma görülür.\n- Hesap makinesi $\\sin x$\'i bir polinomla hesaplar; düzgün yakınsama, aralığın her yerinde aynı hata sınırını garanti eder.',
+      viz: {
+        t: 'plot',
+        x: [-Math.PI, Math.PI],
+        y: [-1.5, 1.5],
+        piTicks: true,
+        fns: [
+          { f: (x) => Math.sign(x), tone: 'dim', label: 'kare dalga' },
+          { f: (x) => { let t = 0; for (let k = 1; k <= 25; k += 2) t += Math.sin(k * x) / k; return (4 / Math.PI) * t; }, tone: 'acc', label: 'Fourier (13 terim)' },
+        ],
+        segs: [{ a: [0.6, 1.18], b: [Math.PI, 1.18], tone: 'warn', dash: true, label: '1,18' }],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Noktasal: her $x$ için ayrı ayrı yakınsar.\n- Düzgün: $\\sup_x |f_n - f| \\to 0$.\n- Düzgün limit sürekliliği korur.\n\nKarıştırma: $x^n$, $[0, 1)$\'de $0$\'a **noktasal** yakınsar ama **düzgün** yakınsamaz.',
+      viz: {
+        t: 'table',
+        head: ['$f_n$, aralık', 'Noktasal', 'Düzgün'],
+        rows: [
+          ['$x^n$, $[0, \\frac{1}{2}]$', 'evet', 'evet'],
+          ['$x^n$, $[0, 1)$', 'evet', 'hayır'],
+          ['$\\frac{nx}{1 + n^2x^2}$, $\\mathbb{R}$', 'evet', 'hayır'],
+          ['$\\frac{x}{1 + nx^2}$, $[0, \\infty)$', 'evet', 'evet'],
+        ],
+      },
     },
   ],
   gens: [
@@ -969,6 +1365,28 @@ const fonksiyonDizisi: Lesson = {
 
 // ---------------------------------------------------------------- Ölçü ve Lebesgue integrali
 const RATS: [number, number][] = [[0, 1], [1, 1], [1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5]];
+/** a few rationals of [0, 1] (Dirichlet: value 1) and a few irrationals k√2 mod 1 (value 0) */
+const DIRICHLET_PTS = [
+  ...[0, 1, 1 / 2, 1 / 3, 2 / 3, 1 / 4, 3 / 4, 1 / 5, 2 / 5, 3 / 5, 4 / 5, 1 / 6, 5 / 6, 1 / 8, 3 / 8, 5 / 8, 7 / 8].map((x) => ({ x, y: 1, tone: 'acc' as const })),
+  ...Array.from({ length: 14 }, (_, k) => ({ x: ((k + 1) * Math.SQRT2) % 1, y: 0, tone: 'info' as const })),
+];
+const BUMP = (x: number) => 1 + 0.8 * Math.sin(3 * x);
+/** the parts of [0, 2] where BUMP ≥ c, read from a fine grid */
+const levelSet = (c: number): [number, number][] => {
+  const out: [number, number][] = [];
+  let start: number | null = null;
+  for (let i = 0; i <= 4000; i++) {
+    const x = (2 * i) / 4000;
+    const inside = BUMP(x) >= c;
+    if (inside && start === null) start = x;
+    if ((!inside || i === 4000) && start !== null) {
+      out.push([start, inside ? x : x - 2 / 4000]);
+      start = null;
+    }
+  }
+  return out;
+};
+const LEB_GAP = 2.4;
 
 const lebesgue: Lesson = {
   id: 'uni-lebesgue',
@@ -978,11 +1396,24 @@ const lebesgue: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Dirichlet fonksiyonu ($\\mathbb{Q}$\'da $1$, değilse $0$) Riemann integrallenemez. Ama rasyonel sayılar "az"dır: sayılabilirler, irrasyoneller değil.\n\nSezgi şunu söyler: bu fonksiyonun "alanı" $0$ olmalı. Bunu kesinleştirmek için kümelerin büyüklüğünü ölçmek gerekir.',
+      viz: { t: 'plot', x: [0, 1.05], y: [-0.15, 1.3], pts: DIRICHLET_PTS },
     },
     {
       k: 'explain',
       text: 'Aralığın uzunluğu $\\ell([a, b]) = b - a$. $A \\subseteq \\mathbb{R}$ için **Lebesgue dış ölçüsü**: $A$\'yı örten sayılabilir aralık ailelerinin toplam uzunluklarının infimumu.\n\n$$m^{*}(A) = \\inf \\Big\\{\\sum_k \\ell(I_k) : A \\subseteq \\bigcup_k I_k\\Big\\}$$\n\nÖlçülebilir kümelerde ayrık birleşimin ölçüsü, ölçülerin toplamıdır.',
       rule: 'Lebesgue ölçüsü: kümeyi sayılabilir aralıklarla ört, toplam uzunluğun en küçüğünü al. Ayrık birleşimde ölçüler toplanır.',
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [-0.2, 1],
+        segs: [
+          { a: [0.1, 0], b: [0.4, 0], tone: 'acc', label: 'A' },
+          { a: [0.6, 0], b: [0.7, 0], tone: 'acc', label: 'A' },
+          { a: [0.07, 0.4], b: [0.45, 0.4], tone: 'info', label: 'I₁' },
+          { a: [0.56, 0.4], b: [0.73, 0.4], tone: 'info', label: 'I₂' },
+        ],
+        vlines: [0.1, 0.4, 0.6, 0.7],
+      },
     },
     {
       k: 'example',
@@ -994,6 +1425,18 @@ const lebesgue: Lesson = {
         'Her $\\varepsilon$ için $m^{*} \\le \\varepsilon$. Demek ki $m^{*} = 0$.',
         'Aynı ispat her sayılabilir küme için çalışır.',
       ],
+      viz: {
+        t: 'grid',
+        w: 16,
+        h: 2,
+        rects: [
+          { x: 0, y: 0, w: 8, h: 2, tone: 'acc', label: 'ε/2' },
+          { x: 8, y: 0, w: 4, h: 2, tone: 'info', label: 'ε/4' },
+          { x: 12, y: 0, w: 2, h: 2, tone: 'acc', label: 'ε/8' },
+          { x: 14, y: 0, w: 1, h: 2, tone: 'info' },
+        ],
+        note: 'Bütün şerit ε uzunluğunda; parçalar onu hiç aşmaz.',
+      },
     },
     {
       k: 'explain',
@@ -1014,7 +1457,7 @@ const lebesgue: Lesson = {
           xLabel: 'x',
           yLabel: 'k',
         }),
-        caption: (e) => `$\\varepsilon = ${rd(e, 1)}$: ilk sekiz aralığın toplam uzunluğu $${rd(e * (1 - 1 / 256), 4)} < \\varepsilon$.`,
+        caption: (e) => `İlk sekiz aralık: toplam $${rd(e * (1 - 1 / 256), 4)} < \\varepsilon = ${rd(e, 1)}$`,
       },
     },
     {
@@ -1028,6 +1471,40 @@ const lebesgue: Lesson = {
       k: 'explain',
       text: 'Riemann tanım kümesini dilimler. **Lebesgue** değer eksenini dilimler: "$f$ hangi kümede $c$ değerini alıyor, o kümenin ölçüsü ne?"\n\n**Basit fonksiyon** $s = \\sum c_i \\mathbf{1}_{A_i}$ ($A_i$ üzerinde $c_i$) için $\\int s = \\sum c_i\\, m(A_i)$. $f \\ge 0$ için $\\int f$, $f$\'nin altındaki basit fonksiyonların integrallerinin supremumudur.',
       rule: 'Basit fonksiyonun Lebesgue integrali: $\\int \\sum c_i \\mathbf{1}_{A_i} = \\sum c_i\\, m(A_i)$. Değerler, aldıkları kümenin ölçüsüyle çarpılır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'n', min: 1, max: 12, step: 1, value: 4 },
+        view: (n) => {
+          const areas: Area[] = [];
+          for (let i = 0; i < n; i++) {
+            const a = (2 * i) / n;
+            const b = (2 * (i + 1)) / n;
+            areas.push({ f: () => infSup(BUMP, a, b)[0], from: a, to: b, tone: i % 2 ? 'info' : 'ok' });
+          }
+          const h = 2 / n;
+          for (let j = 1; j <= n; j++)
+            for (const [a, b] of levelSet(j * h)) areas.push({ f: () => j * h, g: () => (j - 1) * h, from: LEB_GAP + a, to: LEB_GAP + b, tone: j % 2 ? 'vio' : 'warn' });
+          return {
+            t: 'plot',
+            x: [0, 4.5],
+            y: [0, 2.5],
+            areas,
+            fns: [
+              { f: BUMP, from: 0, to: 2, tone: 'acc', label: 'sol: dikey (Riemann)' },
+              { f: (x) => BUMP(x - LEB_GAP), from: LEB_GAP, to: LEB_GAP + 2, tone: 'acc', label: 'sağ: yatay (Lebesgue)' },
+            ],
+            tick: 0.5,
+          };
+        },
+        caption: (n) => {
+          let r = 0;
+          for (let i = 0; i < n; i++) r += (2 / n) * infSup(BUMP, (2 * i) / n, (2 * (i + 1)) / n)[0];
+          let l = 0;
+          for (let j = 1; j <= n; j++) for (const [a, b] of levelSet((2 * j) / n)) l += (2 / n) * (b - a);
+          return `$n = ${n}$: sol $${rd(r, 2)}$, sağ $${rd(l, 2)}$ (gerçek $\\approx 2{,}01$)`;
+        },
+        play: true,
+      },
     },
     {
       k: 'example',
@@ -1039,6 +1516,15 @@ const lebesgue: Lesson = {
         'Riemann tanımsız bırakmıştı; Lebesgue $0$ verir, sezgiyle uyumlu.',
         'Riemann integrallenebilen her fonksiyonun Lebesgue integrali vardır ve aynı değerdir.',
       ],
+      viz: {
+        t: 'table',
+        head: ['Küme', 'Değer $c$', 'Ölçü $m$', '$c \\cdot m$'],
+        rows: [
+          ['rasyoneller', '$1$', '$0$', '$0$'],
+          ['irrasyoneller', '$0$', '$1$', '$0$'],
+          ['toplam', '', '$1$', '$0$'],
+        ],
+      },
     },
     {
       k: 'input',
@@ -1052,6 +1538,18 @@ const lebesgue: Lesson = {
       tag: 'dikkat',
       text: 'Ölçüsü $0$ olan küme boş olmak zorunda değil. $\\mathbb{Q}$ sonsuzdur; Cantor kümesi sayılamaz bile, yine de ölçüsü $0$.\n\nBir özellik ölçüsü $0$ olan bir küme dışında sağlanıyorsa "**hemen her yerde**" (h.h.y.) sağlanır denir. İki fonksiyon h.h.y. eşitse integralleri eşittir.',
       rule: 'Hemen her yerde: ölçüsü $0$ olan bir küme dışında. $f = g$ h.h.y. ise $\\int f = \\int g$.',
+      viz: {
+        t: 'plot',
+        x: [0, 1],
+        y: [0.4, 5.5],
+        segs: Array.from({ length: 5 }, (_, k) => k).flatMap((k) => {
+          let parts: [number, number][] = [[0, 1]];
+          for (let i = 0; i < k; i++) parts = parts.flatMap(([a, b]) => [[a, a + (b - a) / 3], [b - (b - a) / 3, b]] as [number, number][]);
+          return parts.map(([a, b]) => ({ a: [a, k + 1] as [number, number], b: [b, k + 1] as [number, number], tone: 'acc' as const }));
+        }),
+        yLabel: 'kat',
+        tick: 1,
+      },
     },
     {
       k: 'quiz',
@@ -1066,6 +1564,14 @@ const lebesgue: Lesson = {
       when: '1902',
       who: 'Henri Lebesgue',
       text: 'Lebesgue doktora tezinde ölçüyü ve yeni integrali tanımladı. Farkı şöyle anlattı: Riemann parayı cebinden çıktığı sırayla sayar; Lebesgue önce bozuklukları değerlerine göre ayırır, sonra her yığını sayar.\n\nYeni integral limitlerle çok daha uyumluydu.',
+      viz: {
+        t: 'table',
+        head: ['', 'Nasıl sayar?', 'Toplam'],
+        rows: [
+          ['Riemann', '$1 + 5 + 1 + 2 + 5 + 1$', '$15$'],
+          ['Lebesgue', '$3 \\cdot 1 + 1 \\cdot 2 + 2 \\cdot 5$', '$15$'],
+        ],
+      },
     },
     {
       k: 'explain',
