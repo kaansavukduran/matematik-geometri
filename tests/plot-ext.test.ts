@@ -1,0 +1,47 @@
+// The newer plot features: parametric curves, a region between two graphs, an arrow field, π ticks, equal axes.
+import { describe, expect, it } from 'vitest';
+import { vizHtml } from '../src/viz';
+
+const clean = (html: string) => expect(html).not.toMatch(/NaN|Infinity|undefined/);
+
+describe('plot: ek özellikler', () => {
+  it('parametrik eğri çizilir ve ok ucu alır', () => {
+    const html = vizHtml({ t: 'plot', x: [-2, 2], y: [-2, 2], equal: true, curves: [{ p: (t) => [Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], arrow: true, label: 'çember' }] });
+    clean(html);
+    expect(html).toContain('çember');
+    expect(html.match(/<path/g)!.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('equal: bir birim iki eksende aynı uzunlukta', () => {
+    const html = vizHtml({ t: 'plot', x: [0, 4], y: [0, 1], equal: true, segs: [{ a: [0, 0], b: [1, 0] }, { a: [0, 0], b: [0, 1] }] });
+    const seg = [...html.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)" stroke="var\(--tone-info\)"/g)].map((m) => m.slice(1).map(Number));
+    expect(seg).toHaveLength(2);
+    expect(Math.abs(seg[0][2] - seg[0][0])).toBeCloseTo(Math.abs(seg[1][3] - seg[1][1]), 1);
+  });
+
+  it('iki eğri arası bölge ve birden çok bölge boyanır', () => {
+    const html = vizHtml({ t: 'plot', x: [0, 2], y: [0, 4], area: { f: (x) => x * x, g: (x) => x, from: 0, to: 1 }, areas: [{ f: (x) => x, from: 1, to: 2, tone: 'info' }] });
+    clean(html);
+    expect(html.match(/fill-opacity="0.3"/g)).toHaveLength(2);
+  });
+
+  it('ok alanı: sıfır vektörde nokta, diğerlerinde ok', () => {
+    const html = vizHtml({ t: 'plot', x: [-1, 1], y: [-1, 1], field: { f: (x, y) => [-y, x], n: 5 } });
+    clean(html);
+    expect(html.match(/<line/g)!.length).toBeGreaterThan(20);
+  });
+
+  it('π ölçeği etiketleri yazar', () => {
+    const html = vizHtml({ t: 'plot', x: [-Math.PI, 2 * Math.PI], y: [-1.5, 1.5], piTicks: true, fns: [{ f: Math.sin }] });
+    expect(html).toContain('>π/2<');
+    expect(html).toContain('>3π/2<');
+    expect(html).toContain('>2π<');
+    expect(html).toContain('>−π<');
+  });
+
+  it('histogram sütunları bitişik', () => {
+    const html = vizHtml({ t: 'chart', kind: 'hist', data: [{ label: '0', value: 1 }, { label: '1', value: 3 }, { label: '2', value: 2 }] });
+    const xs = [...html.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    expect(xs[0][0] + xs[0][1]).toBeCloseTo(xs[1][0], 1);
+  });
+});

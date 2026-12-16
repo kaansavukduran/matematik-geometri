@@ -131,9 +131,20 @@ export interface Plot {
   y: [number, number];
   fns?: { f: (x: number) => number; label?: string; tone?: Tone; dash?: boolean; from?: number; to?: number }[];
   pts?: { x: number; y: number; label?: string; tone?: Tone; open?: boolean }[];
-  segs?: { a: [number, number]; b: [number, number]; tone?: Tone; dash?: boolean; label?: string }[];
-  /** the coloured region between the graph of f and the x axis */
-  area?: { f: (x: number) => number; from: number; to: number; tone?: Tone };
+  /** `arrow`: an arrow head at b (a vector) */
+  segs?: { a: [number, number]; b: [number, number]; tone?: Tone; dash?: boolean; label?: string; arrow?: boolean }[];
+  /** the coloured region between the graph of f and the x axis; with `g`: between the graphs of f and g */
+  area?: PlotArea;
+  /** more coloured regions (Riemann toplamı, iki eğri arası, olasılık) */
+  areas?: PlotArea[];
+  /** parametric curves: the point p(t) for t from t[0] to t[1] (çember, sarmal, karmaşık düzlemde yol) */
+  curves?: { p: (t: number) => [number, number]; t: [number, number]; tone?: Tone; dash?: boolean; label?: string; arrow?: boolean }[];
+  /** a field of small arrows: f(x, y) gives the direction (gradyan, yön alanı, akış). `n` = arrows in one row (default 11). */
+  field?: { f: (x: number, y: number) => [number, number]; n?: number; tone?: Tone };
+  /** the x axis is labelled in multiples of π (π/2, π, 3π/2, ...) */
+  piTicks?: boolean;
+  /** one unit has the same length on both axes (circles stay round) */
+  equal?: boolean;
   /** vertical / horizontal dashed helper lines */
   vlines?: number[];
   hlines?: number[];
@@ -143,9 +154,19 @@ export interface Plot {
   yLabel?: string;
 }
 
+export interface PlotArea {
+  f: (x: number) => number;
+  /** the other border of the region (default: the x axis) */
+  g?: (x: number) => number;
+  from: number;
+  to: number;
+  tone?: Tone;
+}
+
 export interface Chart {
   t: 'chart';
-  kind: 'bar' | 'line' | 'pie';
+  /** `hist`: bars without gaps (histogram) */
+  kind: 'bar' | 'line' | 'pie' | 'hist';
   data: { label: string; value: number }[];
   unit?: string;
   title?: string;
@@ -234,6 +255,8 @@ export interface Dyn {
   view: (v: number) => Exclude<Visual, Dyn>;
   /** a sentence under the drawing that changes with the slider */
   caption?: (v: number) => Md;
+  /** a play button next to the slider: the value runs from min to max (an animation) */
+  play?: boolean;
 }
 
 export type Visual = NumLine | FracViz | Blocks | Dots | ArrayViz | GridViz | Geo | Plot | Chart | TableViz | Balance | Clock | Venn | Formula | UnitCircle | Solid | Tree | Ruler | Dyn;

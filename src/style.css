@@ -214,6 +214,10 @@ button.crumb:hover { color: var(--fg); }
 .viz-cap p { margin: 0; }
 .viz-slider { flex: none; display: flex; align-items: center; gap: 10px; width: min(440px, 100%); font-size: 14px; color: #d9dbe4; }
 .viz-slider input { flex: 1; min-width: 0; accent-color: var(--acc2); min-block-size: 28px; }
+.viz-play { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--acc-btn); cursor: pointer; display: grid; place-items: center; }
+.viz-play:hover { background: var(--acc-btn2); }
+.viz-play::before { content: ''; width: 0; height: 0; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent #fff; margin-left: 3px; }
+.viz-play.on::before { width: 4px; height: 14px; border: 0; border-left: 4px solid #fff; border-right: 4px solid #fff; margin: 0; box-sizing: content-box; }
 .viz-slider output { font: 700 16px var(--mono); min-width: 4ch; text-align: right; color: #fff; }
 .viz-table { border-collapse: collapse; margin: 0 auto; font-size: 16px; }
 .viz-table th, .viz-table td { border: 1px solid rgba(255,255,255,.24); padding: 6px 12px; text-align: center; }
@@ -389,6 +393,7 @@ dialog.modal::backdrop { background: rgba(0,0,0,.6); }
   .crumb { min-height: 44px; min-width: 44px; }
   .link { min-height: 44px; display: inline-flex; align-items: center; }
   .viz-slider input { min-block-size: 44px; }
+  .viz-play { width: 44px; height: 44px; }
   .seg-o span { min-height: 44px; display: grid; place-items: center; }
   .tl-item { min-height: 44px; }
 }

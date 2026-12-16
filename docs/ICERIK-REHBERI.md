@@ -92,7 +92,7 @@ Zorunlu olanlar (kod denetler):
 { t: 'table', head?: ['$x$', '$y$'], rows: [['1', '3'], ['2', '5']] }   // hücreler Md
 { t: 'formula', tex: 'a^2 + b^2 = c^2', note?: 'Dik üçgende' }   // büyük formül
 { t: 'venn', sets: ['A', 'B'], regions: { a: '5', ab: '3', b: '4', out: '2' }, shade: ['ab'] }  // 2 veya 3 küme; bölgeler: a b c ab ac bc abc out
-{ t: 'chart', kind: 'bar' | 'line' | 'pie', data: [{ label: 'Elma', value: 5 }], unit?, title? }
+{ t: 'chart', kind: 'bar' | 'line' | 'pie' | 'hist', data: [{ label: 'Elma', value: 5 }], unit?, title? }
 { t: 'tree', root: { label: '60', kids: [{ label: '2', tone: 'ok' }, { label: '30', kids: [...] }] } }  // çarpan ağacı; edge: dal üstü yazı (olasılık ağacı)
 { t: 'ucircle', deg: 130, show: ['sin', 'cos'] }          // birim çember
 { t: 'solid', kind: 'cube' | 'prism' | 'cylinder' | 'cone' | 'sphere' | 'pyramid', labels: { w, d, h, r, s } }
@@ -102,7 +102,14 @@ Zorunlu olanlar (kod denetler):
   fns: [{ f: (x) => x * x - 2, label: 'y = x² − 2', tone?, dash?, from?, to? }],
   pts: [{ x: 0, y: -2, label: 'T', open?: true }],
   segs: [{ a: [0, 0], b: [2, 3], dash: true }],
+  segs: [{ a: [0, 0], b: [2, 3], dash: true, arrow?: true }],   // arrow: b ucunda ok (vektör)
   area: { f: (x) => x * x, from: 1, to: 3 },             // eğri ile x ekseni arası boyanır
+  area: { f: (x) => x, g: (x) => x * x, from: 0, to: 1 },   // g varsa: iki eğri arası
+  areas: [{ f, from, to, tone? }, ...],                  // birden çok bölge (Riemann dikdörtgenleri, olasılık)
+  curves: [{ p: (t) => [Math.cos(t), Math.sin(t)], t: [0, 2 * Math.PI], arrow?, label?, tone?, dash? }],   // parametrik eğri
+  field: { f: (x, y) => [-y, x], n?: 11, tone? },        // ok alanı: gradyan, yön alanı, akış (oklar eş boydadır, yalnız yönü gösterir)
+  piTicks?: true,                                        // x ekseni π/2, π, 3π/2 ... ile etiketlenir
+  equal?: true,                                          // iki eksende bir birim eş uzunlukta (çember yuvarlak kalır)
   vlines: [1], hlines: [2], tick?, xLabel?, yLabel? }
 
 // Geometri çizimi. Koordinatlar matematikteki gibi: x sağa, y yukarı. Çizim kendiliğinden ölçeklenir.
@@ -112,7 +119,8 @@ Zorunlu olanlar (kod denetler):
   segs: ['AB', { s: 'BC', label: 'x', dash?, tick?: 1, arrow? }],   // tick: eş kenar işareti
   lines: ['AB', { l: 'CD', ray: true }],                // sonsuz doğru / ışın
   circles: [{ c: 'O', r: 3 }, { c: 'O', through: 'A' }],
-  arcs: [{ c: 'O', from: 'A', to: 'B', label? }],       // saat yönünün tersine
+  arcs: [{ c: 'O', from: 'A', to: 'B', label?, sector?: true }],   // saat yönünün tersine; sector: dilim boyanır
+  ellipses: [{ c: 'O', rx: 3, ry: 1, fill?, tone?, dash? }],   // eksenlere paralel elips
   angles: ['ABC', { a: 'ABC', label: '60°' }],          // B köşesindeki açı (BA ile BC arası)
   rights: ['BAC'],                                      // A köşesine dik açı işareti
   texts: [{ at: [1, 1], s: '12 cm²' }],
@@ -123,7 +131,8 @@ Zorunlu olanlar (kod denetler):
 // Sürgülü çizim: öğrenci bir sayıyı değiştirir, çizim ve alt yazı değişir
 { t: 'dyn', param: { label: 'Adım', min: 1, max: 6, step?: 1, value: 2, unit? },
   view: (v) => ({ t: 'numline', min: 0, max: 24, jumps: [...] }),
-  caption: (v) => `...` }
+  caption: (v) => `...`,
+  play?: true }                                          // oynat düğmesi: değer min'den max'a kendiliğinden yürür (animasyon)
 ```
 
 Kurallar:
@@ -132,6 +141,7 @@ Kurallar:
 - Etiket kısa olsun: `'5 cm'`, `'x'`, `'60°'`, `'?'`. Etikette LaTeX yok; düz metin ve Unicode (`²`, `√`, `π`, `α`, `β`, `θ`) kullan.
 - Bir çizimde en çok ~7 öğe. Kalabalık çizim öğretmez.
 - Her derste en az bir `dyn` (sürgü) olması iyidir; zorunlu değildir. Fikir "değişince ne olur?" sorusuna uyuyorsa kullan.
+- `play: true` yalnız hareketin kendisi öğretiyorsa: bir noktanın eğri üzerinde yürümesi, bir algoritmanın adımları, bir toplamın terim terim büyümesi, bir limitin yaklaşması. Adım sayısı 8–150 arası olsun (az adım: kare kare ilerler; çok adım: akıcı hareket).
 - Soru üreteçlerinde de `viz` kullanabilirsin (özellikle geometri, grafik, kesir, sayı doğrusu).
 
 ## 6. Tarih ve kullanım adımları

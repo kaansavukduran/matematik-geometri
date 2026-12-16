@@ -88,6 +88,45 @@ export function renderViz(v: Visual): HTMLElement {
   range.addEventListener('input', draw);
   draw();
   box.append(pic, cap, label);
+  if (v.play) {
+    // the animation: the value walks from min to max in about 5 seconds; a press on the slider stops it
+    const step = v.param.step ?? 1;
+    const count = Math.max(1, Math.round((v.param.max - v.param.min) / step));
+    const every = Math.min(700, Math.max(50, 5000 / count));
+    const jump = Math.max(1, Math.ceil(count / (5000 / every)));
+    let timer = 0;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'viz-play';
+    const set = (on: boolean) => {
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-label', on ? 'Durdur' : 'Oynat');
+      btn.title = on ? 'Durdur' : 'Oynat';
+    };
+    const stop = () => {
+      clearInterval(timer);
+      timer = 0;
+      set(false);
+    };
+    btn.addEventListener('click', () => {
+      if (timer) return stop();
+      if (Number(range.value) >= v.param.max) range.value = String(v.param.min);
+      set(true);
+      draw();
+      timer = window.setInterval(() => {
+        // the board was replaced: the animation ends
+        if (!box.isConnected) return stop();
+        const next = Math.min(v.param.max, Number(range.value) + jump * step);
+        range.value = String(next);
+        draw();
+        if (next >= v.param.max) stop();
+      }, every);
+    });
+    range.addEventListener('pointerdown', stop);
+    range.addEventListener('keydown', stop);
+    set(false);
+    label.prepend(btn);
+  }
   return box;
 }
 

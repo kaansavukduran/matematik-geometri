@@ -13,9 +13,20 @@ export function plot(v: Plot): string {
   const pb = 22;
   const [x0, x1] = v.x;
   const [y0, y1] = v.y;
-  const X = (x: number) => pl + ((x - x0) / (x1 - x0)) * (W - pl - pr);
-  const Y = (y: number) => pt + ((y1 - y) / (y1 - y0)) * (H - pt - pb);
-  const tx = v.tick ?? niceStep(x1 - x0, 8);
+  // `equal`: the same length for one unit on both axes; the picture is centred in the free room
+  let ox = 0;
+  let oy = 0;
+  let kx = (W - pl - pr) / (x1 - x0);
+  let ky = (H - pt - pb) / (y1 - y0);
+  if (v.equal) {
+    const k = Math.min(kx, ky);
+    ox = ((kx - k) * (x1 - x0)) / 2;
+    oy = ((ky - k) * (y1 - y0)) / 2;
+    kx = ky = k;
+  }
+  const X = (x: number) => pl + ox + (x - x0) * kx;
+  const Y = (y: number) => pt + oy + (y1 - y) * ky;
+  const tx = v.piTicks ? (x1 - x0 > 5 * Math.PI ? Math.PI : Math.PI / 2) : (v.tick ?? niceStep(x1 - x0, 8));
   const ty = v.tick ?? niceStep(y1 - y0, 7);
   const clip = nextId('pc');
   let s = `<clipPath id="${clip}"><rect x="${r2(X(x0))}" y="${r2(Y(y1))}" width="${r2(X(x1) - X(x0))}" height="${r2(Y(y0) - Y(y1))}"/></clipPath>`;
@@ -31,24 +42,53 @@ export function plot(v: Plot): string {
   s += text(X(ay) + 8, Y(y1) - 2, v.yLabel ?? 'y', { size: 11, tone: 'dim', anchor: 'start' });
   for (let x = Math.ceil(x0 / tx) * tx; x <= x1 + 1e-9; x += tx) {
     if (Math.abs(x) < 1e-9 && ay === 0 && x0 < 0) continue;
-    s += line(X(x), Y(ax) - 3, X(x), Y(ax) + 3, { w: 1 }) + text(X(x), Y(ax) + 14, num(x), { size: 10, tone: 'dim' });
+    s += line(X(x), Y(ax) - 3, X(x), Y(ax) + 3, { w: 1 }) + text(X(x), Y(ax) + 14, v.piTicks ? piLabel(x) : num(x), { size: 10, tone: 'dim' });
   }
   for (let y = Math.ceil(y0 / ty) * ty; y <= y1 + 1e-9; y += ty) {
     if (Math.abs(y) < 1e-9) continue;
     s += line(X(ay) - 3, Y(y), X(ay) + 3, Y(y), { w: 1 }) + text(X(ay) - 6, Y(y) + 3.5, num(y), { size: 10, tone: 'dim', anchor: 'end' });
   }
-  // area under a graph
-  if (v.area) {
-    const { f, from, to } = v.area;
+  // coloured regions: under a graph, or between two graphs
+  for (const ar of [...(v.area ? [v.area] : []), ...(v.areas ?? [])]) {
+    const { f, g, from, to } = ar;
     const n = 80;
-    let d = `M${r2(X(from))} ${r2(Y(0))}`;
+    const span = y1 - y0;
+    const yy = (y: number) => r2(Y(Number.isFinite(y) ? Math.min(Math.max(y, y0 - span), y1 + span) : 0));
+    let d = '';
     for (let i = 0; i <= n; i++) {
       const x = from + ((to - from) * i) / n;
-      const y = f(x);
-      d += `L${r2(X(x))} ${r2(Y(Number.isFinite(y) ? Math.min(Math.max(y, y0 - (y1 - y0)), y1 + (y1 - y0)) : 0))}`;
+      d += `${i ? 'L' : 'M'}${r2(X(x))} ${yy(f(x))}`;
     }
-    d += `L${r2(X(to))} ${r2(Y(0))}Z`;
-    s += `<g clip-path="url(#${clip})">${path(d, { tone: v.area.tone ?? 'ok', fill: col(v.area.tone ?? 'ok'), op: 0.3, w: 0 })}</g>`;
+    for (let i = n; i >= 0; i--) {
+      const x = from + ((to - from) * i) / n;
+      d += `L${r2(X(x))} ${yy(g ? g(x) : 0)}`;
+    }
+    s += `<g clip-path="url(#${clip})">${path(d + 'Z', { tone: ar.tone ?? 'ok', fill: col(ar.tone ?? 'ok'), op: 0.3, w: 0 })}</g>`;
+  }
+  // a field of arrows with one length: only the direction is shown
+  if (v.field) {
+    const n = Math.min(Math.max(Math.round(v.field.n ?? 11), 3), 17);
+    const m = Math.max(3, Math.round((n * (Y(y0) - Y(y1))) / (X(x1) - X(x0))));
+    const len = Math.min((X(x1) - X(x0)) / n, (Y(y0) - Y(y1)) / m) * 0.36;
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        const x = x0 + ((i + 0.5) * (x1 - x0)) / n;
+        const y = y0 + ((j + 0.5) * (y1 - y0)) / m;
+        const [u, w] = v.field.f(x, y);
+        const dx = u * kx;
+        const dy = -w * ky;
+        const q = Math.hypot(dx, dy);
+        const cx = X(x);
+        const cy = Y(y);
+        if (!Number.isFinite(q)) continue;
+        if (q < 1e-9) {
+          s += circle(cx, cy, 1.4, { tone: v.field.tone ?? 'dim', fill: col(v.field.tone ?? 'dim'), w: 0 });
+          continue;
+        }
+        const ux = (dx / q) * len;
+        const uy = (dy / q) * len;
+        s += line(cx - ux, cy - uy, cx + ux, cy + uy, { tone: v.field.tone ?? 'dim', w: 1.1 }) + arrowHead(cx + ux, cy + uy, Math.atan2(uy, ux), v.field.tone ?? 'dim', 3.4);
+      }
   }
   for (const x of v.vlines ?? []) s += line(X(x), Y(y0), X(x), Y(y1), { tone: 'dim', dash: true, w: 1.2 });
   for (const y of v.hlines ?? []) s += line(X(x0), Y(y), X(x1), Y(y), { tone: 'dim', dash: true, w: 1.2 });
@@ -80,8 +120,31 @@ export function plot(v: Plot): string {
     if (d) s += `<g clip-path="url(#${clip})">${path(d, { tone, w: 2.2, dash: fn.dash })}</g>`;
     if (fn.label) legend.push([fn.label, tone, !!fn.dash]);
   });
+  // parametric curves
+  (v.curves ?? []).forEach((c, i) => {
+    const tone = c.tone ?? FN_TONES[((v.fns?.length ?? 0) + i) % FN_TONES.length];
+    const n = 300;
+    let d = '';
+    let pen = false;
+    let last: [number, number, number] | null = null;
+    for (let k = 0; k <= n; k++) {
+      const [x, y] = c.p(c.t[0] + ((c.t[1] - c.t[0]) * k) / n);
+      const ok = Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 1e6 && Math.abs(y) < 1e6;
+      if (ok) {
+        const px = X(x);
+        const py = Y(y);
+        if (pen && last) last = [px, py, Math.hypot(px - last[0], py - last[1]) > 0.05 ? Math.atan2(py - last[1], px - last[0]) : last[2]];
+        else last = [px, py, 0];
+        d += `${pen ? 'L' : 'M'}${r2(px)} ${r2(py)}`;
+      }
+      pen = ok;
+    }
+    if (d) s += `<g clip-path="url(#${clip})">${path(d, { tone, w: 2.2, dash: c.dash })}${c.arrow && last ? arrowHead(last[0], last[1], last[2], tone, 7) : ''}</g>`;
+    if (c.label) legend.push([c.label, tone, !!c.dash]);
+  });
   for (const g of v.segs ?? []) {
     s += line(X(g.a[0]), Y(g.a[1]), X(g.b[0]), Y(g.b[1]), { tone: g.tone ?? 'info', dash: g.dash, w: 1.8 });
+    if (g.arrow && (g.a[0] !== g.b[0] || g.a[1] !== g.b[1])) s += arrowHead(X(g.b[0]), Y(g.b[1]), Math.atan2(Y(g.b[1]) - Y(g.a[1]), X(g.b[0]) - X(g.a[0])), g.tone ?? 'info', 7);
     if (g.label) s += text((X(g.a[0]) + X(g.b[0])) / 2 + 8, (Y(g.a[1]) + Y(g.b[1])) / 2 - 6, g.label, { size: 12, tone: g.tone ?? 'info', bold: true, halo: true });
   }
   for (const p of v.pts ?? []) {
@@ -93,6 +156,16 @@ export function plot(v: Plot): string {
     s += line(pl + 8, ly, pl + 26, ly, { tone, w: 2.2, dash }) + text(pl + 31, ly + 4, label, { size: 11.5, tone, anchor: 'start', bold: true, halo: true });
   });
   return svg(W, H, s, 'Koordinat düzleminde grafik');
+}
+
+/** k·π/2 as text: 0, π/2, π, 3π/2, −2π */
+function piLabel(x: number): string {
+  const k = Math.round(x / (Math.PI / 2));
+  if (k === 0) return '0';
+  const sign = k < 0 ? '−' : '';
+  const a = Math.abs(k);
+  if (a % 2 === 0) return `${sign}${a === 2 ? '' : a / 2}π`;
+  return `${sign}${a === 1 ? '' : a}π/2`;
 }
 
 export function chart(v: Chart): string {
@@ -135,9 +208,9 @@ export function chart(v: Chart): string {
   }
   s += line(pl, Y(0), W - 8, Y(0), { w: 1.3 }) + line(pl, top - 4, pl, Y(0), { w: 1.3 });
   const slot = (W - 8 - pl) / data.length;
-  if (v.kind === 'bar') {
+  if (v.kind === 'bar' || v.kind === 'hist') {
     data.forEach((d, i) => {
-      const bw = Math.min(40, slot * 0.62);
+      const bw = v.kind === 'hist' ? slot : Math.min(40, slot * 0.62);
       const x = pl + slot * i + (slot - bw) / 2;
       s += rect(x, Y(d.value), bw, Y(0) - Y(d.value), { tone: 'acc', fill: col('acc'), op: 0.75, rx: 2, w: 1.2 });
       s += text(x + bw / 2, Y(d.value) - 5, num(d.value), { size: 11, bold: true });
@@ -158,7 +231,7 @@ export function chart(v: Chart): string {
     });
   }
   if (v.unit) s += text(pl - 4, top - 10, v.unit, { size: 10, tone: 'dim', anchor: 'start' });
-  return svg(W, H, s, v.title ?? (v.kind === 'bar' ? 'Sütun grafiği' : 'Çizgi grafiği'));
+  return svg(W, H, s, v.title ?? (v.kind === 'bar' ? 'Sütun grafiği' : v.kind === 'hist' ? 'Histogram' : 'Çizgi grafiği'));
 }
 
 export function ucircle(v: UnitCircle): string {
