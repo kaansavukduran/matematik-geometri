@@ -54,6 +54,7 @@ const vektorler: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir uçak kuzeye uçuyor, rüzgâr doğudan batıya esiyor. Uçak gerçekte nereye gider?\n\n"Saatte 300 km" demek yetmez; **hangi yöne** olduğu da gerekir. Hem büyüklüğü hem yönü olan niceliklere **vektör** denir: hız, kuvvet, yer değiştirme.',
+      viz: { t: 'geo', pts: { O: [0, 0], N: [0, 3], G: [-1, 3] }, segs: [{ s: 'ON', arrow: true, tone: 'info', label: 'uçak' }, { s: 'NG', arrow: true, tone: 'ok', label: 'rüzgâr' }, { s: 'OG', arrow: true, tone: 'acc', label: 'gerçek yol' }], hide: ['O', 'N', 'G'], note: 'Şekil ölçekli değildir.' },
     },
     {
       k: 'explain',
@@ -72,6 +73,7 @@ const vektorler: Lesson = {
       text: '$\\vec u = (2, -1)$ ve $\\vec v = (-3, 4)$ ise $\\vec u + \\vec v$ nedir?',
       options: ['$(5, -5)$', '$(-1, 3)$', '$(-6, -4)$', '$(1, 3)$', '$(-1, 5)$'],
       answer: 1,
+      viz: arrows([{ v: [2, -1], name: 'U', tone: 'info' }, { v: [-3, 4], name: 'V', tone: 'ok' }]),
       why: '$(2 + (-3), \\; -1 + 4) = (-1, 3)$. $(5, -5)$ çıkarma yapılmış; $(-6, -4)$ bileşenler çarpılmış.',
     },
     {
@@ -89,17 +91,45 @@ const vektorler: Lesson = {
       k: 'input',
       text: '$\\vec v = (-5, 12)$ vektörünün uzunluğu kaçtır?',
       answer: 13,
+      viz: { t: 'geo', axes: true, pts: { O: [0, 0], P: [-5, 0], V: [-5, 12] }, segs: [{ s: 'OV', arrow: true, tone: 'warn', label: '?' }, { s: 'OP', dash: true, label: '5' }, { s: 'PV', dash: true, label: '12' }], rights: ['OPV'], hide: ['O', 'P'] },
       hints: ['$|\\vec v| = \\sqrt{a^2 + b^2}$', '$(-5)^2 = 25$ ve $12^2 = 144$.'],
       solution: '$|\\vec v| = \\sqrt{25 + 144} = \\sqrt{169} = 13$. Eksi işareti kare alınınca kaybolur: uzunluk negatif olmaz.',
     },
     {
       k: 'explain',
-      text: '$\\vec u = (a, b)$ ve $\\vec v = (c, d)$ için **iç çarpım** bir sayıdır:\n\n$$\\vec u \\cdot \\vec v = ac + bd$$\n\nÖrnek: $(3, 1) \\cdot (1, 2) = 3 + 2 = 5$. Bu sayı, iki okun arasındaki açıyı söyler.',
+      text: '$\\vec u = (a, b)$ ve $\\vec v = (c, d)$ için **iç çarpım** bir sayıdır: $\\vec u \\cdot \\vec v = ac + bd$.\n\nÖrnek: $(3, 1) \\cdot (1, 2) = 3 + 2 = 5$. Bu sayı, iki okun arasındaki açıyı söyler. Tahtada açıyı değiştir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'θ', min: 0, max: 180, step: 15, value: 45, unit: '°' },
+        view: (deg) => {
+          const a = Math.atan2(1, 3);
+          const t = (deg * Math.PI) / 180;
+          const r5 = Math.sqrt(5);
+          return {
+            t: 'plot',
+            x: [-2.5, 3.5],
+            y: [-1, 2.5],
+            equal: true,
+            segs: [
+              { a: [0, 0], b: [3, 1], arrow: true, tone: 'acc', label: 'u' },
+              { a: [0, 0], b: [r5 * Math.cos(a + t), r5 * Math.sin(a + t)], arrow: true, tone: 'info', label: 'v' },
+            ],
+            curves: deg > 0 ? [{ p: (s) => [0.8 * Math.cos(s), 0.8 * Math.sin(s)], t: [a, a + t], tone: 'dim' }] : [],
+          };
+        },
+        caption: (deg) => {
+          const d = Math.round(Math.sqrt(50) * Math.cos((deg * Math.PI) / 180) * 100) / 100 + 0;
+          const what = deg === 0 ? ' > 0$: oklar aynı yönde' : deg === 180 ? ' < 0$: oklar zıt yönde' : d > 0 ? ' > 0$: dar açı' : d < 0 ? ' < 0$: geniş açı' : '$: iki ok dik';
+          return `$\\theta = ${deg}^\\circ$: $\\vec u \\cdot \\vec v = ${tex(d)}${what}.`;
+        },
+        play: true,
+      },
       rule: 'İç çarpım: $(a, b) \\cdot (c, d) = ac + bd$. Sonuç bir sayıdır.',
     },
     {
       k: 'example',
       text: 'İspat: $\\vec u \\cdot \\vec v = |\\vec u| \\, |\\vec v| \\cos\\theta$ ($\\theta$: iki ok arasındaki açı). Sonuç: dik olmak $\\vec u \\cdot \\vec v = 0$ demektir.',
+      viz: { t: 'geo', pts: { O: [0, 0], U: [3, 1], V: [1, 2] }, segs: [{ s: 'OU', arrow: true, tone: 'acc', label: 'u' }, { s: 'OV', arrow: true, tone: 'info', label: 'v' }, { s: 'VU', arrow: true, dash: true, tone: 'dim', label: 'u − v' }], angles: [{ a: 'UOV', label: 'θ' }], hide: ['O', 'U', 'V'] },
       lines: [
         'Okların uçlarını birleştir: üçgenin üçüncü kenarı $\\vec u - \\vec v = (a - c, b - d)$.',
         'Bileşenlerle: $|\\vec u - \\vec v|^2 = (a-c)^2 + (b-d)^2 = |\\vec u|^2 + |\\vec v|^2 - 2(ac + bd)$',
@@ -112,6 +142,7 @@ const vektorler: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Uzunluklar toplanmaz. $(3, 0) + (0, 4) = (3, 4)$ ve uzunluğu $5$, $3 + 4 = 7$ değil. Üçgende bir kenar öteki ikisinin toplamından kısadır: $|\\vec u + \\vec v| \\le |\\vec u| + |\\vec v|$.\n\nİç çarpımın sonucu da vektör değil, bir sayıdır.',
+      viz: { t: 'geo', axes: true, pts: { O: [0, 0], A: [3, 0], B: [3, 4] }, segs: [{ s: 'OA', arrow: true, tone: 'info', label: '3' }, { s: 'AB', arrow: true, tone: 'ok', label: '4' }, { s: 'OB', arrow: true, tone: 'acc', label: '5' }], hide: ['O', 'A', 'B'] },
       rule: 'Üçgen eşitsizliği: $|\\vec u + \\vec v| \\le |\\vec u| + |\\vec v|$.',
     },
     {
@@ -247,6 +278,7 @@ const matrisler: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir sistem:\n\n$$2x + 3y = 8$$\n\n$$x - y = -1$$\n\nBilinmeyen adlarını sil; geriye yalnız katsayılar kalır. Bütün bilgi bu sayılarda ve **yerlerinde**. Sayıları bir tabloya diz, tabloyla hesap yap.',
+      viz: { t: 'table', head: ['$x$', '$y$', 'sağ taraf'], rows: [['$2$', '$3$', '$8$'], ['$1$', '$-1$', '$-1$']] },
     },
     {
       k: 'explain',
@@ -275,11 +307,13 @@ const matrisler: Lesson = {
     {
       k: 'explain',
       text: 'Matris ile vektörün çarpımı: her **satırın**, vektörle iç çarpımı.\n\n$$\\begin{pmatrix} 2 & 3 \\\\ 1 & -1 \\end{pmatrix} \\begin{pmatrix} x \\\\ y \\end{pmatrix} = \\begin{pmatrix} 2x + 3y \\\\ x - y \\end{pmatrix}$$\n\nBöylece sistem kısaca $A\\vec x = \\vec b$ olur: $\\vec b = (8, -1)$.',
+      viz: { t: 'table', head: ['$A$\'nın satırı', '$\\cdot \\, (x, y)$'], rows: [['$(2, 3)$', '$2x + 3y$'], ['$(1, -1)$', '$x - y$']] },
       rule: '$A\\vec x$: $A$\'nın her satırı ile $\\vec x$\'in iç çarpımı. Her denklem sistemi $A\\vec x = \\vec b$ biçiminde yazılır.',
     },
     {
       k: 'example',
       text: `$A = ${mat([[2, 3], [1, -1]])}$ ve $\\vec x = ${col([1, 2])}$ için $A\\vec x$\'i hesapla. Sistemin çözümü bu mu?`,
+      viz: { t: 'plot', x: [-1, 4], y: [-1, 5], fns: [{ f: (x) => (8 - 2 * x) / 3, label: '2x + 3y = 8', tone: 'info' }, { f: (x) => x + 1, label: 'x − y = −1', tone: 'ok' }], pts: [{ x: 1, y: 2, label: '(1, 2)', tone: 'acc' }] },
       lines: [
         '1. satır: $(2, 3) \\cdot (1, 2) = 2 \\cdot 1 + 3 \\cdot 2 = 8$',
         '2. satır: $(1, -1) \\cdot (1, 2) = 1 - 2 = -1$',
@@ -297,17 +331,19 @@ const matrisler: Lesson = {
     {
       k: 'explain',
       text: 'Köşegeninde $1$, başka her yerde $0$ olan kare matrise **birim matris** denir: $I$.\n\n$I\\vec x = \\vec x$. Neden? $I$\'nın $i$. satırında yalnız $i$. yerde $1$ var. Bu satır, $\\vec x$\'ten yalnız $i$. bileşeni seçer.',
-      viz: { t: 'formula', tex: `I = ${mat([[1, 0, 0], [0, 1, 0], [0, 0, 1]])}`, note: '$3 \\times 3$ birim matris' },
+      viz: { t: 'table', head: ['$I$\'nın satırı', '$\\cdot \\, (x, y, z)$'], rows: [['$(1, 0, 0)$', '$x$'], ['$(0, 1, 0)$', '$y$'], ['$(0, 0, 1)$', '$z$']] },
       rule: 'Birim matris $I$: köşegende $1$, başka yerde $0$. Her $\\vec x$ için $I\\vec x = \\vec x$.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Boyutlar uymalı. $2 \\times 3$ bir matrisle $3 \\times 2$ bir matris toplanmaz.\n\n$A\\vec x$ için $A$\'nın **sütun** sayısı, $\\vec x$\'in bileşen sayısına eşit olmalı. Sonuç vektörün bileşen sayısı ise $A$\'nın **satır** sayısıdır.',
+      viz: { t: 'table', head: ['$A$', '$\\vec x$', '$A\\vec x$'], rows: [['$m \\times n$', '$n$ bileşen', '$m$ bileşen'], ['$2 \\times 3$', '$3$ bileşen', '$2$ bileşen']] },
     },
     {
       k: 'quiz',
       text: '$A$ matrisi $4 \\times 3$ boyutlu. $A\\vec x$ çarpımı tanımlıysa $\\vec x$ ve $A\\vec x$ kaçar bileşenlidir?',
+      viz: { t: 'array', rows: 4, cols: 3 },
       options: ['$\\vec x$: 4, $A\\vec x$: 3', '$\\vec x$: 3, $A\\vec x$: 3', '$\\vec x$: 3, $A\\vec x$: 4', '$\\vec x$: 4, $A\\vec x$: 4', '$\\vec x$: 12, $A\\vec x$: 1'],
       answer: 2,
       why: 'Her satır $\\vec x$ ile iç çarpılır: satırda $3$ sayı var, $\\vec x$ de $3$ bileşenli olmalı. $4$ satır, $4$ iç çarpım verir: $A\\vec x$ $4$ bileşenli.',
@@ -440,6 +476,15 @@ const carpim: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir oyunda karakteri önce $90^\\circ$ döndürüp sonra aynada yansıtıyorsun. Her karede milyonlarca nokta için iki ayrı hesap mı yapılmalı?\n\nİki işlemi **tek** matrise toplayabilirsek bir hesap yeter. Bunun yolu matris çarpımıdır.',
+      viz: {
+        t: 'geo',
+        axes: true,
+        pts: { A: [1, 0], B: [3, 0], C: [1, 2], P: [0, 1], Q: [0, 3], R: [-2, 1], K: [0, -1], L: [0, -3], M: [-2, -1] },
+        polys: [{ p: 'ABC', fill: 'info' }, { p: 'PQR', fill: 'ok' }, { p: 'KLM', fill: 'acc' }],
+        hide: ['A', 'B', 'C', 'P', 'Q', 'R', 'K', 'L', 'M'],
+        texts: [{ at: [2.3, 1.3], s: '1', tone: 'info' }, { at: [-1.6, 2.3], s: '2', tone: 'ok' }, { at: [-1.6, -2.3], s: '3', tone: 'acc' }],
+        note: '1 → 2: 90° döndürme; 2 → 3: x eksenine göre yansıma.',
+      },
     },
     {
       k: 'explain',
@@ -466,6 +511,7 @@ const carpim: Lesson = {
           ];
           return { ...beforeAfter(R), note: `θ = ${deg}°` };
         },
+        play: true,
         caption: (deg) => `Döndürme matrisi: $\\begin{pmatrix} \\cos ${deg}^\\circ & -\\sin ${deg}^\\circ \\\\ \\sin ${deg}^\\circ & \\cos ${deg}^\\circ \\end{pmatrix}$`,
       },
       rule: '$\\theta$ kadar döndürme: $\\begin{pmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{pmatrix}$',
@@ -475,16 +521,27 @@ const carpim: Lesson = {
       text: `$90^\\circ$ döndürme matrisi $${mat(ROT90)}$. $(3, 1)$ noktası nereye gider?`,
       options: ['$(1, 3)$', '$(-1, 3)$', '$(1, -3)$', '$(-3, -1)$', '$(3, -1)$'],
       answer: 1,
+      viz: { t: 'geo', axes: true, pts: { O: [0, 0], P: [3, 1] }, segs: [{ s: 'OP', arrow: true, tone: 'info' }], circles: [{ c: 'O', through: 'P', dash: true, tone: 'dim' }], hide: ['O'] },
       why: '1. satır: $0 \\cdot 3 + (-1) \\cdot 1 = -1$. 2. satır: $1 \\cdot 3 + 0 \\cdot 1 = 3$. Sonuç $(-1, 3)$. $(1, -3)$ ise saat yönünde döndürmedir.',
     },
     {
       k: 'explain',
       text: 'Önce $B$, sonra $A$ uygula: $A(B\\vec p)$. Bunu tek bir matris yapar: $AB$. Elemanları **satır × sütun** kuralıyla bulunur:\n\n$(AB)_{ij}$ $=$ $A$\'nın $i$. satırı ile $B$\'nin $j$. sütununun iç çarpımı.',
+      viz: {
+        t: 'geo',
+        axes: true,
+        pts: { O: [0, 0], P: [2, 1], Q: [-1, 2], S: [-2, 4] },
+        segs: [{ s: 'OP', arrow: true, tone: 'info' }, { s: 'OQ', arrow: true, tone: 'ok' }, { s: 'OS', arrow: true, tone: 'acc' }, { s: 'PQ', dash: true, tone: 'dim', label: 'B' }, { s: 'QS', dash: true, tone: 'dim', label: 'A' }],
+        hide: ['O', 'P', 'Q', 'S'],
+        texts: [{ at: [2.3, 0.6], s: 'p', tone: 'info' }, { at: [-1.6, 1.6], s: 'Bp', tone: 'ok' }, { at: [-2.7, 4], s: 'ABp', tone: 'acc' }],
+        note: 'B: 90° döndürme, A: 2 kat büyütme.',
+      },
       rule: '$(AB)_{ij}$: $A$\'nın $i$. satırı ile $B$\'nin $j$. sütununun iç çarpımı. $AB$ önce $B$\'yi, sonra $A$\'yı uygular.',
     },
     {
       k: 'example',
       text: `$A = ${mat([[1, 2], [3, 4]])}$ ve $B = ${mat([[0, 1], [5, -1]])}$ için $AB$\'yi hesapla.`,
+      viz: { t: 'table', head: ['', 'sütun $(0, 5)$', 'sütun $(1, -1)$'], rows: [['satır $(1, 2)$', '$10$', '$-1$'], ['satır $(3, 4)$', '$20$', '$-1$']] },
       lines: [
         '$(1, 1)$: 1. satır $\\cdot$ 1. sütun $= 1 \\cdot 0 + 2 \\cdot 5 = 10$',
         '$(1, 2)$: 1. satır $\\cdot$ 2. sütun $= 1 \\cdot 1 + 2 \\cdot (-1) = -1$',
@@ -503,14 +560,15 @@ const carpim: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Sıra önemlidir. $R$: $90^\\circ$ döndürme, $Y$: $x$ eksenine yansıma. $(1, 0)$ noktasını izle:\n\n- Önce $Y$, sonra $R$: $(1, 0) \\to (1, 0) \\to (0, 1)$.\n- Önce $R$, sonra $Y$: $(1, 0) \\to (0, 1) \\to (0, -1)$.\n\nSonuçlar farklı: $RY \\ne YR$.',
-      viz: { t: 'geo', axes: true, pts: { O: [0, 0], P: [1, 0], Q: [0, 1], S: [0, -1] }, segs: [{ s: 'OP', arrow: true, tone: 'info' }, { s: 'OQ', arrow: true, tone: 'ok' }, { s: 'OS', arrow: true, tone: 'err' }], hide: ['O'] },
+      text: 'Sıra önemlidir. $R$: $90^\\circ$ döndürme, $Y$: $x$ eksenine yansıma. $(1, 0)$ noktasını izle:\n\n- $Y$ sonra $R$: $(1, 0) \\to (1, 0) \\to (0, 1)$\n- $R$ sonra $Y$: $(1, 0) \\to (0, 1) \\to (0, -1)$\n\nSonuç farklı: $RY \\ne YR$.',
+      viz: { t: 'geo', axes: true, pts: { O: [0, 0], P: [1, 0], Q: [0, 1], S: [0, -1] }, segs: [{ s: 'OP', arrow: true, tone: 'info' }, { s: 'OQ', arrow: true, tone: 'ok' }, { s: 'OS', arrow: true, tone: 'err' }], hide: ['O', 'Q', 'S'], texts: [{ at: [0.35, 1], s: 'RY', tone: 'ok' }, { at: [0.35, -1], s: 'YR', tone: 'err' }] },
       rule: 'Matris çarpımı değişmeli değildir: genel olarak $AB \\ne BA$.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: '$AB$ için $A$\'nın **sütun** sayısı, $B$\'nin **satır** sayısına eşit olmalı: satır ile sütun aynı uzunlukta olmalı ki iç çarpım yapılsın.\n\n$A$: $m \\times n$, $B$: $n \\times p$ ise $AB$: $m \\times p$. Örnek: $2 \\times 3$ çarpı $3 \\times 4$ $=$ $2 \\times 4$.',
+      viz: { t: 'table', head: ['$A$', '$B$', '$AB$'], rows: [['$m \\times n$', '$n \\times p$', '$m \\times p$'], ['$2 \\times 3$', '$3 \\times 4$', '$2 \\times 4$']] },
     },
     {
       k: 'quiz',
@@ -636,7 +694,29 @@ const determinant: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir matris düzlemi gerer, döndürür, ezer. Kenarı $1$ olan bir kareyi düşün: **birim kare**. Matris onu bir paralelkenara götürür.\n\nAlan kaç katına çıktı? Bu tek sayı, matris hakkında çok şey söyler.',
+      text: 'Bir matris düzlemi gerer, döndürür, ezer. Kenarı $1$ olan bir kareyi düşün: **birim kare**. Matris onu bir paralelkenara götürür.\n\nAlan kaç katına çıktı? Bu tek sayı, matris hakkında çok şey söyler. Oynat: kare yavaşça gerilir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Germe', min: 0, max: 10, step: 1, value: 10 },
+        view: (n) => {
+          const k = n / 10;
+          const u: V2 = [1 + 2 * k, k];
+          const w: V2 = [k, 1 + k];
+          return {
+            t: 'geo',
+            axes: true,
+            pts: { O: [0, 0], X: [1, 0], Z: [1, 1], Y: [0, 1], U: u, V: w, S: [u[0] + w[0], u[1] + w[1]] },
+            polys: [{ p: 'OXZY', dash: true }, { p: 'OUSV', fill: 'acc' }],
+            hide: ['O', 'X', 'Z', 'Y', 'U', 'V', 'S'],
+          };
+        },
+        caption: (n) => {
+          const k = n / 10;
+          const area = Math.round(((1 + 2 * k) * (1 + k) - k * k) * 100) / 100;
+          return n === 0 ? 'Birim kare: alan $1$.' : n === 10 ? 'Paralelkenar: alan $5$. Alan $5$ katına çıktı.' : `Ara durum: alan $${tex(area)}$.`;
+        },
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -649,6 +729,7 @@ const determinant: Lesson = {
     {
       k: 'explain',
       text: '$A = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$ için **determinant**:\n\n$$\\det A = ad - bc$$\n\nBu sayı, sütunların kurduğu paralelkenarın (işaretli) alanıdır. Örnekte $3 \\cdot 2 - 1 \\cdot 1 = 5$: birim kare $5$ birimkarelik bir paralelkenara döndü.',
+      viz: para([[3, 1], [1, 2]], { texts: [{ at: [2, 1.5], s: 'alan 5' }] }),
       rule: '$\\det \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} = ad - bc$: birim karenin görüntüsünün işaretli alanı.',
     },
     {
@@ -656,6 +737,7 @@ const determinant: Lesson = {
       text: `$\\det ${mat([[4, 1], [2, 3]])}$ kaçtır?`,
       options: ['$14$', '$12$', '$10$', '$-10$', '$11$'],
       answer: 2,
+      viz: para([[4, 1], [2, 3]]),
       why: '$ad - bc = 4 \\cdot 3 - 1 \\cdot 2 = 12 - 2 = 10$. $14$ diyen çıkarma yerine toplamış; $12$ diyen $bc$\'yi unutmuş.',
     },
     {
@@ -686,6 +768,7 @@ const determinant: Lesson = {
           [2, 1],
           [1, t],
         ]),
+        play: true,
         caption: (t) => `$\\det A = 2 \\cdot ${t < 0 ? `(${tex(t)})` : tex(t)} - 1 \\cdot 1 = ${tex(2 * t - 1)}$${2 * t - 1 === 0 ? ': düzlem bir doğruya ezildi.' : 2 * t - 1 < 0 ? ': yön ters döndü.' : '.'}`,
       },
     },
@@ -693,18 +776,29 @@ const determinant: Lesson = {
       k: 'input',
       text: `$\\det ${mat([[3, -2], [5, 4]])}$ kaçtır?`,
       answer: 22,
+      viz: para([[3, -2], [5, 4]]),
       hints: ['$ad - bc$: $a = 3$, $b = -2$, $c = 5$, $d = 4$.', '$bc = (-2) \\cdot 5 = -10$. Eksiyi çıkarmak eklemektir.'],
       solution: '$3 \\cdot 4 - (-2) \\cdot 5 = 12 + 10 = 22$.',
     },
     {
       k: 'explain',
       text: '$\\det A = 0$ ise matris düzlemi bir doğruya (ya da noktaya) ezer. Farklı noktalar aynı yere düşer; hangisinden geldiğini bilemezsin. Bu yüzden işlemi geri alan bir matris, **ters matris**, yoktur.\n\nArt arda iki dönüşümde alan çarpanları çarpılır.',
+      viz: {
+        t: 'geo',
+        axes: true,
+        pts: { O: [0, 0], P: [2, 0], Q: [0, 1], R: [2, 4] },
+        lines: [{ l: 'OR', dash: true, tone: 'dim' }],
+        segs: [{ s: 'PR', arrow: true, dash: true, tone: 'info' }, { s: 'QR', arrow: true, dash: true, tone: 'info' }],
+        hide: ['O'],
+        note: 'A = (1 2; 2 4), det A = 0: P ve Q aynı R noktasına gider.',
+      },
       rule: '$\\det A = 0$ ise $A$ ezer ve tersi yoktur; $\\det A \\ne 0$ ise tersi vardır. Ayrıca $\\det(AB) = \\det A \\cdot \\det B$.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Determinant negatif olabilir. $\\det \\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix} = -1$: bu, $x$ eksenine göre yansımadır. Alan değişmez ama şekil ters döner.\n\nAlan çarpanı $|\\det A|$\'dır; işaret yönü söyler.',
+      viz: { t: 'geo', axes: true, pts: { A: [1, 1], B: [3, 1], C: [1, 2], "A'": [1, -1], "B'": [3, -1], "C'": [1, -2] }, polys: [{ p: 'ABC', fill: 'info' }, { p: "A'B'C'", fill: 'acc' }] },
       rule: 'Alan $|\\det A|$ katına çıkar; $\\det A < 0$ ise şekil ayna görüntüsüne döner.',
     },
     {
@@ -821,12 +915,38 @@ const gauss: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Bilinmeyenleri yazmayı bırak. Katsayıları ve sağ tarafı bir tabloya diz: **genişletilmiş matris**.\n\n$$x + y + z = 6$$\n\n$$2x + y - z = 1$$\n\n$$x - y + 2z = 5$$',
-      viz: { t: 'formula', tex: '\\left(\\begin{array}{ccc|c} 1 & 1 & 1 & 6 \\\\ 2 & 1 & -1 & 1 \\\\ 1 & -1 & 2 & 5 \\end{array}\\right)', note: 'Her satır bir denklem; çizginin sağı sağ taraf.' },
+      text: 'Bilinmeyenleri yazmayı bırak. Katsayıları ve sağ tarafı bir tabloya diz: **genişletilmiş matris**.\n\n$x + y + z = 6$, $\\;2x + y - z = 1$, $\\;x - y + 2z = 5$',
+      viz: { t: 'table', head: ['$x$', '$y$', '$z$', 'sağ taraf'], rows: [['$1$', '$1$', '$1$', '$6$'], ['$2$', '$1$', '$-1$', '$1$'], ['$1$', '$-1$', '$2$', '$5$']] },
     },
     {
       k: 'explain',
-      text: 'Üç **satır işlemi** çözümü değiştirmez:\n\n- İki satırın yerini değiştir.\n- Bir satırı $0$ olmayan bir sayıyla çarp.\n- Bir satıra başka bir satırın bir katını ekle.\n\nNeden? Her işlem doğru eşitliklerden doğru eşitlik üretir ve geri alınabilir.',
+      text: 'Üç **satır işlemi** çözümü değiştirmez: iki satırın yerini değiştirmek, bir satırı $0$ olmayan sayıyla çarpmak, bir satıra başka satırın katını eklemek. Hepsi geri alınabilir.\n\nOynat: $R_2 - cR_1$ döner ama hep çözümden, $(1, 2)$\'den geçer.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$c$', min: 0, max: 2, step: 0.25, value: 1 },
+        view: (c) => {
+          // R2 - c R1: (2 - c)x + (-1 - c)y = -3c, always through (1, 2)
+          const a = 2 - c;
+          const b = -1 - c;
+          const n = Math.hypot(a, b);
+          const d: V2 = [(6 * b) / n, (-6 * a) / n];
+          return {
+            t: 'plot',
+            x: [-1, 3.5],
+            y: [-1, 5],
+            fns: [{ f: (x) => 3 - x, tone: 'info', label: 'R₁: x + y = 3' }, { f: (x) => 2 * x, tone: 'dim', dash: true, label: 'R₂: 2x − y = 0' }],
+            segs: [{ a: [1 - d[0], 2 - d[1]], b: [1 + d[0], 2 + d[1]], tone: 'acc' }],
+            pts: [{ x: 1, y: 2, label: '(1, 2)', tone: 'ok' }],
+          };
+        },
+        caption: (c) => {
+          const a = 2 - c;
+          const b = 1 + c;
+          const xs = a === 0 ? '-' : `${a === 1 ? '' : tex(a)}x - `;
+          return `$R_2 - ${c === 1 ? '' : tex(c)}R_1$: $${xs}${b === 1 ? '' : tex(b)}y = ${tex(-3 * c + 0)}$`;
+        },
+        play: true,
+      },
       rule: 'Satır işlemleri (yer değiştirme, $0$ olmayan sayıyla çarpma, bir satırın katını ekleme) sistemin çözümünü değiştirmez.',
     },
     {
@@ -839,11 +959,23 @@ const gauss: Lesson = {
     {
       k: 'explain',
       text: 'Hedef **merdiven biçim**: köşegenin altında hep $0$. Önce 1. sütunda alttaki sayıları sıfırla, sonra 2. sütunda.\n\nSon satır tek bilinmeyenli kalır. Oradan geriye doğru yerine koyarak öteki bilinmeyenler bulunur.',
+      viz: { t: 'table', head: ['$x$', '$y$', '$z$', 'sağ'], rows: [['$\\ast$', '$\\ast$', '$\\ast$', '$\\ast$'], ['$0$', '$\\ast$', '$\\ast$', '$\\ast$'], ['$0$', '$0$', '$\\ast$', '$\\ast$']] },
       rule: 'Gauss eleme: satır işlemleriyle köşegenin altını sıfırla, sonra sondan başa doğru yerine koy.',
     },
     {
       k: 'example',
       text: 'Önceki sistemi çöz: $x + y + z = 6$, $2x + y - z = 1$, $x - y + 2z = 5$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 3, step: 1, value: 0 },
+        view: (n) => {
+          const R1 = ['$1$', '$1$', '$1$', '$6$'];
+          const R2 = n >= 1 ? ['$0$', '$-1$', '$-3$', '$-11$'] : ['$2$', '$1$', '$-1$', '$1$'];
+          const R3 = n >= 3 ? ['$0$', '$0$', '$7$', '$21$'] : n >= 2 ? ['$0$', '$-2$', '$1$', '$-1$'] : ['$1$', '$-1$', '$2$', '$5$'];
+          return { t: 'table', head: ['$x$', '$y$', '$z$', 'sağ'], rows: [R1, R2, R3] };
+        },
+        caption: (n) => ['Başlangıç: genişletilmiş matris.', '$R_2 \\to R_2 - 2R_1$: 2. satırda $x$ silindi.', '$R_3 \\to R_3 - R_1$: 3. satırda $x$ silindi.', '$R_3 \\to R_3 - 2R_2$: merdiven biçim. $7z = 21$, $z = 3$.'][n],
+      },
       lines: [
         '$R_2 \\to R_2 - 2R_1$: $(0, \\; -1, \\; -3 \\mid -11)$',
         '$R_3 \\to R_3 - R_1$: $(0, \\; -2, \\; 1 \\mid -1)$',
@@ -855,21 +987,23 @@ const gauss: Lesson = {
     },
     {
       k: 'input',
-      text: 'Sistemi Gauss eleme ile çöz; $y$ kaçtır?\n\n$$x + y + z = 2$$\n\n$$2x + 3y + z = 2$$\n\n$$x - y + 2z = 5$$',
+      text: 'Sistemi Gauss eleme ile çöz; $y$ kaçtır?\n\n$x + y + z = 2$, $\\;2x + 3y + z = 2$, $\\;x - y + 2z = 5$',
       answer: -1,
+      viz: { t: 'table', head: ['$x$', '$y$', '$z$', 'sağ'], rows: [['$1$', '$1$', '$1$', '$2$'], ['$2$', '$3$', '$1$', '$2$'], ['$1$', '$-1$', '$2$', '$5$']] },
       hints: ['$R_2 - 2R_1$ ve $R_3 - R_1$ ile $x$\'i alt satırlardan sil.', 'Yeni satırlar $(0, 1, -1 \\mid -2)$ ve $(0, -2, 1 \\mid 3)$. Şimdi $R_3 + 2R_2$.'],
       solution: '$R_3 + 2R_2$: $(0, 0, -1 \\mid -1)$, yani $z = 1$. 2. satır: $y - z = -2$, yani $y = -1$. ($x = 2$; denetim: $2 + 1 + 2 = 5$.)',
     },
     {
       k: 'explain',
       text: 'Eleme sonunda her satır bir şey söyler. Bir satır $(0, \\; 0, \\; 0 \\mid 4)$ olursa $0 = 4$ demektir: sistemin **çözümü yoktur**. Satır $(0, \\; 0, \\; 0 \\mid 0)$ olursa bir denklem boşa çıkmıştır: **sonsuz çözüm** olabilir.\n\nİki bilinmeyende bu, paralel ya da çakışık doğrulardır.',
-      viz: { t: 'plot', x: [-1, 5], y: [-1, 5], fns: [{ f: (x) => 2 - x, label: 'x + y = 2', tone: 'info' }, { f: (x) => 4 - x, label: 'x + y = 4', tone: 'warn' }] },
+      viz: { t: 'plot', x: [0, 5], y: [-1, 6], fns: [{ f: (x) => 2 - x, label: 'x + y = 2', tone: 'info' }, { f: (x) => 4 - x, label: 'x + y = 4', tone: 'warn' }] },
       rule: 'Elemede $0 = c$ ($c \\ne 0$) satırı çıkarsa çözüm yoktur; $0 = 0$ satırı çıkarsa sonsuz çözüm olabilir.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'İki sık hata:\n\n- Satır işlemini yalnız katsayılara uygulayıp sağ tarafı unutmak.\n- Bir satırı $0$ ile çarpmak: o zaman denklem kaybolur ve işlem geri alınamaz.\n\nHer adımdan sonra bulduğun değerleri ilk denklemlerde denetle.',
+      viz: { t: 'table', rows: [['$R_1$', '$(1, \\; 2 \\mid 5)$'], ['$R_2$', '$(2, \\; 3 \\mid 8)$'], ['$R_2 - 2R_1$, doğru', '$(0, \\; -1 \\mid -2)$'], ['sağ taraf unutulursa', '$(0, \\; -1 \\mid 8)$']] },
     },
     {
       k: 'quiz',
@@ -894,6 +1028,7 @@ const gauss: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Genişletilmiş matris: katsayılar ve sağ taraf.\n- Satır işlemleriyle merdiven biçime getir, sondan başa yerine koy.\n- $0 = c$ satırı: çözüm yok; $0 = 0$ satırı: sonsuz çözüm olabilir.\n\nKarıştırma: satır işlemi **sağ tarafı da** değiştirir.',
+      viz: { t: 'table', head: ['Elemenin sonu', 'Çözüm'], rows: [['$(0, 0, 0 \\mid c)$, $c \\ne 0$', 'yok'], ['$(0, 0, 0 \\mid 0)$', 'sonsuz olabilir'], ['köşegende $0$ yok', 'tek']] },
     },
   ],
   gens: [
@@ -1017,10 +1152,27 @@ const ozdeger: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir matris neredeyse her oku hem döndürür hem uzatır. Ama bazı okların **yönü hiç değişmez**; yalnız uzar, kısalır ya da ters döner.\n\nBu özel yönler matrisin "iskeletidir": matrisi tekrar tekrar uygulayınca ne olacağını onlar söyler.',
+      viz: {
+        t: 'geo',
+        axes: true,
+        pts: { O: [0, 0], P: [1, 0], Q: [2, 1], V: [1, 1], W: [3, 3] },
+        segs: [{ s: 'OW', arrow: true, tone: 'acc' }, { s: 'OV', arrow: true, tone: 'info' }, { s: 'OQ', arrow: true, tone: 'acc' }, { s: 'OP', arrow: true, tone: 'info' }],
+        hide: ['O', 'P', 'Q', 'V', 'W'],
+        texts: [{ at: [1, -0.4], s: 'v', tone: 'info' }, { at: [2.4, 0.9], s: 'Av', tone: 'acc' }, { at: [0.6, 1.2], s: 'v', tone: 'info' }, { at: [2.5, 3.2], s: 'Av', tone: 'acc' }],
+        note: 'A = (2 1; 1 2): (1, 0) döner, (1, 1) yalnız uzar.',
+      },
     },
     {
       k: 'explain',
       text: 'Sıfır olmayan bir $\\vec v$ için $A\\vec v = \\lambda \\vec v$ ise $\\vec v$\'ye $A$\'nın **özvektörü**, $\\lambda$ sayısına ("lamda") **özdeğeri** denir.\n\nÖrnek: $A = \\begin{pmatrix} 2 & 0 \\\\ 0 & 3 \\end{pmatrix}$ için $A(1, 0) = (2, 0) = 2 \\cdot (1, 0)$: özdeğer $2$.',
+      viz: {
+        t: 'geo',
+        axes: true,
+        pts: { O: [0, 0], X: [1, 0], P: [2, 0], Y: [0, 1], Q: [0, 3] },
+        segs: [{ s: 'OP', arrow: true, tone: 'acc' }, { s: 'OX', arrow: true, tone: 'info' }, { s: 'OQ', arrow: true, tone: 'acc' }, { s: 'OY', arrow: true, tone: 'info' }],
+        hide: ['O', 'X', 'P', 'Y', 'Q'],
+        texts: [{ at: [1.5, 0.4], s: '×2', tone: 'acc' }, { at: [0.45, 2.2], s: '×3', tone: 'acc' }],
+      },
       rule: '$A\\vec v = \\lambda \\vec v$ ve $\\vec v \\ne \\vec 0$ ise $\\vec v$ özvektör, $\\lambda$ özdeğerdir: $A$, $\\vec v$\'nin yönünü değiştirmez.',
     },
     {
@@ -1035,9 +1187,10 @@ const ozdeger: Lesson = {
           return arrows([
             { v, name: 'V', tone: 'info' },
             { v: mul(EIG_A, v), name: 'W', tone: 'acc' },
-          ]);
+          ], { hide: ['O', 'V', 'W'] });
         },
-        caption: (deg) => (deg === 45 ? '$45^\\circ$: $A\\vec v = 3\\vec v$. Özdeğer $3$, özvektör $(1, 1)$ yönünde.' : deg === 135 ? '$135^\\circ$: $A\\vec v = 1 \\cdot \\vec v$. Özdeğer $1$, özvektör $(1, -1)$ yönünde.' : `$${deg}^\\circ$: $A\\vec v$, $\\vec v$ ile aynı doğruda değil.`),
+        play: true,
+        caption: (deg) => (deg === 45 ? '$45^\\circ$: $A\\vec v$, $\\vec v$ ile aynı yönde, yalnız daha uzun. $(1, 1)$ yönü bir özvektör.' : deg === 135 ? '$135^\\circ$: $A\\vec v = 1 \\cdot \\vec v$. Özdeğer $1$, özvektör $(1, -1)$ yönünde.' : `$${deg}^\\circ$: $A\\vec v$, $\\vec v$ ile aynı doğruda değil.`),
       },
     },
     {
@@ -1049,16 +1202,36 @@ const ozdeger: Lesson = {
     },
     {
       k: 'explain',
-      text: '$\\lambda$\'yı nasıl buluruz? $A\\vec v = \\lambda \\vec v$ eşitliğini $(A - \\lambda I)\\vec v = \\vec 0$ diye yaz.\n\nSıfır olmayan bir ok sıfıra gidiyor: $A - \\lambda I$ düzlemi eziyor. Ezen matrisin determinantı $0$\'dır:\n\n$$\\det(A - \\lambda I) = 0$$',
+      text: '$\\lambda$\'yı nasıl buluruz? $A\\vec v = \\lambda \\vec v$ eşitliğini $(A - \\lambda I)\\vec v = \\vec 0$ diye yaz.\n\nSıfır olmayan bir ok sıfıra gidiyor: $A - \\lambda I$ düzlemi eziyor. Ezen matrisin determinantı $0$\'dır: $\\det(A - \\lambda I) = 0$. Tahtada önceki $A$ için $\\lambda$\'yı değiştir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'λ', min: 0, max: 4, step: 0.5, value: 0 },
+        view: (l) => para([
+          [2 - l, 1],
+          [1, 2 - l],
+        ]),
+        caption: (l) => {
+          const d = (2 - l) * (2 - l) - 1;
+          return `$\\lambda = ${tex(l)}$: $\\det(A - \\lambda I) = ${tex(d)}$${d === 0 ? ': paralelkenar ezildi, $\\lambda$ bir özdeğer.' : '.'}`;
+        },
+      },
       rule: 'Özdeğerler, $\\det(A - \\lambda I) = 0$ **karakteristik denkleminin** kökleridir.',
     },
     {
       k: 'example',
       text: `$A = ${mat([[4, 1], [2, 3]])}$ matrisinin özdeğerlerini ve özvektörlerini bul.`,
+      viz: {
+        t: 'geo',
+        axes: true,
+        pts: { O: [0, 0], P: [1, 1], Q: [5, 5], R: [1, -2], S: [2, -4] },
+        segs: [{ s: 'OQ', arrow: true, tone: 'acc' }, { s: 'OP', arrow: true, tone: 'info' }, { s: 'OS', arrow: true, tone: 'acc' }, { s: 'OR', arrow: true, tone: 'info' }],
+        hide: ['O', 'P', 'Q', 'R', 'S'],
+        texts: [{ at: [3.6, 2.8], s: '×5', tone: 'acc' }, { at: [2.4, -2.6], s: '×2', tone: 'acc' }],
+      },
       lines: [
         '$A - \\lambda I = \\begin{pmatrix} 4 - \\lambda & 1 \\\\ 2 & 3 - \\lambda \\end{pmatrix}$',
         '$\\det = (4 - \\lambda)(3 - \\lambda) - 2 = \\lambda^2 - 7\\lambda + 10$',
-        '$\\lambda^2 - 7\\lambda + 10 = (\\lambda - 2)(\\lambda - 5) = 0$: $\\lambda = 2$ veya $\\lambda = 5$.',
+        '$(\\lambda - 2)(\\lambda - 5) = 0$: $\\lambda = 2$ veya $\\lambda = 5$.',
         '$\\lambda = 5$: $-x + y = 0$, özvektör $(1, 1)$. Denetim: $A(1, 1) = (5, 5)$.',
         '$\\lambda = 2$: $2x + y = 0$, özvektör $(1, -2)$. Denetim: $A(1, -2) = (2, -4)$.',
       ],
@@ -1072,13 +1245,51 @@ const ozdeger: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Neden önemli? $A\\vec v = \\lambda\\vec v$ ise $A^n \\vec v = \\lambda^n \\vec v$: matrisi $n$ kez uygulamak, özvektörü yalnız $\\lambda^n$ ile çarpar.\n\nBir oku tekrar tekrar $A$ ile çarparsan, mutlak değeri en büyük özdeğerin yönü baskın çıkar.',
+      text: 'Neden önemli? $A\\vec v = \\lambda\\vec v$ ise $A^n \\vec v = \\lambda^n \\vec v$: matrisi $n$ kez uygulamak, özvektörü yalnız $\\lambda^n$ ile çarpar.\n\nBir oku tekrar tekrar $A$ ile çarparsan, mutlak değeri en büyük özdeğerin yönü baskın çıkar. Tahtada oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 0, max: 8, step: 1, value: 0 },
+        view: (n) => {
+          // A = (2 1; 1 2): A^n (1, 0) = ((3^n + 1)/2, (3^n - 1)/2)
+          const a = (3 ** n + 1) / 2;
+          const b = (3 ** n - 1) / 2;
+          const h = Math.hypot(a, b);
+          return {
+            t: 'plot',
+            x: [-0.1, 1.1],
+            y: [-0.1, 1.1],
+            equal: true,
+            segs: [
+              { a: [0, 0], b: [1, 1], dash: true, tone: 'ok' },
+              { a: [0, 0], b: [a / h, b / h], arrow: true, tone: 'acc' },
+            ],
+            texts: [{ at: [0.8, 0.95], s: '(1, 1)', tone: 'ok' }],
+          };
+        },
+        caption: (n) => {
+          const a = (3 ** n + 1) / 2;
+          const b = (3 ** n - 1) / 2;
+          const ang = Math.round((45 - (Math.atan2(b, a) * 180) / Math.PI) * 10) / 10;
+          return `$A^{${n}}(1, 0) = (${a}, ${b})$: $(1, 1)$ yönüyle açı $${ang === 0 ? '\\approx 0' : tex(ang)}^\\circ$.`;
+        },
+        play: true,
+      },
       rule: '$A\\vec v = \\lambda \\vec v$ ise $A^n \\vec v = \\lambda^n \\vec v$.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Her matrisin gerçel özvektörü yoktur. $90^\\circ$ döndürme hiçbir okun yönünü korumaz: karakteristik denklemi $\\lambda^2 + 1 = 0$, gerçel kökü yok.\n\nAyrıca $\\vec v = \\vec 0$ özvektör sayılmaz: $A\\vec 0 = \\lambda \\vec 0$ her $\\lambda$ için doğrudur, bir şey söylemez.',
+      viz: {
+        t: 'geo',
+        axes: true,
+        pts: { O: [0, 0], V: [2, 1], W: [-1, 2] },
+        segs: [{ s: 'OV', arrow: true, tone: 'info' }, { s: 'OW', arrow: true, tone: 'acc' }],
+        rights: ['VOW'],
+        hide: ['O', 'V', 'W'],
+        texts: [{ at: [2.2, 0.6], s: 'v', tone: 'info' }, { at: [-1.4, 2.1], s: 'Av', tone: 'acc' }],
+        note: '90° döndürme: Av her zaman v\'ye diktir.',
+      },
     },
     {
       k: 'quiz',
@@ -1103,6 +1314,15 @@ const ozdeger: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Özvektör: yönü değişmeyen ok, $A\\vec v = \\lambda\\vec v$.\n- Özdeğerler: $\\det(A - \\lambda I) = 0$ denkleminin kökleri.\n- $A^n\\vec v = \\lambda^n\\vec v$; en büyük $|\\lambda|$ uzun vadeyi belirler.\n\nKarıştırma: **özdeğer** bir sayıdır, **özvektör** bir oktur.',
+      viz: {
+        t: 'geo',
+        axes: true,
+        pts: { O: [0, 0], P: [1, 1], Q: [3, 3], R: [1, -1] },
+        segs: [{ s: 'OQ', arrow: true, tone: 'acc' }, { s: 'OP', arrow: true, tone: 'info' }, { s: 'OR', arrow: true, tone: 'info' }],
+        hide: ['O', 'P', 'Q', 'R'],
+        texts: [{ at: [2.2, 3.1], s: 'λ = 3', tone: 'acc' }, { at: [1.6, -1.1], s: 'λ = 1', tone: 'info' }],
+        note: 'A = (2 1; 1 2) için iki özvektör yönü.',
+      },
     },
   ],
   gens: [
