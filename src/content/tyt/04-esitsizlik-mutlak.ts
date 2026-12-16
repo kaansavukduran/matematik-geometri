@@ -1,7 +1,7 @@
 // TYT · Eşitsizlik ve mutlak değer
 import type { Lesson } from '../types';
 import { mcq, numQ } from '../../core/q';
-import { fr, tex } from '../../core/num';
+import { fr, tex, tr } from '../../core/num';
 
 // ---------------------------------------------------------------- helpers
 const range = (a: number, b: number): number[] => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
@@ -112,18 +112,41 @@ const aralik: Lesson = {
         param: { label: '$a$', min: -4, max: 4, value: 1 },
         view: (a) => ({ t: 'numline', min: -6, max: 6, ranges: [{ from: a }], marks: [{ x: a, label: `${a}`, tone: 'acc' }] }),
         caption: (a) => `$x \\ge ${a}$ demek $${iv(a, null, false, true)}$ demektir.`,
+        play: true,
       },
       rule: `$x \\ge a \\Rightarrow [a, \\infty)$, $x < a \\Rightarrow (-\\infty, a)$. $\\infty$ yanında hep normal parantez.`,
     },
     {
       k: 'explain',
       text: `Eşitsizlik denklem gibi çözülür. İki tarafa aynı sayıyı eklersen ya da iki tarafı aynı **pozitif** sayıya bölersen yön değişmez.\n\nNeden? Sayı doğrusunda iki sayıyı birlikte kaydırır ya da birlikte küçültürsün; hangisinin solda olduğu değişmez.`,
-      viz: { t: 'numline', min: -2, max: 8, marks: [{ x: 1, label: 'a' }, { x: 4, label: 'b' }, { x: 3, label: 'a + 2', tone: 'info' }, { x: 6, label: 'b + 2', tone: 'info' }], jumps: [{ from: 1, to: 3, label: '+2' }, { from: 4, to: 6, label: '+2' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'eklenen $c$', min: -3, max: 3, value: 2 },
+        view: (c) => ({
+          t: 'numline',
+          min: -4,
+          max: 9,
+          marks: [{ x: 0, label: 'a', tone: 'dim' }, { x: 5, label: 'b', tone: 'dim' }, { x: c, label: c ? 'a + c' : 'a', tone: 'info' }, { x: 5 + c, label: c ? 'b + c' : 'b', tone: 'warn' }],
+          jumps: c ? [{ from: 0, to: c, tone: 'info' }, { from: 5, to: 5 + c, tone: 'warn' }] : [],
+        }),
+        caption: (c) => `$a = 0$, $b = 5$, $c = ${tex(c)}$: $${tex(c)} < ${tex(5 + c)}$. İki sayı birlikte kayar; $a$ hep solda.`,
+        play: true,
+      },
       rule: `Eşitsizliğin iki tarafına aynı sayı eklenir veya iki taraf aynı pozitif sayıya bölünürse yön değişmez.`,
     },
     {
       k: 'example',
-      text: `$-3 < 2x + 1 \\le 9$ eşitsizliğini sağlayan kaç tam sayı vardır?`,
+      text: `$-3 < 2x + 1 \\le 9$ eşitsizliğini sağlayan kaç tam sayı vardır? Sürgüyle adımları izle.`,
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 1, max: 3, value: 1 },
+        view: (s) => {
+          const [a, b] = s === 1 ? [-3, 9] : s === 2 ? [-4, 8] : [-2, 4];
+          const ints = s === 3 ? range(-1, 4).map((x) => ({ x, label: tr(x), tone: 'ok' as const })) : [];
+          return { t: 'numline', min: -5, max: 10, ranges: [{ from: a, to: b, openFrom: true, tone: s === 3 ? 'acc' : 'info' }], marks: ints };
+        },
+        caption: (s) => (s === 1 ? '$2x + 1$ değerleri: $(-3, 9]$.' : s === 2 ? '$1$ çıkarınca $2x$ değerleri: $(-4, 8]$.' : '$2$\'ye bölünce $x$ değerleri: $(-2, 4]$. Yeşiller tam sayılar.'),
+      },
       lines: [
         `Bu bir **birleşik eşitsizlik**: üç parçası var. İşlemi üç parçaya birden yap.`,
         `Üç parçadan $1$ çıkar: $-4 < 2x \\le 8$`,
@@ -135,7 +158,8 @@ const aralik: Lesson = {
     },
     {
       k: 'input',
-      text: `$1 \\le 3x - 2 < 13$ eşitsizliğini sağlayan kaç tam sayı vardır?`,
+      text: `$1 \\le 3x - 2 < 13$ eşitsizliğini sağlayan kaç tam sayı vardır? Tahtada $3x - 2$'nin aralığı var.`,
+      viz: { t: 'numline', min: -1, max: 15, labelEvery: 2, ranges: [{ from: 1, to: 13, openTo: true, tone: 'info' }] },
       answer: 4,
       hints: ['Üç parçaya da $2$ ekle.', 'Sonra üç parçayı $3$\'e böl: $1 \\le x < 5$. Hangi uç dahil?'],
       solution: `$3 \\le 3x < 15$, sonra $1 \\le x < 5$. Tam sayılar $1, 2, 3, 4$. Yanıt: $4$`,
@@ -164,6 +188,7 @@ const aralik: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'numline', min: 0, max: 300, step: 25, labelEvery: 2, ranges: [{ from: 100, to: 250 }], marks: [{ x: 100, label: '100 TL' }, { x: 250, label: '250 TL' }] },
       text: `Alışveriş sitesinde fiyat süzgeci bir aralıktır: $[100, 250]$ TL.\n\nİlaç kutusunda "$15$–$25$ °C arasında saklayın" yazar. Ehliyet için yaş $x \\ge 18$ olmalıdır: $[18, \\infty)$.`,
     },
     {
@@ -335,6 +360,19 @@ const ozellik: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Bir kutu $2$ ile $3$ kg, öbürü $4$ ile $6$ kg arasında. İkisi birlikte kaç kg? Aralarındaki fark kaç kg?\n\nBu soruları eşitsizliklerle hesap yaparak çözersin. Ama her işlem eşitsizliği korumaz. Hangisinin güvenli olduğunu bilmen gerekir.`,
+      viz: {
+        t: 'plot',
+        short: true,
+        x: [0, 8],
+        y: [0, 3],
+        tick: 1,
+        hideNums: ['y'],
+        xLabel: 'kg',
+        yLabel: '',
+        segs: [{ a: [2, 2], b: [3, 2], tone: 'info' }, { a: [4, 1], b: [6, 1], tone: 'vio' }],
+        pts: [{ x: 2, y: 2, tone: 'info' }, { x: 3, y: 2, tone: 'info' }, { x: 4, y: 1, tone: 'vio' }, { x: 6, y: 1, tone: 'vio' }],
+        texts: [{ at: [0.9, 2], s: '1. kutu', tone: 'info' }, { at: [0.9, 1], s: '2. kutu', tone: 'vio' }],
+      },
     },
     {
       k: 'explain',
@@ -344,12 +382,14 @@ const ozellik: Lesson = {
         param: { label: 'çarpan $k$', min: -4, max: 4, value: 2 },
         view: (k) => ({ t: 'numline', min: -12, max: 12, labelEvery: 3, marks: [{ x: k, label: `${k}·1`, tone: 'info' }, { x: 3 * k, label: `${k}·3`, tone: 'warn' }] }),
         caption: (k) => (k > 0 ? `$1 < 3$ ise $${k} \\cdot 1 < ${k} \\cdot 3$: sıra aynı.` : k < 0 ? `$1 < 3$ ama $${k} \\cdot 1 > ${k} \\cdot 3$: sıra ters döndü.` : `$k = 0$ iken iki sonuç da $0$ olur.`),
+        play: true,
       },
       rule: `Eşitsizliğin iki tarafı negatif bir sayıyla çarpılır veya bölünürse yön değişir: $<$ yerine $>$ gelir.`,
     },
     {
       k: 'quiz',
       text: `$-2x + 3 > 7$ eşitsizliğinin çözüm kümesi hangisidir?`,
+      viz: { t: 'balance', left: '−2x + 3', right: '7', tilt: -1 },
       options: ['$x > -2$', '$x < -2$', '$x < 2$', '$x > 2$', '$x < -5$'],
       answer: 1,
       why: `İki taraftan $3$ çıkar: $-2x > 4$. Negatif $-2$'ye bölünce yön döner: $x < -2$. $x > -2$ yön değiştirmeyi unutur.`,
@@ -357,11 +397,41 @@ const ozellik: Lesson = {
     {
       k: 'explain',
       text: `$a < b$ ve $c < d$ ise **taraf tarafa toplanır**: $a + c < b + d$. İki küçüğün toplamı, iki büyüğün toplamından küçüktür.\n\nTaraf tarafa **çıkarma yapılmaz**: $1 < 5$ ve $0 < 4$ ama $1 - 0 < 5 - 4$ yanlıştır. Önce $-y$'nin aralığını bul, sonra topla.`,
+      viz: {
+        t: 'table',
+        head: ['', 'Sol', 'Sağ', 'Doğru mu?'],
+        rows: [
+          ['$a < b$', '$1$', '$5$', ''],
+          ['$c < d$', '$0$', '$4$', ''],
+          ['Topla', '$1$', '$9$', { s: '$1 < 9$ evet', tone: 'ok' }],
+          ['Çıkar', '$1$', '$1$', { s: '$1 < 1$ hayır', tone: 'err' }],
+        ],
+      },
       rule: `Eşitsizlikler taraf tarafa toplanır, çıkarılmaz. $x - y$ için önce $-y$'nin aralığını bulup toplarsın.`,
     },
     {
       k: 'example',
       text: `$2 < x < 5$ ve $-3 < y < 1$ ise $x - y$ hangi aralıktadır?`,
+      viz: {
+        t: 'plot',
+        short: true,
+        x: [-4, 9],
+        y: [0, 4],
+        tick: 1,
+        hideNums: ['y'],
+        yLabel: '',
+        segs: [
+          { a: [2, 3], b: [5, 3], tone: 'acc' },
+          { a: [-1, 2], b: [3, 2], tone: 'info' },
+          { a: [1, 1], b: [8, 1], tone: 'ok' },
+        ],
+        pts: [
+          { x: 2, y: 3, open: true, tone: 'acc' }, { x: 5, y: 3, open: true, tone: 'acc' },
+          { x: -1, y: 2, open: true, tone: 'info' }, { x: 3, y: 2, open: true, tone: 'info' },
+          { x: 1, y: 1, open: true, tone: 'ok' }, { x: 8, y: 1, open: true, tone: 'ok' },
+        ],
+        texts: [{ at: [-3, 3], s: 'x', tone: 'acc' }, { at: [-3, 2], s: '−y', tone: 'info' }, { at: [-3, 1], s: 'x − y', tone: 'ok' }],
+      },
       lines: [
         `$-y$'nin aralığı: $-1$ ile çarp, yön döner: $-1 < -y < 3$`,
         `Şimdi taraf tarafa topla: $2 + (-1) < x - y < 5 + 3$`,
@@ -373,7 +443,13 @@ const ozellik: Lesson = {
     {
       k: 'explain',
       text: `$a$ ve $b$ **aynı işaretli** ise $a < b$ iken $\\frac{1}{a} > \\frac{1}{b}$ olur. Örnek: $2 < 4$ ama $\\frac{1}{2} > \\frac{1}{4}$.\n\nNeden? İki tarafı pozitif $a \\cdot b$ sayısına böl: $\\frac{1}{b} < \\frac{1}{a}$. İşaretler farklıysa $a \\cdot b$ negatif olur; bu kural çalışmaz.`,
-      viz: { t: 'numline', min: 0, max: 5, step: 0.25, labelEvery: 4, marks: [{ x: 2, label: '2' }, { x: 4, label: '4' }, { x: 0.5, label: '1/2', tone: 'info' }, { x: 0.25, label: '1/4', tone: 'info' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: '$a$', min: 0.5, max: 4, step: 0.25, value: 2 },
+        view: (a) => ({ t: 'numline', min: 0, max: 4, step: 0.25, labelEvery: 4, marks: a === 1 ? [{ x: 1, label: 'a = 1/a', tone: 'acc' }] : [{ x: 1, tone: 'dim' }, { x: a, label: 'a', tone: 'acc' }, { x: 1 / a, label: '1/a', tone: 'info' }] }),
+        caption: (a) => `$a = ${tex(a)}$ iken $\\frac{1}{a} = ${fr(4, Math.round(4 * a))}$. $a$ büyüdükçe $\\frac{1}{a}$ küçülür.`,
+        play: true,
+      },
       rule: `$a$, $b$ aynı işaretli ve $a < b$ ise $\\frac{1}{a} > \\frac{1}{b}$.`,
     },
     {
@@ -398,6 +474,18 @@ const ozellik: Lesson = {
     {
       k: 'input',
       text: `$x$ ve $y$ tam sayılardır. $-2 < x < 3$ ve $1 < y < 4$ olduğuna göre $2x - y$ ifadesinin alabileceği en büyük değer kaçtır?`,
+      viz: {
+        t: 'plot',
+        short: true,
+        x: [-4, 6],
+        y: [0, 3],
+        tick: 1,
+        hideNums: ['y'],
+        yLabel: '',
+        segs: [{ a: [-2, 2], b: [3, 2], tone: 'acc' }, { a: [1, 1], b: [4, 1], tone: 'info' }],
+        pts: [{ x: -2, y: 2, open: true, tone: 'acc' }, { x: 3, y: 2, open: true, tone: 'acc' }, { x: 1, y: 1, open: true, tone: 'info' }, { x: 4, y: 1, open: true, tone: 'info' }],
+        texts: [{ at: [-3.3, 2], s: 'x', tone: 'acc' }, { at: [-3.3, 1], s: 'y', tone: 'info' }],
+      },
       answer: 2,
       hints: ['$2x - y$ büyük olsun diye $x$ en büyük, $y$ en küçük olmalı.', 'Uçlar dahil değil. Aralıktaki en büyük tam sayı $x$ ve en küçük tam sayı $y$ hangisi?'],
       solution: `$x$ en çok $2$, $y$ en az $2$ olabilir. $2 \\cdot 2 - 2 = 2$. Uçları kullanmak ($2 \\cdot 3 - 1 = 5$) yanlıştır: uçlar dahil değil. Yanıt: $2$`,
@@ -413,6 +501,7 @@ const ozellik: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: `Mühendis bir parçayı "$50 \\pm 0{,}2$ mm" diye ölçer. İki parça uç uca gelirse toplam uzunluğun aralığı taraf tarafa toplamayla bulunur.\n\nHava durumu "en düşük $4$, en yüksek $12$ derece" der. Gün içindeki sıcaklık farkı en çok $8$ derecedir.`,
+      viz: { t: 'numline', min: 0, max: 14, ranges: [{ from: 4, to: 12, tone: 'info' }], marks: [{ x: 4, label: '4 °C' }, { x: 12, label: '12 °C' }], jumps: [{ from: 4, to: 12, label: 'en çok 8' }] },
     },
     {
       k: 'explain',
@@ -582,6 +671,7 @@ const mutlakDeger: Lesson = {
     {
       k: 'explain',
       text: `Bir sayının $0$'a uzaklığına **mutlak değer** denir. $|x|$ diye yazılır, "x'in mutlak değeri" diye okunur.\n\n$x$ negatifse $-x$ pozitiftir. Bu yüzden tanım iki parçalıdır:\n\n$$|x| = \\begin{cases} x & x \\ge 0 \\\\ -x & x < 0 \\end{cases}$$\n\nÖrnek: $|-3| = -(-3) = 3$.`,
+      viz: { t: 'plot', short: true, x: [-4, 4], y: [-1, 4], fns: [{ f: (x) => -x, to: 0, tone: 'info' }, { f: (x) => x, from: 0, tone: 'acc' }], pts: [{ x: -3, y: 3, label: '(−3, 3)', tone: 'info' }], texts: [{ at: [-2.5, 0.8], s: 'y = −x', tone: 'info' }, { at: [2.5, 0.8], s: 'y = x', tone: 'acc' }] },
       rule: `$|x| = x$ ($x \\ge 0$ ise), $|x| = -x$ ($x < 0$ ise). Mutlak değer, $0$'a uzaklıktır.`,
     },
     {
@@ -605,6 +695,7 @@ const mutlakDeger: Lesson = {
         param: { label: '$x$', min: -6, max: 6, value: -3 },
         view: (x) => ({ t: 'numline', min: -7, max: 7, ranges: [{ from: Math.min(x, 2), to: Math.max(x, 2), tone: 'info' }], marks: [{ x: 2, label: '2', tone: 'ok' }, { x, label: 'x', tone: 'acc' }] }),
         caption: (x) => `$|${x} - 2| = ${Math.abs(x - 2)}$: $${x}$ ile $2$ arası $${Math.abs(x - 2)}$ birim.`,
+        play: true,
       },
       rule: `$|a - b|$, $a$ ile $b$ arasındaki uzaklıktır. $|x - 2|$, $x$'in $2$'ye uzaklığıdır.`,
     },
@@ -624,6 +715,7 @@ const mutlakDeger: Lesson = {
     {
       k: 'example',
       text: `$a < 0 < b$ olduğuna göre $|a| + |b - a| - |b|$ ifadesini sadeleştir.`,
+      viz: { t: 'numline', min: -5, max: 5, labelEvery: 10, marks: [{ x: -3, label: 'a', tone: 'info' }, { x: 0, label: '0' }, { x: 2, label: 'b', tone: 'acc' }], jumps: [{ from: -3, to: 2, label: '|b − a|', tone: 'ok' }] },
       lines: [
         `Yöntem: her mutlak değerin içinin işaretini bul.`,
         `$a < 0$: içi negatif, önüne eksi koy. $|a| = -a$`,
@@ -636,12 +728,20 @@ const mutlakDeger: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: -1.5, max: 9.5, value: 0.5 },
+        view: (x) => ({ t: 'numline', min: -3, max: 10, ranges: [{ from: Math.min(x, 5), to: Math.max(x, 5), tone: x < 5 ? 'warn' : 'ok' }], marks: [{ x: 5, label: '5', tone: 'ok' }, { x, label: 'x', tone: 'acc' }] }),
+        caption: (x) => (x < 5 ? `$x - 5 = ${tex(x - 5)}$ negatif. $|x - 5| = 5 - x = ${tex(5 - x)}$.` : `$x - 5 = ${tex(x - 5)}$ pozitif. $|x - 5| = x - 5 = ${tex(x - 5)}$.`),
+        play: true,
+      },
       text: `En sık hata: $x < 5$ iken $|x - 5|$ yerine yine $x - 5$ yazmak. İçi negatif; önüne eksi koy: $5 - x$.\n\nBir de: $|a + b|$ her zaman $|a| + |b|$ değildir. $|3 + (-5)| = 2$, ama $|3| + |-5| = 8$.`,
       rule: `Mutlak değeri açarken içinin işaretine bak: pozitif veya sıfırsa aynen, negatifse önüne eksi koyarak çıkar.`,
     },
     {
       k: 'input',
       text: `$2 < x < 5$ olduğuna göre $|x - 2| + |x - 5|$ ifadesinin değeri kaçtır?`,
+      viz: { t: 'numline', min: 0, max: 7, ranges: [{ from: 2, to: 5, openFrom: true, openTo: true, tone: 'acc' }], marks: [{ x: 2, label: '2', tone: 'ok' }, { x: 5, label: '5', tone: 'ok' }] },
       answer: 3,
       hints: ['$x - 2$ pozitif mi, negatif mi? $x - 5$ için de bak.', '$|x - 2| = x - 2$ ve $|x - 5| = 5 - x$. Topla.'],
       solution: `$x - 2 + 5 - x = 3$. Uzaklıkla da görülür: $x$, $2$ ile $5$ arasında; iki uzaklığın toplamı $5 - 2 = 3$. Yanıt: $3$`,
@@ -656,6 +756,7 @@ const mutlakDeger: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'numline', min: -6, max: 9, marks: [{ x: -4, label: '−4 °C', tone: 'info' }, { x: 7, label: '7 °C', tone: 'warn' }], jumps: [{ from: -4, to: 7, label: '11 derece' }] },
       text: `Gece $-4$, gündüz $7$ derece ise sıcaklık farkı $|7 - (-4)| = 11$ derecedir.\n\nHarita uygulaması iki durak arasındaki uzaklığı hiç negatif vermez. Tartı $2$ g yanılıyorsa ölçülen ile gerçek ağırlık arasındaki farkın mutlak değeri en çok $2$ g'dır.`,
     },
     {
@@ -856,6 +957,7 @@ const mutlakDenklem: Lesson = {
     {
       k: 'quiz',
       text: `$|2x - 3| = 7$ denkleminin çözüm kümesi hangisidir?`,
+      viz: { t: 'balance', left: '|2x − 3|', right: '7', tilt: 0 },
       options: ['$\\{2, 5\\}$', '$\\{5\\}$', '$\\{-2, 5\\}$', '$\\{-5, 2\\}$', '$\\{-5, 5\\}$'],
       answer: 2,
       why: `$2x - 3 = 7$ ise $x = 5$. $2x - 3 = -7$ ise $2x = -4$, $x = -2$. Yalnız $\\{5\\}$ diyen, içinin $-7$ olabileceğini unutur.`,
@@ -873,7 +975,8 @@ const mutlakDenklem: Lesson = {
     },
     {
       k: 'input',
-      text: `$|x - 4| < 3$ eşitsizliğini sağlayan tam sayıların toplamı kaçtır?`,
+      text: `$|x - 4| < 3$ eşitsizliğini sağlayan tam sayıların toplamı kaçtır? Grafiğin $y = 3$ doğrusunun altında kaldığı yerlere bak.`,
+      viz: { t: 'plot', short: true, x: [-1, 9], y: [-1, 6], tick: 4, yTick: 3, fns: [{ f: (x) => Math.abs(x - 4) }, { f: () => 3, tone: 'warn', dash: true }], texts: [{ at: [7.4, 1.2], s: 'y = |x − 4|', tone: 'acc' }, { at: [4, 3.6], s: 'y = 3', tone: 'warn' }] },
       answer: 20,
       hints: ['$4$\'e uzaklığı $3$\'ten az olan sayılar: $4 - 3 < x < 4 + 3$.', '$1 < x < 7$. Uçlar dahil değil. Aradaki tam sayıları topla.'],
       solution: `$1 < x < 7$. Tam sayılar: $2, 3, 4, 5, 6$. Toplam: $20$`,
@@ -887,6 +990,7 @@ const mutlakDenklem: Lesson = {
     {
       k: 'example',
       text: `$|x - 1| + |x + 2| = 7$ denklemini çöz.`,
+      viz: { t: 'plot', short: true, x: [-6, 5], y: [-1, 10], fns: [{ f: (x) => Math.abs(x - 1) + Math.abs(x + 2) }, { f: () => 7, tone: 'warn', dash: true }], pts: [{ x: -4, y: 7, label: '−4', tone: 'ok' }, { x: 3, y: 7, label: '3', tone: 'ok' }], vlines: [-2, 1], texts: [{ at: [-1.4, 9.2], s: 'y = |x − 1| + |x + 2|', tone: 'acc' }, { at: [4.2, 6.2], s: 'y = 7', tone: 'warn' }] },
       lines: [
         `$x < -2$: iki iç de negatif. $-(x - 1) - (x + 2) = 7$`,
         `$-2x - 1 = 7$, $x = -4$. Bölgede mi? $-4 < -2$: evet.`,
@@ -899,12 +1003,42 @@ const mutlakDenklem: Lesson = {
     {
       k: 'explain',
       text: `$|x - 1| + |x + 2|$, $x$'in $1$'e ve $-2$'ye uzaklıklarının toplamıdır. $x$ bu iki noktanın arasındaysa toplam hep $3$ olur.\n\nDışarı çıkınca toplam büyür. Bu yüzden en küçük değer iki nokta arasındaki uzaklıktır: $|1 - (-2)| = 3$.`,
-      viz: { t: 'plot', x: [-5, 4], y: [-1, 10], fns: [{ f: (x) => Math.abs(x - 1) + Math.abs(x + 2), label: 'y = |x − 1| + |x + 2|' }], pts: [{ x: -2, y: 3, label: '(−2, 3)', tone: 'ok' }, { x: 1, y: 3, label: '(1, 3)', tone: 'ok' }], hlines: [3] },
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: -5, max: 4, step: 0.5, value: -4 },
+        view: (x) => ({
+          t: 'plot',
+          x: [-5, 4],
+          y: [-1, 10],
+          fns: [{ f: (t) => Math.abs(t - 1) + Math.abs(t + 2) }],
+          texts: [{ at: [-0.5, 9.2], s: 'y = |x − 1| + |x + 2|', tone: 'acc' }],
+          pts: [{ x: -2, y: 0, tone: 'ok' }, { x: 1, y: 0, tone: 'ok' }, { x, y: Math.abs(x - 1) + Math.abs(x + 2), tone: 'acc' }],
+          segs: [{ a: [x, 0], b: [x, Math.abs(x - 1) + Math.abs(x + 2)], dash: true, tone: 'dim' }],
+          hlines: [3],
+        }),
+        caption: (x) => `$x = ${tex(x)}$: uzaklıklar $${tex(Math.abs(x - 1))} + ${tex(Math.abs(x + 2))} = ${tex(Math.abs(x - 1) + Math.abs(x + 2))}$.${x >= -2 && x <= 1 ? ' Arada: toplam $3$.' : ''}`,
+        play: true,
+      },
       rule: `$|x - a| + |x - b|$ ifadesinin en küçük değeri $|a - b|$'dir; $x$, $a$ ile $b$ arasındayken bulunur.`,
     },
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: {
+        t: 'dyn',
+        param: { label: '$c$', min: -3, max: 4, step: 0.5, value: -2 },
+        view: (c) => ({
+          t: 'plot',
+          short: true,
+          x: [-5, 5],
+          y: [-4, 5],
+          fns: [{ f: (x) => Math.abs(x) }, { f: () => c, tone: c < 0 ? 'err' : 'warn', dash: true }],
+          texts: [{ at: [-3.2, 4.6], s: 'y = |x|', tone: 'acc' }],
+          pts: c > 0 ? [{ x: -c, y: c, tone: 'ok' }, { x: c, y: c, tone: 'ok' }] : c === 0 ? [{ x: 0, y: 0, tone: 'ok' }] : [],
+        }),
+        caption: (c) => (c < 0 ? `$|x| = ${tex(c)}$: doğru grafiğin altında, kesişme yok. Çözüm yok.` : c === 0 ? '$|x| = 0$: tek çözüm, $x = 0$.' : `$|x| = ${tex(c)}$: iki kesişme, $x = \\pm ${tex(c)}$.`),
+        play: true,
+      },
       text: `Bölge bölge çözünce bulduğun kökün o bölgede olup olmadığına bak. Bölge dışındaki kök **sahte**dir; atılır.\n\nSağ taraf negatifse dur: $|x| = -2$ ve $|x| < -2$ çözümsüzdür. $|x| > -2$ ise her gerçek sayı için doğrudur.`,
     },
     {
@@ -924,6 +1058,7 @@ const mutlakDenklem: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'numline', min: 19.9, max: 20.1, step: 0.05, ranges: [{ from: 19.95, to: 20.05, tone: 'ok' }], marks: [{ x: 20, label: '20 mm', tone: 'acc' }] },
       text: `Fabrikada mil çapı $20 \\pm 0{,}05$ mm olmalı: $|d - 20| \\le 0{,}05$. Dışarıdaki parça atılır.\n\nİki köyün arasındaki yola bir durak konacak. Durak iki köyün arasında nereye konursa konsun, köylere uzaklıkların toplamı en küçük olur.`,
     },
     {
