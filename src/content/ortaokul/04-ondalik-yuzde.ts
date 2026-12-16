@@ -14,6 +14,17 @@ const ondalik: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Bir ekmek 2 TL 50 kuruş. Etikette **2,50** yazar.\n\n1 TL, 100 kuruştur. Virgülden sonraki sayı, bütünün küçük parçalarını gösterir. Bu parçaları nasıl okuyacağız?`,
+      viz: {
+        t: 'grid',
+        w: 32,
+        h: 10,
+        rects: [
+          { x: 0, y: 0, w: 10, h: 10, label: '1 TL' },
+          { x: 11, y: 0, w: 10, h: 10, label: '1 TL' },
+          { x: 22, y: 0, w: 5, h: 10, tone: 'info', label: '50 kr' },
+        ],
+        note: 'Her küçük kare 1 kuruş.',
+      },
     },
     {
       k: 'explain',
@@ -23,6 +34,7 @@ const ondalik: Lesson = {
         param: { label: 'Boyalı parça', min: 1, max: 9, value: 3 },
         view: (v) => ({ t: 'frac', items: [{ n: v, d: 10, label: `${v}/10` }] }),
         caption: (v) => `$\\frac{${v}}{10} = ${tex(v / 10)}$`,
+        play: true,
       },
       rule: `Onda bir: $\\frac{1}{10} = 0{,}1$. Virgülden sonraki ilk basamak onda birleri sayar.`,
     },
@@ -30,13 +42,18 @@ const ondalik: Lesson = {
       k: 'explain',
       text: `Bütünü 100 eşit parçaya böl. Bir parça **yüzde bir**dir: $\\frac{1}{100} = 0{,}01$.\n\n1000 parçada bir parça **binde bir**dir: $\\frac{1}{1000} = 0{,}001$.\n\nKarede 3 sıra ve 4 kare boyalı: $0{,}3 + 0{,}04 = 0{,}34$.`,
       viz: {
-        t: 'grid',
-        w: 10,
-        h: 10,
-        rects: [
-          { x: 0, y: 0, w: 10, h: 3 },
-          { x: 0, y: 3, w: 4, h: 1, tone: 'info' },
-        ],
+        t: 'dyn',
+        param: { label: 'Boyalı kare', min: 2, max: 100, step: 2, value: 34 },
+        view: (v) => {
+          const rows = Math.floor(v / 10);
+          const rest = v % 10;
+          const rects: { x: number; y: number; w: number; h: number; tone?: 'info' }[] = [];
+          if (rows > 0) rects.push({ x: 0, y: 0, w: 10, h: rows });
+          if (rest > 0) rects.push({ x: 0, y: rows, w: rest, h: 1, tone: 'info' });
+          return { t: 'grid', w: 10, h: 10, rects };
+        },
+        caption: (v) => `${Math.floor(v / 10)} sıra ve ${v % 10} kare: $${tex(v / 100)}$`,
+        play: true,
       },
       rule: `Yüzde bir: $\\frac{1}{100} = 0{,}01$. Binde bir: $\\frac{1}{1000} = 0{,}001$.`,
     },
@@ -69,16 +86,34 @@ const ondalik: Lesson = {
     {
       k: 'explain',
       text: `Paydası 10, 100 veya 1000 olan kesir kolayca ondalık olur. Paydadaki sıfır sayısı kadar basamak yaz.\n\n$\\frac{7}{10} = 0{,}7$\n\n$\\frac{23}{100} = 0{,}23$\n\n$\\frac{5}{100} = 0{,}05$ (iki basamak için başa $0$ gelir)\n\nTersi de doğrudur: $0{,}45 = \\frac{45}{100}$.`,
+      viz: {
+        t: 'table',
+        head: ['Kesir', 'Paydada sıfır', 'Ondalık'],
+        rows: [
+          ['$\\frac{7}{10}$', '1', '$0{,}7$'],
+          ['$\\frac{23}{100}$', '2', '$0{,}23$'],
+          ['$\\frac{5}{100}$', '2', { s: '$0{,}05$', tone: 'warn' }],
+          ['$\\frac{45}{100}$', '2', '$0{,}45$'],
+        ],
+      },
       rule: `Paydadaki sıfır sayısı, virgülden sonraki basamak sayısıdır: $\\frac{5}{100} = 0{,}05$.`,
     },
     {
       k: 'example',
       text: `$0{,}45$ sayısını sade kesir olarak yaz.`,
+      viz: {
+        t: 'grid',
+        w: 10,
+        h: 10,
+        rects: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((g) => ({ x: (g % 2) * 5, y: Math.floor(g / 2), w: 5, h: 1, tone: (g + Math.floor(g / 2)) % 2 === 0 ? ('acc' as const) : ('info' as const) })),
+        note: '45 kare = 5 karelik 9 grup',
+      },
       lines: [`Virgülden sonra 2 basamak var: payda $100$.`, `$0{,}45 = \\frac{45}{100}$`, `Pay ve paydayı $5$'e böl: $\\frac{9}{20}$`, `$9$ ile $20$'nin ortak böleni yok: kesir sadedir.`],
     },
     {
       k: 'input',
       text: `$\\frac{7}{20}$ kesrini ondalık sayı olarak yaz.`,
+      viz: { t: 'frac', items: [{ n: 7, d: 20, label: '7/20' }] },
       answer: '0,35',
       hints: [`Önce paydayı $100$ yap. $20$ ile hangi sayıyı çarparsan $100$ olur?`, `$20 \\cdot 5 = 100$. Payı da $5$ ile çarp.`],
       solution: `$\\frac{7}{20} = \\frac{7 \\cdot 5}{20 \\cdot 5} = \\frac{35}{100} = 0{,}35$`,
@@ -88,9 +123,9 @@ const ondalik: Lesson = {
       text: `$0{,}5$ ile $0{,}45$ sayısından hangisi büyük? Basamak sayısını eşitle: $0{,}5 = 0{,}50$. Sağa sıfır eklemek değeri değiştirmez.\n\n$50$ yüzde bir, $45$ yüzde birden büyüktür. Yani $0{,}5 > 0{,}45$. Uzun yazılan sayı büyük olmak zorunda değildir.`,
       viz: {
         t: 'numline',
-        min: 0,
-        max: 1,
-        step: 0.1,
+        min: 0.4,
+        max: 0.6,
+        step: 0.01,
         labelEvery: 5,
         marks: [
           { x: 0.45, label: '0,45' },
@@ -101,7 +136,17 @@ const ondalik: Lesson = {
     },
     {
       k: 'quiz',
-      text: `Hangisi en büyüktür?`,
+      text: `Hangisi en büyüktür? Basamak tablosuna bak.`,
+      viz: {
+        t: 'table',
+        head: ['Birler', 'Onda bir', 'Yüzde bir', 'Binde bir'],
+        rows: [
+          ['0', '7', '5', ''],
+          ['0', '7', '9', ''],
+          ['0', '8', '', ''],
+          ['0', '0', '8', '5'],
+        ],
+      },
       options: ['$0{,}75$', '$0{,}79$', '$0{,}8$', '$0{,}085$'],
       answer: 2,
       why: `Üç basamağa tamamla: $0{,}750$, $0{,}790$, $0{,}800$, $0{,}085$. En büyüğü $0{,}800$, yani $0{,}8$.`,
@@ -122,6 +167,17 @@ const ondalik: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: `- Virgülden sonra: onda bir, yüzde bir, binde bir.\n- Paydası 10, 100, 1000 olan kesir, paydadaki sıfır sayısı kadar basamakla yazılır.\n- Karşılaştırırken basamak sayısını eşitle.\n\nKarıştırma: $0{,}5$ ile $0{,}05$ farklıdır. İlki onda bir, ikincisi yüzde bir.`,
+      viz: {
+        t: 'grid',
+        w: 21,
+        h: 10,
+        rects: [
+          { x: 0, y: 0, w: 5, h: 10, label: '0,5' },
+          { x: 11, y: 0, w: 10, h: 10, tone: 'dim' },
+          { x: 11, y: 0, w: 5, h: 1, tone: 'info' },
+        ],
+        note: 'Solda 0,5 (50 kare), sağda 0,05 (5 kare)',
+      },
     },
   ],
   gens: [
@@ -186,16 +242,44 @@ const ondalikIslem: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Markette 12,50 TL'lik süt ve 7,75 TL'lik peynir aldın. Kasada toplam kaç lira ödersin?\n\nOndalık sayılarla işlem, tam sayılarla işleme benzer. Tek dikkat edilecek şey virgüldür.`,
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 22,
+        labelEvery: 5,
+        jumps: [
+          { from: 0, to: 12.5, label: 'süt 12,50' },
+          { from: 12.5, to: 20.25, label: 'peynir 7,75', tone: 'info' },
+        ],
+        marks: [{ x: 20.25, label: '?', tone: 'warn' }],
+      },
     },
     {
       k: 'explain',
       text: `Toplarken ve çıkarırken **virgülleri alt alta yaz**. Böylece onda birler onda birlerle, yüzde birler yüzde birlerle toplanır.\n\nEksik basamağa $0$ yaz.`,
-      viz: { t: 'formula', tex: `\\begin{array}{r} 12{,}50 \\\\ + \\ \\ 7{,}75 \\\\ \\hline 20{,}25 \\end{array}`, note: 'Virgüller alt alta.' },
+      viz: {
+        t: 'table',
+        head: ['', 'Onlar', 'Birler', 'Onda bir', 'Yüzde bir'],
+        rows: [
+          ['', '1', '2,', '5', '0'],
+          ['+', '', '7,', '7', '5'],
+          ['=', { s: '2', tone: 'acc' }, { s: '0,', tone: 'acc' }, { s: '2', tone: 'acc' }, { s: '5', tone: 'acc' }],
+        ],
+      },
       rule: `Toplama ve çıkarmada virgülleri alt alta yaz; eksik basamağa sıfır koy.`,
     },
     {
       k: 'quiz',
       text: `$3{,}6 + 0{,}45$ işleminin sonucu kaçtır?`,
+      viz: {
+        t: 'table',
+        head: ['', 'Birler', 'Onda bir', 'Yüzde bir'],
+        rows: [
+          ['', '3,', '6', { s: '0', tone: 'dim' }],
+          ['+', '0,', '4', '5'],
+          ['=', '?', '?', '?'],
+        ],
+      },
       options: ['$0{,}81$', '$4{,}5$', '$4{,}05$', '$8{,}1$'],
       answer: 2,
       why: `$3{,}60 + 0{,}45 = 4{,}05$. $0{,}81$ ve $8{,}1$, virgülleri hizalamadan çıkar. $4{,}5$ ise yüzde bir basamağını yok sayar.`,
@@ -203,17 +287,42 @@ const ondalikIslem: Lesson = {
     {
       k: 'explain',
       text: `$0{,}3 \\cdot 0{,}2$ nedir? Birim kareyi 100 küçük kareye böl. Genişlik $0{,}3$, yükseklik $0{,}2$ olan dikdörtgen 6 küçük kareyi kaplar. Her kare yüzde birdir: sonuç $0{,}06$.\n\nVirgülsüz çarp: $3 \\cdot 2 = 6$. Çarpanlarda $1 + 1 = 2$ basamak var: sonuçta da 2.`,
-      viz: { t: 'grid', w: 10, h: 10, rects: [{ x: 0, y: 0, w: 3, h: 2, label: '0,06' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Genişlik (onda bir)', min: 1, max: 10, value: 3 },
+        view: (v) => ({ t: 'grid', w: 10, h: 10, rects: [{ x: 0, y: 0, w: v, h: 2 }] }),
+        caption: (v) => `$${tex(v / 10)} \\cdot 0{,}2 = ${tex((v * 2) / 100)}$: ${v * 2} küçük kare.`,
+        play: true,
+      },
       rule: `Çarparken virgülü yok say, çarp. Çarpanlardaki toplam ondalık basamak kadar basamağı sağdan ayır.`,
     },
     {
       k: 'example',
       text: `$2{,}4 \\cdot 0{,}35$ işlemini yap.`,
+      viz: {
+        t: 'table',
+        head: ['Sayı', 'Virgülsüz', 'Ondalık basamak'],
+        rows: [
+          ['$2{,}4$', '$24$', '1'],
+          ['$0{,}35$', '$35$', '2'],
+          [{ s: 'Çarpım', tone: 'acc' }, { s: '$840$', tone: 'acc' }, { s: '3', tone: 'acc' }],
+        ],
+      },
       lines: [`Virgülleri yok say: $24 \\cdot 35 = 840$`, `$2{,}4$ için 1 basamak, $0{,}35$ için 2 basamak: toplam 3.`, `Sağdan 3 basamak ayır: $0{,}840$`, `Sondaki sıfır atılır: $0{,}84$`],
     },
     {
       k: 'input',
       text: `$1{,}5 \\cdot 0{,}6$ işleminin sonucu kaçtır?`,
+      viz: {
+        t: 'grid',
+        w: 20,
+        h: 10,
+        rects: [
+          { x: 0, y: 0, w: 10, h: 6 },
+          { x: 10, y: 0, w: 5, h: 6, tone: 'info' },
+        ],
+        note: 'Her 10×10 kare 1 birim; boyalı: 1,5 × 0,6',
+      },
       answer: '0,9',
       hints: [`Virgülleri yok say: $15 \\cdot 6$ kaç eder?`, `$15 \\cdot 6 = 90$. Çarpanlarda toplam 2 ondalık basamak var.`],
       solution: `$15 \\cdot 6 = 90$. Sağdan 2 basamak ayır: $0{,}90 = 0{,}9$`,
@@ -221,11 +330,34 @@ const ondalikIslem: Lesson = {
     {
       k: 'explain',
       text: `Bölmede böleni **tam sayı yap**. Bölen ile bölüneni aynı sayıyla çarparsan bölüm değişmez. Kesirde pay ve paydayı aynı sayıyla çarpmak gibi:\n\n$$\\frac{4{,}8}{0{,}6} = \\frac{48}{6} = 8$$`,
+      viz: {
+        t: 'dyn',
+        param: { label: '0,6 adım sayısı', min: 1, max: 8, value: 3 },
+        view: (v) => ({
+          t: 'numline',
+          min: 0,
+          max: 5,
+          step: 0.2,
+          labelEvery: 5,
+          jumps: Array.from({ length: v }, (_, i) => ({ from: Number((0.6 * i).toFixed(1)), to: Number((0.6 * (i + 1)).toFixed(1)) })),
+          marks: [{ x: 4.8, label: '4,8', tone: 'info' }],
+        }),
+        caption: (v) => `$${v} \\cdot 0{,}6 = ${tex(Number((0.6 * v).toFixed(1)))}$${v === 8 ? ': 4,8 içinde tam 8 tane 0,6 var.' : ''}`,
+        play: true,
+      },
       rule: `Bölmede bölen ile bölüneni aynı sayıyla (10, 100, ...) çarp; bölen tam sayı olunca böl.`,
     },
     {
       k: 'example',
       text: `$7{,}5 \\div 0{,}25$ işlemini yap.`,
+      viz: {
+        t: 'table',
+        head: ['', 'Bölünen', 'Bölen'],
+        rows: [
+          ['Önce', '$7{,}5$', '$0{,}25$'],
+          ['$\\cdot 100$', '$750$', { s: '$25$', tone: 'ok' }],
+        ],
+      },
       lines: [`Bölen $0{,}25$: 2 basamak var. İkisini $100$ ile çarp.`, `$7{,}5 \\cdot 100 = 750$ ve $0{,}25 \\cdot 100 = 25$`, `$750 \\div 25 = 30$`, `Kontrol: $0{,}25 \\cdot 30 = 7{,}5$`],
     },
     {
@@ -234,14 +366,36 @@ const ondalikIslem: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Sıfır sayısı', min: 1, max: 3, value: 2 },
-        view: (v) => ({ t: 'formula', tex: `3{,}47 \\cdot ${10 ** v} = ${tex(3.47 * 10 ** v)}`, note: `$3{,}47 \\div ${10 ** v} = ${tex(3.47 / 10 ** v)}$` }),
-        caption: (v) => `Virgül ${v} basamak kaydı.`,
+        view: (v) => {
+          const cols = ['Bin', 'Yüz', 'On', 'Bir', '0,1', '0,01'];
+          const row = (shift: number): string[] => {
+            const out = ['', '', '', '', '', ''];
+            const digits = ['3', '4', '7'];
+            digits.forEach((d, i) => (out[3 - shift + i] = d));
+            for (let i = 3 - shift + 3; i <= 3; i++) out[i] = '0';
+            return out;
+          };
+          return {
+            t: 'table',
+            head: ['', ...cols],
+            rows: [
+              ['$3{,}47$', ...row(0)],
+              [`$\\cdot ${10 ** v}$`, ...row(v).map((s, i) => (i === 3 ? { s, tone: 'acc' as const } : s))],
+            ],
+          };
+        },
+        caption: (v) => `$3{,}47 \\cdot ${10 ** v} = ${tex(Math.round(347 * 10 ** v) / 100)}$; $3{,}47 \\div ${10 ** v} = ${tex(347 / 10 ** (v + 2))}$. Virgül ${v} basamak kaydı.`,
       },
       rule: `$10^n$ ile çarpınca virgül $n$ basamak sağa, bölünce $n$ basamak sola kayar.`,
     },
     {
       k: 'quiz',
       text: `$0{,}052 \\cdot 100$ işleminin sonucu kaçtır?`,
+      viz: {
+        t: 'table',
+        head: ['Birler', 'Onda bir', 'Yüzde bir', 'Binde bir'],
+        rows: [['0', '0', '5', '2']],
+      },
       options: ['$0{,}00052$', '$0{,}52$', '$5{,}2$', '$52$'],
       answer: 2,
       why: `$100$ iki sıfırlıdır: virgül 2 basamak sağa kayar. $0{,}052$ sayısından $5{,}2$ olur. $0{,}52$ virgülü 1 basamak, $52$ ise 3 basamak kaydırmaktır.`,
@@ -257,6 +411,19 @@ const ondalikIslem: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: `Market fişi, benzin istasyonu, döviz bürosu: hepsi ondalık işlem yapar. 3 kg elmanın fiyatı $3 \\cdot 12{,}50 = 37{,}50$ TL'dir.\n\nHesap makinesi de virgülü senin yerine hizalar. Sonucun mantıklı olup olmadığına sen bakarsın.`,
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 40,
+        step: 2.5,
+        labelEvery: 4,
+        jumps: [
+          { from: 0, to: 12.5, label: '1 kg' },
+          { from: 12.5, to: 25, label: '2 kg' },
+          { from: 25, to: 37.5, label: '3 kg' },
+        ],
+        marks: [{ x: 37.5, label: '37,50', tone: 'ok' }],
+      },
     },
     {
       k: 'explain',
@@ -350,13 +517,21 @@ const yuzde: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Telefonun pili "yüzde 80" diyor. Mağaza "yüzde 30 indirim" yazıyor. Sınavda "yüzde 90 doğru" yaptın.\n\nHer yerde aynı kelime var: **yüzde**. Bu, bir şeyi 100 üzerinden söylemektir.`,
+      viz: {
+        t: 'frac',
+        items: [
+          { n: 8, d: 10, label: '%80' },
+          { n: 3, d: 10, label: '%30', tone: 'err' },
+          { n: 9, d: 10, label: '%90', tone: 'ok' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: `**Yüzde**, "100'de kaç" demektir. Bütün 100 eşit parçaya bölünür. Yüzde 35, bu parçaların 35'idir. Yazılışı: $\\%35$.\n\nSürgüyü oynat.`,
       viz: {
         t: 'dyn',
-        param: { label: 'Yüzde', min: 1, max: 100, value: 35 },
+        param: { label: 'Yüzde', min: 5, max: 100, step: 5, value: 35 },
         view: (v) => {
           const rows = Math.floor(v / 10);
           const rest = v % 10;
@@ -366,6 +541,7 @@ const yuzde: Lesson = {
           return { t: 'grid', w: 10, h: 10, rects };
         },
         caption: (v) => `$\\%${v} = \\frac{${v}}{100} = ${tex(v / 100)}$`,
+        play: true,
       },
       rule: `Yüzde $p$, 100'de $p$ demektir: $\\%p = \\frac{p}{100}$.`,
     },
@@ -394,11 +570,23 @@ const yuzde: Lesson = {
     {
       k: 'example',
       text: `$\\frac{3}{5}$ kesri yüzde kaçtır?`,
+      viz: {
+        t: 'grid',
+        w: 10,
+        h: 10,
+        rects: [
+          { x: 0, y: 0, w: 2, h: 10, label: '1/5' },
+          { x: 2, y: 0, w: 2, h: 10, label: '1/5' },
+          { x: 4, y: 0, w: 2, h: 10, label: '1/5' },
+        ],
+        note: 'Her beşte bir: 20 kare',
+      },
       lines: [`Yüzde, paydası 100 olan kesirdir. Paydayı $100$ yap.`, `$5 \\cdot 20 = 100$: pay ve paydayı $20$ ile çarp.`, `$\\frac{3}{5} = \\frac{60}{100}$`, `Payda 100 olunca pay yüzdeyi verir: $\\%60$`],
     },
     {
       k: 'input',
       text: `$\\frac{9}{25}$ kesri yüzde kaçtır? Yalnız sayıyı yaz.`,
+      viz: { t: 'frac', items: [{ n: 9, d: 25, label: '9/25' }] },
       answer: 36,
       unit: '%',
       hints: [`Paydayı $100$ yap. $25$ ile hangi sayıyı çarparsan $100$ olur?`, `$25 \\cdot 4 = 100$. Payı da $4$ ile çarp.`],
@@ -407,16 +595,34 @@ const yuzde: Lesson = {
     {
       k: 'explain',
       text: `Bir sayının yüzdesini bulmak için yüzdeyi ondalığa çevir ve çarp.\n\n$200$ sayısının $\\%30$'u: $\\%30 = 0{,}3$ olduğundan\n\n$$200 \\cdot 0{,}3 = 60$$\n\nKısa yol: $\\%10$ bir sayının onda biridir. $200$'ün $\\%10$'u $20$, $\\%30$'u $60$.`,
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yüzde', min: 10, max: 100, step: 10, value: 30, unit: '%' },
+        view: (v) => ({ t: 'frac', items: [{ n: v / 10, d: 10, label: `%${v}` }] }),
+        caption: (v) => `Her parça $\\%10 \\to 20$. $200$'ün $\\%${v}$'${({ 10: 'u', 20: 'si', 30: 'u', 40: 'ı', 50: 'si', 60: 'ı', 70: 'i', 80: 'i', 90: 'ı', 100: 'ü' } as Record<number, string>)[v] ?? 'i'}: $200 \\cdot ${tex(v / 100)} = ${2 * v}$`,
+        play: true,
+      },
       rule: `Bir sayının $\\%p$'si = sayı $\\cdot \\frac{p}{100}$.`,
     },
     {
       k: 'example',
       text: `$360$ sayısının $\\%15$'ini bul.`,
+      viz: {
+        t: 'table',
+        head: ['Yüzde', 'Değer'],
+        rows: [
+          ['$\\%100$', '$360$'],
+          ['$\\%10$', '$36$'],
+          ['$\\%5$', '$18$'],
+          [{ s: '$\\%15$', tone: 'acc' }, { s: '$54$', tone: 'acc' }],
+        ],
+      },
       lines: [`$\\%10 = 360 \\div 10 = 36$`, `$\\%5$, $\\%10$'un yarısıdır: $36 \\div 2 = 18$`, `$\\%15 = \\%10 + \\%5 = 36 + 18 = 54$`, `Kontrol: $360 \\cdot 0{,}15 = 54$`],
     },
     {
       k: 'input',
       text: `$250$ sayısının $\\%20$'si kaçtır?`,
+      viz: { t: 'frac', items: [{ n: 1, d: 5, label: '%20' }] },
       answer: 50,
       hints: [`$\\%20$'yi ondalık yaz.`, `$\\%20 = 0{,}2$. Şimdi $250$ ile çarp.`],
       solution: `$\\%20 = 0{,}2$. $250 \\cdot 0{,}2 = 50$`,
@@ -424,6 +630,7 @@ const yuzde: Lesson = {
     {
       k: 'quiz',
       text: `Sınıfta 30 öğrenci var, 12'si gözlüklü. Gözlüklü öğrenciler sınıfın yüzde kaçıdır?`,
+      viz: { t: 'dots', groups: [12, 18], perRow: 6, labels: ['gözlüklü 12', 'gözlüksüz 18'], tones: ['acc', 'dim'] },
       options: ['$\\%12$', '$\\%40$', '$\\%25$', '$\\%60$'],
       answer: 1,
       why: `$\\frac{12}{30} = \\frac{2}{5} = \\frac{40}{100}$. Yani $\\%40$. $\\%60$, gözlüksüz 18 öğrencinin oranıdır.`,
@@ -439,11 +646,32 @@ const yuzde: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: `Pil göstergesi, mağaza indirimi, sınav başarısı, nüfus artışı, seçim sonuçları: hepsi yüzde ile söylenir.\n\nYüzde, farklı büyüklükleri karşılaştırmayı kolaylaştırır. 20 sorudan 15 ile 40 sorudan 28 doğru: $\\%75$ ile $\\%70$.`,
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        data: [
+          { label: '15/20', value: 75 },
+          { label: '28/40', value: 70, tone: 'info' },
+        ],
+        unit: '%',
+        yMax: 100,
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: `- Yüzde $p$ demek 100'de $p$ demektir: $\\frac{p}{100}$.\n- Ondalıktan yüzdeye 100 ile çarp.\n- Sayının yüzdesi: sayı $\\cdot$ ondalık.\n\nKarıştırma: $\\%50 = \\frac{1}{2}$ ama $\\frac{1}{50} = \\%2$.`,
+      viz: {
+        t: 'grid',
+        w: 21,
+        h: 10,
+        rects: [
+          { x: 0, y: 0, w: 5, h: 10, label: '%50' },
+          { x: 11, y: 0, w: 10, h: 10, tone: 'dim' },
+          { x: 11, y: 0, w: 2, h: 1, tone: 'info' },
+        ],
+        note: 'Solda %50 = 1/2, sağda %2 = 1/50',
+      },
     },
   ],
   gens: [
@@ -505,19 +733,35 @@ const yuzdeHesap: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: `Bir ayakkabı 400 TL. Mağaza "yüzde 25 indirim" yapıyor. Kasada kaç lira ödersin?\n\nİndirim, zam ve vergi hep aynı soruyu sorar: eski fiyat bilinir, yüzde bilinir, yeni fiyat nedir?`,
+      viz: {
+        t: 'frac',
+        items: [
+          { n: 4, d: 4, label: '400 TL', tone: 'info' },
+          { n: 1, d: 4, label: '%25 ind.', tone: 'err' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: `**İndirim**, fiyattan düşen kısımdır. $400$ TL'de $\\%25$: $400 \\cdot 0{,}25 = 100$ TL düşer. Kalan: $300$ TL.\n\nKısa yol: fiyatın $\\%75$'i kalır. $400 \\cdot 0{,}75 = 300$. Bu $0{,}75$ sayısına **çarpan** denir.`,
       viz: {
-        t: 'table',
-        head: ['Değişim', 'Çarpan'],
-        rows: [
-          ['$\\%25$ indirim', '$0{,}75$'],
-          ['$\\%20$ zam', '$1{,}20$'],
-          ['$\\%20$ indirim', '$0{,}80$'],
-          ['$\\%50$ zam', '$1{,}50$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Değişim (eksi: indirim)', min: -75, max: 75, step: 25, value: -25, unit: '%' },
+        view: (v) => ({
+          t: 'chart',
+          kind: 'bar',
+          data: [
+            { label: 'Eski', value: 400, tone: 'info' },
+            { label: 'Yeni', value: (400 * (100 + v)) / 100, tone: v < 0 ? 'err' : 'ok' },
+          ],
+          unit: 'TL',
+          yMax: 700,
+        }),
+        caption: (v) =>
+          v === 0
+            ? 'Değişim yok: çarpan $1$.'
+            : `$\\%${Math.abs(v)}$ ${v < 0 ? 'indirim' : 'zam'}: çarpan $${tex((100 + v) / 100)}$, $400 \\cdot ${tex((100 + v) / 100)} = ${(400 * (100 + v)) / 100}$ TL`,
+        play: true,
       },
       rule: `$\\%p$ artışın çarpanı $1 + \\frac{p}{100}$, $\\%p$ azalışın çarpanı $1 - \\frac{p}{100}$'dür.`,
     },
@@ -531,11 +775,28 @@ const yuzdeHesap: Lesson = {
     {
       k: 'example',
       text: `$600$ TL'lik bir monta yüzde 15 indirim yapılıyor. Yeni fiyat kaç TL?`,
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        data: [
+          { label: 'Eski', value: 600, tone: 'info' },
+          { label: 'İndirim', value: 90, tone: 'err' },
+          { label: 'Yeni', value: 510, tone: 'acc' },
+        ],
+        unit: 'TL',
+      },
       lines: [`İndirimde fiyatın yüzde $100 - 15 = 85$'i kalır.`, `Çarpan: $1 - 0{,}15 = 0{,}85$`, `Yeni fiyat: $600 \\cdot 0{,}85 = 510$ TL`, `Kontrol: indirim $600 \\cdot 0{,}15 = 90$. $600 - 90 = 510$`],
     },
     {
       k: 'input',
       text: `$240$ TL'lik bir ürüne yüzde 15 zam geliyor. Yeni fiyat kaç TL olur?`,
+      viz: {
+        t: 'frac',
+        items: [
+          { n: 20, d: 20, label: '240 TL', tone: 'info' },
+          { n: 3, d: 20, label: 'zam %15', tone: 'warn' },
+        ],
+      },
       answer: 276,
       unit: 'TL',
       hints: [`Zam çarpanını bul: $1 + 0{,}15$.`, `Çarpan $1{,}15$. Şimdi $240$ ile çarp.`],
@@ -544,25 +805,34 @@ const yuzdeHesap: Lesson = {
     {
       k: 'example',
       text: `**KDV** (katma değer vergisi), fiyata eklenen vergidir. KDV hariç fiyatı $250$ TL olan ürüne yüzde 20 KDV ekleniyor. Kaç TL ödenir?`,
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        data: [
+          { label: 'KDV hariç', value: 250, tone: 'info' },
+          { label: 'KDV', value: 50, tone: 'warn' },
+          { label: 'Ödenen', value: 300, tone: 'acc' },
+        ],
+        unit: 'TL',
+      },
       lines: [`KDV, fiyata eklenen yüzde 20'dir: bir zam gibi.`, `Çarpan: $1 + 0{,}20 = 1{,}20$`, `Ödenecek: $250 \\cdot 1{,}20 = 300$ TL`, `Kontrol: KDV $250 \\cdot 0{,}2 = 50$. $250 + 50 = 300$`],
     },
     {
       k: 'explain',
       text: `Bazen yüzdenin sonucu bilinir, **tamamı** sorulur. Bir sayının $\\%20$'si $30$ ise sayı kaçtır?\n\n$\\%20 \\to 30$ ise $\\%10 \\to 15$ ve $\\%100 \\to 150$.\n\nAynı sonuç: sayı $\\cdot\\, 0{,}2 = 30$ olduğundan sayı $= 30 \\div 0{,}2 = 150$.`,
       viz: {
-        t: 'table',
-        head: ['Yüzde', 'Değer'],
-        rows: [
-          ['$\\%20$', '$30$'],
-          ['$\\%10$', '$15$'],
-          ['$\\%100$', '$150$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Yüzde', min: 10, max: 100, step: 10, value: 20, unit: '%' },
+        view: (v) => ({ t: 'frac', items: [{ n: v / 10, d: 10, label: `%${v}` }] }),
+        caption: (v) => `Her parça $\\%10 \\to 15$. $\\%${v} \\to ${(v / 10) * 15}$${v === 100 ? ': sayının tamamı.' : ''}`,
+        play: true,
       },
       rule: `Bir sayının $\\%p$'si $a$ ise sayı $= a \\div \\frac{p}{100}$.`,
     },
     {
       k: 'input',
       text: `Bir sayının $\\%40$'ı $28$'dir. Sayı kaçtır?`,
+      viz: { t: 'frac', items: [{ n: 4, d: 10, label: '%40 = 28' }] },
       answer: 70,
       hints: [`$\\%40 = 0{,}4$. Sayı $\\cdot\\, 0{,}4 = 28$.`, `Sayıyı bulmak için $28$'i $0{,}4$'e böl.`],
       solution: `$28 \\div 0{,}4 = 70$. Kontrol: $70 \\cdot 0{,}4 = 28$`,
@@ -572,13 +842,21 @@ const yuzdeHesap: Lesson = {
       tag: 'dikkat',
       text: `Art arda gelen yüzdeler **toplanmaz**. İkinci yüzde, yeni fiyat üzerinden hesaplanır.\n\n$100$ TL'ye yüzde 20 zam yapılırsa $120$ TL olur. Sonra yüzde 20 indirim, $120$'nin yüzde 20'sidir: $24$ TL düşer. Fiyat $96$ TL olur, $100$ değil.`,
       viz: {
-        t: 'table',
-        head: ['Aşama', 'Fiyat'],
-        rows: [
-          ['Başlangıç', '$100$'],
-          ['$\\%20$ zam', '$120$'],
-          ['$\\%20$ indirim', '$96$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Zam ve indirim', min: 0, max: 40, step: 5, value: 20, unit: '%' },
+        view: (v) => ({
+          t: 'chart',
+          kind: 'bar',
+          data: [
+            { label: 'Başta', value: 100, tone: 'info' },
+            { label: 'Zamlı', value: 100 + v, tone: 'ok' },
+            { label: 'İndirimli', value: 100 - (v * v) / 100, tone: 'err' },
+          ],
+          unit: 'TL',
+          yMax: 140,
+        }),
+        caption: (v) => `$\\%${v}$ zam, sonra $\\%${v}$ indirim: $100 \\to ${100 + v} \\to ${tex(100 - (v * v) / 100)}$ TL`,
+        play: true,
       },
       rule: `Art arda yüzdeler toplanmaz, çarpanlar çarpılır: $1{,}20 \\cdot 0{,}80 = 0{,}96$.`,
     },
@@ -599,12 +877,30 @@ const yuzdeHesap: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: `Etikette "yüzde 30 indirim", faturada "KDV dahil", bankada "yüzde 40 faiz", haberde "enflasyon yüzde 50": hepsi çarpanla hesaplanır.\n\nİndirimli fiyatı kafadan bulmak için $\\%10$'u hesapla, sonra topla veya çıkar.`,
+      text: `Etikette "yüzde 30 indirim", faturada "KDV dahil", bankada "yüzde 40 faiz", haberde "enflasyon yüzde 50": hepsi çarpanla hesaplanır.\n\nİndirimli fiyatı kafadan bulmak için $\\%10$'u hesapla, sonra topla veya çıkar. Tahtada: $80$ TL'ye $\\%30$ indirim.`,
+      viz: {
+        t: 'table',
+        head: ['Adım', 'TL'],
+        rows: [
+          ['$\\%10 = 80 \\div 10$', '$8$'],
+          ['$\\%30 = 3 \\cdot 8$', '$24$'],
+          [{ s: '$80 - 24$', tone: 'acc' }, { s: '$56$', tone: 'acc' }],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: `- Zam çarpanı: $1 + \\frac{p}{100}$. İndirim çarpanı: $1 - \\frac{p}{100}$.\n- KDV eklenen yüzdedir.\n- Sayının tamamı: sonucu ondalığa böl.\n- Art arda yüzdeler çarpılır.\n\nKarıştırma: $\\%20$ zam ve $\\%20$ indirim, eski fiyatı vermez.`,
+      viz: {
+        t: 'table',
+        head: ['Değişim', 'Çarpan'],
+        rows: [
+          ['$\\%20$ zam', '$1{,}20$'],
+          ['$\\%20$ indirim', '$0{,}80$'],
+          [{ s: 'İkisi art arda', tone: 'warn' }, { s: '$0{,}96$', tone: 'warn' }],
+        ],
+      },
     },
   ],
   gens: [
