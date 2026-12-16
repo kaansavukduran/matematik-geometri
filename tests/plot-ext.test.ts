@@ -234,3 +234,11 @@ describe('sürgü değeri ve birim', () => {
     expect(withUnit(7)).toBe('7');
   });
 });
+
+describe('sayı doğrusu: açık uçtaki işaret', () => {
+  it('açık uçtaki işaret boş daire kalır, kapalı uçtaki dolu', () => {
+    const h = vizHtml({ t: 'numline', min: 0, max: 10, ranges: [{ from: 2, to: 7, openFrom: true }], marks: [{ x: 2, label: 'a' }, { x: 7, label: 'b' }] });
+    const circles = [...h.matchAll(/<circle[^>]*>/g)].map((m) => m[0]);
+    expect(circles.filter((c) => c.includes('var(--board)')).length).toBe(2);
+  });
+});

@@ -56,8 +56,10 @@ export function numline(v: NumLine): string {
     s += arrowHead(b, y - 7, b > a ? ang : Math.PI - ang, j.tone ?? 'acc', 6);
     if (j.label) s += text(mid, y - 12 - lift * 0.78, j.label, { size: 12, tone: j.tone ?? 'acc', bold: true });
   }
+  // a mark on an open end of a range stays hollow: a filled dot there would say "included"
+  const openAt = (x: number) => (v.ranges ?? []).some((g) => (g.openFrom && g.from === x) || (g.openTo && g.to === x));
   for (const mk of v.marks ?? []) {
-    s += circle(X(mk.x), y, 5, { tone: mk.tone ?? 'acc', fill: col(mk.tone ?? 'acc') });
+    s += circle(X(mk.x), y, 5, { tone: mk.tone ?? 'acc', fill: openAt(mk.x) ? 'var(--board)' : col(mk.tone ?? 'acc'), w: 2 });
     if (mk.label) s += text(inside(X(mk.x), mk.label, W, 12.5), y - 11, mk.label, { size: 12.5, tone: mk.tone ?? 'acc', bold: true, halo: true });
   }
   return svg(W, H, s, `Sayı doğrusu: ${num(v.min)} ile ${num(v.max)} arası`);
