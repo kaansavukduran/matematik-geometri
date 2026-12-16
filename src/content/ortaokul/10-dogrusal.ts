@@ -1,17 +1,25 @@
 // Ortaokul · Koordinat sistemi ve doğrular
-import type { Lesson } from '../types';
+import type { Geo, Lesson } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
-import { poly, tex } from '../../core/num';
+import { poly, tex, tr } from '../../core/num';
 
 /** a point as LaTeX: (-3, 4) */
 const pt = (a: number, b: number) => `(${tex(a)}, ${tex(b)})`;
 const uniq = (list: string[], right: string) => list.filter((w, i) => w !== right && list.indexOf(w) === i);
 const coefOf = (a: number) => (a === 1 ? '' : a === -1 ? '-' : tex(a));
 const sign = (x: number) => (x < 0 ? -1 : 1);
+/** a line as plain text for a drawing: y = 2x − 3, y = −x, y = 4 */
+const lineTxt = (m: number, n: number) => {
+  const mx = m === 0 ? '' : `${m === 1 ? '' : m === -1 ? '−' : tr(m)}x`;
+  const nn = n === 0 ? '' : mx ? ` ${n < 0 ? '−' : '+'} ${tr(Math.abs(n))}` : tr(n);
+  return `y = ${mx}${nn}` + (mx || nn ? '' : '0');
+};
 
 /** quadrant of a point: 0 = on an axis */
 const quad = (x: number, y: number) => (x === 0 || y === 0 ? 0 : x > 0 ? (y > 0 ? 1 : 4) : y > 0 ? 2 : 3);
 const QUAD_TEXT = ['Hiçbir bölgede değil (eksen üzerinde)', 'I. bölge', 'II. bölge', 'III. bölge', 'IV. bölge'];
+/** sample points that the quadrant slider walks through */
+const QUAD_PTS: [number, number][] = [[3, 2], [-3, 2], [-2, -3], [2, -3], [-4, 1], [1, -2], [4, 0], [-3, -1]];
 
 // ---------------------------------------------------------------- Koordinat sistemi
 const koordinat: Lesson = {
@@ -33,7 +41,23 @@ const koordinat: Lesson = {
     {
       k: 'explain',
       text: 'Bir noktanın yeri **sıralı ikili** ile yazılır: $(a, b)$. Okunuşu: "a virgül b".\n\nÖnce $a$ kadar yatay git, sonra $b$ kadar dikey git. $(3, 2)$: orijinden 3 sağa, sonra 2 yukarı.',
-      viz: { t: 'geo', pts: { O: [0, 0], X: [3, 0], A: [3, 2] }, hide: ['X'], segs: [{ s: 'OX', tone: 'info', arrow: true }, { s: 'XA', tone: 'warn', arrow: true }], texts: [{ at: [1.4, -0.5], s: '3 sağa' }, { at: [3.2, 1.0], s: '2 yukarı' }], axes: true },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 5, step: 0.5, value: 5 },
+        view: (v) => {
+          const px = Math.min(v, 3);
+          const py = Math.max(v - 3, 0);
+          const segs: { s: string; tone: 'info' | 'warn'; arrow: boolean }[] = [];
+          if (px > 0) segs.push({ s: 'OK', tone: 'info', arrow: px < 3 || py === 0 });
+          if (py > 0) segs.push({ s: 'KA', tone: 'warn', arrow: true });
+          const texts = [];
+          if (px > 0) texts.push({ at: [Math.max(px / 2 - 0.6, 0.1), -0.6] as [number, number], s: `${tr(px)} sağa`, tone: 'info' as const });
+          if (py > 0) texts.push({ at: [3.25, py / 2] as [number, number], s: `${tr(py)} yukarı`, tone: 'warn' as const });
+          return { t: 'geo', pts: { O: [0, 0], K: [px, 0], A: [px, py], E: [-1, -1], F: [4.5, 3] }, hide: ['K', 'E', 'F'], segs, texts, axes: true };
+        },
+        caption: (v) => (v === 0 ? 'Orijinden başla.' : v <= 3 ? `Önce yatay: ${tr(v)} birim sağa.` : `Sonra dikey: ${tr(v - 3)} birim yukarı.${v === 5 ? ' $(3, 2)$ noktasına vardın.' : ''}`),
+        play: true,
+      },
       rule: '$(a, b)$ noktası: orijinden önce $a$ kadar yatay, sonra $b$ kadar dikey gidilir.',
     },
     {
@@ -52,8 +76,30 @@ const koordinat: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Eksenler düzlemi dört **bölgeye** ayırır. Numaralar saat yönünün tersine verilir: sağ üst I, sol üst II, sol alt III, sağ alt IV.\n\nBölgeyi koordinatların işaretleri belirler.',
-      viz: { t: 'geo', pts: { A: [2, 2], B: [-2, 2], C: [-2, -2], D: [2, -2] }, hide: ['A', 'B', 'C', 'D'], texts: [{ at: [1.4, 1.4], s: 'I (+, +)' }, { at: [-2.6, 1.4], s: 'II (−, +)' }, { at: [-2.8, -1.4], s: 'III (−, −)' }, { at: [1.2, -1.4], s: 'IV (+, −)' }], axes: true },
+      text: 'Eksenler düzlemi dört **bölgeye** ayırır. Numaralar saat yönünün tersine verilir: sağ üst I, sol üst II, sol alt III, sağ alt IV.\n\nBölgeyi koordinatların işaretleri belirler. Oynat ve noktayı izle.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Nokta', min: 1, max: 8, value: 1 },
+        view: (v) => {
+          const [x, y] = QUAD_PTS[v - 1];
+          const q = quad(x, y);
+          const lab: [number, number, string][] = [[2.3, 4.2, 'I (+, +)'], [-4.6, 4.2, 'II (−, +)'], [-4.6, -4.4, 'III (−, −)'], [2.1, -4.4, 'IV (+, −)']];
+          return {
+            t: 'geo',
+            pts: { P: [x, y], E: [-5, -5], F: [5, 5] },
+            hide: ['E', 'F'],
+            ptTone: { P: 'acc' },
+            texts: lab.map(([a, b, s], i) => ({ at: [a, b] as [number, number], s, tone: i + 1 === q ? ('acc' as const) : ('dim' as const) })),
+            axes: true,
+          };
+        },
+        caption: (v) => {
+          const [x, y] = QUAD_PTS[v - 1];
+          const q = quad(x, y);
+          return `$P${pt(x, y)}$: ` + (q === 0 ? 'bir koordinat $0$, nokta eksen üzerinde; hiçbir bölgede değil.' : `$x$ ${x > 0 ? 'pozitif' : 'negatif'}, $y$ ${y > 0 ? 'pozitif' : 'negatif'}: ${QUAD_TEXT[q]}.`);
+        },
+        play: true,
+      },
       rule: 'Bölgeler: I $(+, +)$, II $(-, +)$, III $(-, -)$, IV $(+, -)$.',
     },
     {
@@ -67,6 +113,14 @@ const koordinat: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$(3, 2)$ ile $(2, 3)$ farklı noktalardır. Sıra değişirse yer değişir.\n\n$(4, 0)$ x ekseni üzerindedir, $(0, 4)$ y ekseni üzerindedir. Eksen üzerindeki noktalar hiçbir bölgede değildir.',
+      viz: {
+        t: 'geo',
+        pts: { A: [3, 2], B: [2, 3], C: [4, 0], D: [0, 4] },
+        noName: ['A', 'B', 'C', 'D'],
+        ptTone: { A: 'acc', B: 'info', C: 'warn', D: 'vio' },
+        texts: [{ at: [3.9, 1.6], s: '(3, 2)', tone: 'acc' }, { at: [1.5, 3.6], s: '(2, 3)', tone: 'info' }, { at: [4.1, 0.6], s: '(4, 0)', tone: 'warn' }, { at: [1.0, 4.3], s: '(0, 4)', tone: 'vio' }],
+        axes: true,
+      },
     },
     {
       k: 'input',
@@ -83,11 +137,28 @@ const koordinat: Lesson = {
       when: '1637',
       who: 'René Descartes',
       text: 'Descartes, bir noktayı iki sayıyla gösterdi. Böylece her eğri bir denklem, her denklem bir eğri oldu. Aynı fikri Fermat da bulmuştu.\n\nBu sisteme bugün **Kartezyen** koordinat sistemi denir. Ad, Descartes\'ın Latince adı Cartesius\'tan gelir.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: -4, max: 3, value: 1 },
+        view: (v) => ({
+          t: 'plot',
+          short: true,
+          x: [-5, 5],
+          y: [-4, 5],
+          fns: [{ f: (x) => x + 1, tone: 'info', label: 'y = x + 1' }],
+          pts: [{ x: v, y: v + 1, tone: 'acc', label: `(${tr(v)}, ${tr(v + 1)})` }],
+          segs: [{ a: [v, 0], b: [v, v + 1], dash: true, tone: 'dim' }, { a: [0, v + 1], b: [v, v + 1], dash: true, tone: 'dim' }],
+          legend: 'br',
+        }),
+        caption: (v) => `Nokta $${pt(v, v + 1)}$ denklemi sağlar: $${tex(v + 1)} = ${tex(v)} + 1$.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Ekrandaki her piksel iki sayıdır: kaçıncı sütun, kaçıncı satır. Oyunlarda karakterin konumu $(x, y)$ ile tutulur.\n\nSatranç tahtasında "e4" da bir koordinattır: harf sütunu, sayı satırı söyler. Haritadaki enlem ve boylam da böyledir.',
+      viz: { t: 'grid', w: 8, h: 8, rects: [{ x: 4, y: 3, w: 1, h: 1, label: 'e4', tone: 'acc' }], note: 'Satranç tahtası: e sütunu (soldan 5.), 4. satır.' },
     },
     {
       k: 'explain',
@@ -226,11 +297,35 @@ const iliski: Lesson = {
     {
       k: 'explain',
       text: 'Tablodaki her satır bir noktadır: $(0, 5)$, $(1, 7)$, $(2, 9)$, $(3, 11)$. Noktaları koordinat sistemine koy.\n\nHepsi aynı doğru üzerinde çıkar. Bu yüzden ilişkiye **doğrusal** denir.',
-      viz: { t: 'plot', x: [0, 5], y: [0, 16], fns: [{ f: (x) => 2 * x + 5, tone: 'info' }], pts: [{ x: 0, y: 5 }, { x: 1, y: 7 }, { x: 2, y: 9 }, { x: 3, y: 11 }], xLabel: 'hafta', yLabel: 'TL' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Hafta', min: 0, max: 7, value: 3 },
+        view: (v) => ({
+          t: 'plot',
+          x: [0, 8],
+          y: [0, 22],
+          fns: v > 0 ? [{ f: (x) => 2 * x + 5, tone: 'info', from: 0, to: v }] : [],
+          pts: Array.from({ length: v + 1 }, (_, i) => ({ x: i, y: 2 * i + 5, tone: i === v ? ('acc' as const) : ('ok' as const), label: i === v ? `(${i}, ${2 * i + 5})` : undefined })),
+          xLabel: 'hafta',
+          yLabel: 'TL',
+        }),
+        caption: (v) => `${v}. hafta: $${2 * v + 5}$ TL, nokta $(${v}, ${2 * v + 5})$.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: '$x$ bir artınca $y$ hep 2 artıyor. Başlangıçta $y = 5$ idi. Yani:\n\n$$y = 2x + 5$$\n\nGenel biçim: $y = mx + n$. $m$: $x$ bir artınca $y$\'nin değişimi. $n$: $x = 0$ iken $y$.',
+      viz: {
+        t: 'plot',
+        x: [0, 3],
+        y: [0, 12],
+        tick: 1,
+        fns: [{ f: (x) => 2 * x + 5, tone: 'info', label: 'y = 2x + 5' }],
+        segs: [{ a: [0, 5], b: [1, 5], dash: true, tone: 'dim', label: '1' }, { a: [1, 5], b: [1, 7], tone: 'warn', label: '+2' }, { a: [1, 7], b: [2, 7], dash: true, tone: 'dim', label: '1' }, { a: [2, 7], b: [2, 9], tone: 'warn', label: '+2' }],
+        pts: [{ x: 0, y: 5, tone: 'ok', label: 'n = 5' }],
+        legend: 'br',
+      },
       rule: 'Doğrusal ilişki $y = mx + n$ biçimindedir. $n$, $x = 0$ iken $y$ değeridir.',
     },
     {
@@ -246,9 +341,10 @@ const iliski: Lesson = {
       text: '$n$ değişince doğru ne yapar? Sürgüyü oynat. $y = x + n$ doğrusu yukarı ya da aşağı kayar; eğimi değişmez.\n\nDoğru, y eksenini her zaman $(0, n)$ noktasında keser.',
       viz: {
         t: 'dyn',
-        param: { label: 'n', min: -3, max: 3, value: 1 },
-        view: (v) => ({ t: 'plot', x: [-4, 4], y: [-6, 6], fns: [{ f: (x) => x + v, tone: 'info', label: `y = x + ${v}`.replace('+ -', '- ') }], pts: [{ x: 0, y: v, tone: 'warn', label: `(0, ${v})` }] }),
-        caption: (v) => `$y = x ${v < 0 ? '-' : '+'} ${Math.abs(v)}$ doğrusu y eksenini $(0, ${v})$ noktasında keser.`,
+        param: { label: '$n$', min: -3, max: 3, value: 1 },
+        view: (v) => ({ t: 'plot', x: [-4, 4], y: [-6, 6], fns: [{ f: (x) => x + v, tone: 'info', label: lineTxt(1, v) }], pts: [{ x: 0, y: v, tone: 'ok', label: `(0, ${tr(v)})` }] }),
+        caption: (v) => `$${v === 0 ? 'y = x' : `y = ${poly([1, v])}`}$ y eksenini $(0, ${tex(v)})$ noktasında keser.`,
+        play: true,
       },
       rule: '$y = mx + n$ doğrusu y eksenini $(0, n)$ noktasında keser.',
     },
@@ -267,6 +363,7 @@ const iliski: Lesson = {
     {
       k: 'input',
       text: '$y = 3x - 12$ doğrusu x eksenini $(a, 0)$ noktasında kesiyor. $a$ kaçtır?',
+      viz: { t: 'balance', left: '3x − 12', right: '0', tilt: 0 },
       answer: 4,
       hints: ['x ekseni üzerinde $y = 0$ olur.', '$0 = 3x - 12$ denklemini çöz.'],
       solution: '$y = 0$ yaz: $3x - 12 = 0$. Her iki tarafa 12 ekle: $3x = 12$. Böl: $x = 4$.',
@@ -275,6 +372,7 @@ const iliski: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Tablo $x = 0$ ile başlamıyorsa ilk $y$ değeri $n$ değildir.\n\n$x = 1$ için $y = 5$ ve $m = 2$ olsun. Yerine koy: $5 = 2 \\cdot 1 + n$. Buradan $n = 3$. Ama $5$ değil.',
+      viz: { t: 'plot', x: [-1, 4], y: [0, 10], fns: [{ f: (x) => 2 * x + 3, tone: 'info', label: 'y = 2x + 3' }], pts: [{ x: 1, y: 5, tone: 'warn', label: 'ilk satır (1, 5)' }, { x: 0, y: 3, tone: 'ok', label: 'n = 3' }], legend: 'br' },
     },
     {
       k: 'quiz',
@@ -289,11 +387,30 @@ const iliski: Lesson = {
       when: '1350 dolayı',
       who: 'Nicole Oresme',
       text: 'Oresme, değişen bir büyüklüğü çizerek gösterdi: yatayda zaman, dikeyde hız. Çizginin altındaki alanın gidilen yolu verdiğini fark etti.\n\nBu, grafiğin ve integralin erken bir habercisidir.',
+      viz: { t: 'plot', x: [0, 5], y: [0, 5], fns: [{ f: (x) => x, tone: 'info', label: 'hız' }], area: { f: (x) => x, from: 0, to: 4 }, texts: [{ at: [2.8, 1], s: 'yol' }], xLabel: 'zaman', yLabel: 'hız' },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Taksimetre açılış ücreti ($n$) artı kilometre başına ücret ($m$) ile işler. Telefon tarifesi de böyledir: sabit ücret artı dakika ücreti.\n\nSabit hızla giden aracın yol-zaman grafiği de bir doğrudur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yol (km)', min: 0, max: 10, value: 4 },
+        view: (v) => ({
+          t: 'plot',
+          x: [0, 10],
+          y: [0, 130],
+          yTick: 20,
+          fns: [{ f: (x) => 10 * x + 20, tone: 'info', label: 'ücret = 10x + 20' }],
+          pts: [{ x: 0, y: 20, tone: 'ok', label: 'açılış' }, { x: v, y: 10 * v + 20, tone: 'acc', label: `${10 * v + 20} TL` }],
+          segs: [{ a: [v, 0], b: [v, 10 * v + 20], dash: true, tone: 'dim' }],
+          xLabel: 'km',
+          yLabel: 'TL',
+          legend: 'br',
+        }),
+        caption: (v) => `${v} km: $20 + 10 \\cdot ${v} = ${10 * v + 20}$ TL (açılış $20$ TL).`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -395,12 +512,21 @@ const egim: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'İki rampa düşün. Biri 4 m ilerlerken 1 m yükseliyor, öbürü 4 m ilerlerken 2 m yükseliyor. İkincisi daha diktir.\n\nDikliği "biraz dik" demeden bir sayıyla söylemek istiyoruz. Bu sayıya **eğim** diyeceğiz.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [4, 1], D: [4, 2] }, segs: [{ s: 'AB', label: '4 m' }, { s: 'BC', label: '1 m', tone: 'info' }, { s: 'BD', label: '2 m', tone: 'warn', dash: true }, { s: 'AC', tone: 'info' }, { s: 'AD', tone: 'warn' }], note: 'Şekil ölçekli değildir.' },
+      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [4, 1], D: [5, 0], E: [9, 0], F: [9, 2] }, noName: ['A', 'B', 'C', 'D', 'E', 'F'], polys: [{ p: 'ABC', fill: 'info' }, { p: 'DEF', fill: 'warn' }], segs: [{ s: 'AB', label: '4 m' }, { s: 'BC', label: '1 m', tone: 'info' }, { s: 'AC', tone: 'info' }, { s: 'DE', label: '4 m' }, { s: 'EF', label: '2 m', tone: 'warn' }, { s: 'DF', tone: 'warn' }] },
     },
     {
       k: 'explain',
       text: 'Eğim, yükselmenin ilerlemeye oranıdır:\n\n$$\\text{eğim} = \\frac{\\text{dikey değişim}}{\\text{yatay değişim}}$$\n\nİlk rampa: $\\frac{1}{4}$. İkinci rampa: $\\frac{2}{4} = \\frac{1}{2}$. Büyük eğim, dik rampadır.',
-      viz: { t: 'formula', tex: 'm = \\frac{\\text{dikey değişim}}{\\text{yatay değişim}}', note: 'Eğim harfi: $m$' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yükselme (m)', min: 0, max: 4, step: 0.5, value: 1 },
+        view: (v): Geo => {
+          if (v === 0) return { t: 'geo', pts: { A: [0, 0], B: [4, 0] }, segs: [{ s: 'AB', label: '4 m', tone: 'info' }] };
+          return { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [4, v] }, polys: [{ p: 'ABC', fill: 'acc' }], segs: [{ s: 'AB', label: '4 m', tone: 'info' }, { s: 'BC', label: `${tr(v)} m`, tone: 'warn' }], rights: ['ABC'] };
+        },
+        caption: (v) => (v === 0 ? 'Yükselme $0$: eğim $0$, düz yol.' : `Eğim $= \\frac{${tex(v)}}{4} = ${tex(v / 4)}$`),
+        play: true,
+      },
       rule: 'Eğim $m = \\dfrac{\\text{dikey değişim}}{\\text{yatay değişim}}$.',
     },
     {
@@ -418,6 +544,7 @@ const egim: Lesson = {
     {
       k: 'input',
       text: '$A(1, -1)$ ve $B(7, 2)$ noktalarından geçen doğrunun eğimini sade kesir olarak yaz.',
+      viz: { t: 'geo', pts: { A: [1, -1], B: [7, 2], C: [7, -1] }, hide: ['C'], segs: ['AB', { s: 'AC', tone: 'info', dash: true }, { s: 'CB', tone: 'warn', dash: true }], axes: true },
       answer: '1/2',
       lowest: true,
       hints: ['Dikey değişim: $2 - (-1)$. Yatay değişim: $7 - 1$.', 'Dikey değişim $3$, yatay değişim $6$. $\\frac{3}{6}$ sadeleşir.'],
@@ -428,9 +555,10 @@ const egim: Lesson = {
       text: 'Sürgüyle $m$\'yi değiştir. $y = mx$ doğrusu orijinden geçer.\n\n$m > 0$: doğru sağa gidince yükselir. $m < 0$: alçalır. $m = 0$: yatay kalır. $|m|$ büyüdükçe doğru dikleşir.',
       viz: {
         t: 'dyn',
-        param: { label: 'm', min: -3, max: 3, value: 1 },
-        view: (v) => ({ t: 'plot', x: [-4, 4], y: [-6, 6], fns: [{ f: (x) => v * x, tone: 'info', label: `y = ${v}x` }] }),
-        caption: (v) => (v > 0 ? `$m = ${v}$: doğru yükseliyor.` : v < 0 ? `$m = ${v}$: doğru alçalıyor.` : '$m = 0$: doğru yatay.'),
+        param: { label: '$m$', min: -3, max: 3, step: 0.5, value: 1 },
+        view: (v) => ({ t: 'plot', x: [-4, 4], y: [-6, 6], fns: [{ f: (x) => v * x, tone: 'info', label: lineTxt(v, 0) }] }),
+        caption: (v) => (v > 0 ? `$m = ${tex(v)}$: doğru yükseliyor.` : v < 0 ? `$m = ${tex(v)}$: doğru alçalıyor.` : '$m = 0$: doğru yatay.'),
+        play: true,
       },
       rule: '$m > 0$ doğru yükselir, $m < 0$ alçalır, $m = 0$ yataydır.',
     },
@@ -457,6 +585,7 @@ const egim: Lesson = {
     {
       k: 'quiz',
       text: '$x = 3$ doğrusunun eğimi nedir?',
+      viz: { t: 'geo', pts: { P: [3, -3], Q: [3, 3], E: [-2, -3], F: [5, 3] }, hide: ['P', 'Q', 'E', 'F'], lines: [{ l: 'PQ', tone: 'warn' }], texts: [{ at: [4, 2.4], s: 'x = 3', tone: 'warn' }], axes: true },
       options: ['$0$', '$3$', 'Tanımsız', '$\\frac{1}{3}$'],
       answer: 2,
       why: '$x = 3$ doğrusu dikeydir; üzerindeki her noktanın $x$ değeri $3$. Yatay değişim $0$ olduğu için eğim tanımsızdır.',
@@ -467,11 +596,27 @@ const egim: Lesson = {
       when: '17. yüzyıl',
       who: 'Fermat, Descartes, Newton, Leibniz',
       text: 'Fermat ve Descartes doğruyu denklemle yazınca eğim kendiliğinden ortaya çıktı. Newton ve Leibniz, bir eğrinin her noktasındaki eğimi hesaplayan yöntemi buldu.\n\nBu yöntem **türev**dir. Lisede öğreneceksin.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Nokta', min: -2, max: 2, step: 0.25, value: 1 },
+        view: (v) => ({
+          t: 'plot',
+          short: true,
+          x: [-3, 3],
+          y: [-1, 5],
+          fns: [{ f: (x) => (x * x) / 2, tone: 'info', label: 'eğri' }, { f: (x) => v * (x - v) + (v * v) / 2, tone: 'warn', label: 'teğet' }],
+          pts: [{ x: v, y: (v * v) / 2, tone: 'acc' }],
+          legend: 'tr',
+        }),
+        caption: (v) => `Bu noktada eğim $${tex(v)}$.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Yol işaretlerindeki "%8" eğimdir: 100 m ilerlerken 8 m yükselirsin. Engelli rampası ve çatı eğimi de eğimle belirlenir.\n\nHız-zaman ve yol-zaman grafiklerinde eğim, değişimin hızıdır.',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [10, 0], C: [10, 2] }, polys: [{ p: 'ABC', fill: 'acc' }], segs: [{ s: 'AB', label: '100 m', tone: 'info' }, { s: 'BC', label: '8 m', tone: 'warn' }], rights: ['ABC'], texts: [{ at: [6, 1.9], s: 'eğim 8/100 = %8' }], note: 'Şekil ölçekli değildir.' },
     },
     {
       k: 'explain',
@@ -565,7 +710,7 @@ const egim: Lesson = {
 // ---------------------------------------------------------------- İki bilinmeyenli denklem sistemleri
 const coef = (a: number) => (a === 1 ? '' : a === -1 ? '-' : tex(a));
 const eq2 = (a: number, b: number, c: number) => `${coef(a)}x ${b < 0 ? '-' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}y = ${tex(c)}`;
-const plainLine = (m: number, n: number) => `y = ${m === 1 ? '' : m === -1 ? '−' : m}x ${n < 0 ? '−' : '+'} ${Math.abs(n)}`;
+const plainLine = (m: number, n: number) => lineTxt(m, n);
 
 const sistem: Lesson = {
   id: 'ort-denklem-sistemi',
@@ -575,12 +720,29 @@ const sistem: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir kalem ile bir silgi toplam 5 TL. Kalem kaç TL? Bu bilgiyle bulamazsın: 1 ve 4, 2 ve 3, 3 ve 2 de olur.\n\nİkinci bilgi gerekir: kalem, silgiden 1 TL pahalı. İki bilgi birlikte tek yanıt verir.',
-      viz: { t: 'table', head: ['Kalem $x$', 'Silgi $y$', 'Fark $x - y$'], rows: [['1', '4', '-3'], ['2', '3', '-1'], ['3', '2', '1'], ['4', '1', '3']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kalem (TL)', min: 0.5, max: 4.5, step: 0.5, value: 1 },
+        view: (v) => ({
+          t: 'plot',
+          short: true,
+          x: [0, 6],
+          y: [0, 6],
+          tick: 1,
+          fns: [{ f: (x) => 5 - x, tone: 'info', label: 'x + y = 5' }],
+          pts: [{ x: v, y: 5 - v, tone: v === 3 ? 'ok' : 'acc' }],
+          xLabel: 'kalem',
+          yLabel: 'silgi',
+          legend: 'tr',
+        }),
+        caption: (v) => `Kalem ${tr(v)} TL, silgi ${tr(5 - v)} TL: toplam 5 TL.` + (v === 3 ? ' Fark da 1 TL!' : ` Fark ${tr(2 * v - 5)} TL.`),
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'İki bilgiyi yazalım: $x + y = 5$ ve $x - y = 1$. Birlikte bir **denklem sistemi** olur.\n\nHer denklem bir doğrudur. İkisini birden sağlayan $(x, y)$ çifti, doğruların kesiştiği noktadır: $(3, 2)$. Buna sistemin **çözümü** denir.',
-      viz: { t: 'plot', x: [-1, 6], y: [-2, 6], fns: [{ f: (x) => 5 - x, tone: 'info', label: 'x + y = 5' }, { f: (x) => x - 1, tone: 'warn', label: 'x − y = 1' }], pts: [{ x: 3, y: 2, label: '(3, 2)', tone: 'ok' }] },
+      viz: { t: 'plot', x: [0, 6], y: [-4, 6], fns: [{ f: (x) => 5 - x, tone: 'info', label: 'x + y = 5' }, { f: (x) => x - 1, tone: 'warn', label: 'x − y = 1' }], pts: [{ x: 3, y: 2, label: '(3, 2)', tone: 'ok' }], legend: 'bl' },
       rule: 'Denklem sisteminin çözümü, iki doğrunun kesişim noktasıdır.',
     },
     {
@@ -593,16 +755,19 @@ const sistem: Lesson = {
     {
       k: 'explain',
       text: 'Eşit iki şeye eşit şeyler eklersen eşitlik bozulmaz. Denklemleri taraf tarafa topla:\n\n$(x + y) + (x - y) = 5 + 1$, yani $2x = 6$.\n\n$y$ yok oldu; $x = 3$ kaldı. Buna **yok etme** yöntemi denir.',
+      viz: { t: 'table', head: ['', 'Sol', 'Sağ'], rows: [['1. denklem', '$x + y$', '$5$'], ['2. denklem', '$x - y$', '$1$'], [{ s: 'Toplam', tone: 'ok' }, { s: '$2x$', tone: 'ok' }, { s: '$6$', tone: 'ok' }]] },
       rule: 'Yok etme: bir bilinmeyenin katsayıları zıt ya da eşitse denklemleri toplayarak veya çıkararak onu yok et.',
     },
     {
       k: 'example',
       text: '$2x + y = 11$ ve $x - y = 1$ sistemini çöz.',
+      viz: { t: 'plot', x: [-1, 6], y: [-2, 12], fns: [{ f: (x) => 11 - 2 * x, tone: 'info', label: '2x + y = 11' }, { f: (x) => x - 1, tone: 'warn', label: 'x − y = 1' }], pts: [{ x: 4, y: 3, tone: 'ok', label: '(4, 3)' }], legend: 'tr' },
       lines: ['$y$\'nin katsayıları $+1$ ve $-1$: zıt. Topla.', '$(2x + y) + (x - y) = 11 + 1$, yani $3x = 12$', '$x = 4$', '$x - y = 1$ içinde $x$ yerine $4$ yaz: $4 - y = 1$, $y = 3$', 'Kontrol: $2 \\cdot 4 + 3 = 11$ ve $4 - 3 = 1$. İki denklem de sağlanır.'],
     },
     {
       k: 'input',
       text: '$3x + y = 14$ ve $x + y = 8$ ise $x$ kaçtır?',
+      viz: { t: 'table', head: ['', 'Sol', 'Sağ'], rows: [['1. denklem', '$3x + y$', '$14$'], ['2. denklem', '$x + y$', '$8$'], [{ s: 'Fark', tone: 'warn' }, { s: '?', tone: 'warn' }, { s: '?', tone: 'warn' }]] },
       answer: 3,
       hints: ['$y$\'nin katsayıları aynı. Çıkarırsan $y$ yok olur.', '$(3x + y) - (x + y) = 14 - 8$ işlemini yap.'],
       solution: 'Çıkar: $2x = 6$, yani $x = 3$. Kontrol: $y = 8 - 3 = 5$ ve $3 \\cdot 3 + 5 = 14$.',
@@ -610,18 +775,26 @@ const sistem: Lesson = {
     {
       k: 'explain',
       text: 'Başka bir yol: bir denklemde bir bilinmeyeni yalnız bırak. $y = x + 1$ ise $y$ ile $x + 1$ aynı sayıdır. Öbür denklemde $y$ yerine $x + 1$ yaz.\n\nBöylece tek bilinmeyen kalır. Buna **yerine koyma** denir.',
+      viz: { t: 'table', head: ['Adım', 'Denklem'], rows: [['$y$ yalnız', '$y = x + 1$'], ['Öbür denklem', '$2x + y = 10$'], [{ s: 'Yerine koy', tone: 'ok' }, { s: '$2x + (x + 1) = 10$', tone: 'ok' }]] },
       rule: 'Yerine koyma: bir bilinmeyeni yalnız bırak, öbür denklemde yerine yaz.',
     },
     {
       k: 'example',
       text: '$y = x + 1$ ve $2x + y = 10$ sistemini çöz.',
+      viz: { t: 'plot', x: [-1, 6], y: [-1, 11], fns: [{ f: (x) => x + 1, tone: 'info', label: 'y = x + 1' }, { f: (x) => 10 - 2 * x, tone: 'warn', label: '2x + y = 10' }], pts: [{ x: 3, y: 4, tone: 'ok', label: '(3, 4)' }], legend: 'tr' },
       lines: ['İkinci denklemde $y$ yerine $x + 1$ yaz: $2x + (x + 1) = 10$', 'Sadeleştir: $3x + 1 = 10$', '$3x = 9$, yani $x = 3$', '$y = x + 1 = 4$', 'Kontrol: $2 \\cdot 3 + 4 = 10$. Doğru.'],
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Her sistemin tek çözümü olmaz. **Paralel** doğrular hiç kesişmez: çözüm yoktur. Doğrular **çakışıksa** sonsuz çözüm vardır.\n\n$x + y = 4$ ile $x + y = 6$ aynı anda doğru olamaz: çözüm yok.',
-      viz: { t: 'plot', x: [-1, 7], y: [-1, 7], fns: [{ f: (x) => 4 - x, tone: 'info', label: 'x + y = 4' }, { f: (x) => 6 - x, tone: 'warn', label: 'x + y = 6' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'İkinci doğru: $x + y = c$', min: 0, max: 8, step: 2, value: 6 },
+        view: (v) => ({ t: 'plot', short: true, x: [-1, 8], y: [-1, 8], tick: 1, fns: [{ f: (x) => 4 - x, tone: 'info', label: 'x + y = 4' }, { f: (x) => v - x, tone: 'warn', dash: v === 4, label: `x + y = ${tr(v)}` }], legend: 'tr' }),
+        caption: (v) => (v === 4 ? 'İki doğru çakışık: sonsuz çözüm.' : 'Doğrular paralel, hiç kesişmez: çözüm yok.'),
+        play: true,
+      },
       rule: 'Paralel doğrular: çözüm yok. Çakışan doğrular: sonsuz çözüm.',
     },
     {
@@ -637,11 +810,13 @@ const sistem: Lesson = {
       when: 'MÖ 200 – MS 100 arası',
       who: 'Çinli matematikçiler',
       text: '"Dokuz Bölümde Matematik Sanatı" adlı kitapta kazanç kırmızı, borç siyah çubuklarla gösterilir. Bu, negatif sayıların bilinen ilk kullanımıdır.\n\nKitap, birden çok bilinmeyenli denklemleri bir tablo üzerinde yok ederek çözer.',
+      viz: { t: 'table', head: ['', '1. sütun', '2. sütun'], rows: [['$x$', { s: '1', tone: 'err' }, { s: '1', tone: 'err' }], ['$y$', { s: '1', tone: 'err' }, { s: '−1', tone: 'fg' }], ['sonuç', { s: '5', tone: 'err' }, { s: '1', tone: 'err' }]] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'İki ürünün fiyatını iki alışverişten bulmak bir denklem sistemidir. Karışım problemleri de öyle: iki çözeltiden istenen yoğunluk.\n\nHaritada konum bulan sistemler de birden çok denklemi aynı anda çözer.',
+      viz: { t: 'table', head: ['', 'Simit', 'Ayran', 'TL', 'Denklem'], rows: [['1.', '2', '1', '40', { s: '$2x + y = 40$', tone: 'info' }], ['2.', '1', '1', '25', { s: '$x + y = 25$', tone: 'info' }]] },
     },
     {
       k: 'explain',
