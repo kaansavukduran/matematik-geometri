@@ -56,3 +56,12 @@ describe('tarih', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('formülde Türkçe harf', () => {
+  it('Ç ve ş bozulmaz, sözcük düz yazılır', async () => {
+    const { math } = await import('../src/core/md');
+    for (const src of ['Ç = 2\\pi r', '\\text{Çevre} = 12', 'a \\cdot ş', '\\text{iş} = 5'])
+      expect(math(src).replace(/<[^>]+>/g, '')).not.toMatch(/\\c|\\text/);
+    expect(math('\\cdot x')).toContain('⋅');
+  });
+});

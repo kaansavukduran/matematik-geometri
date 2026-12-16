@@ -10,9 +10,14 @@ export const mathErrors: string[] = [];
  *  A comma between two digits with no space becomes `{,}`. Write a point as `(2, 3)` with a space. */
 const decimalComma = (texSrc: string) => texSrc.replace(/(\d),(?=\d)/g, '$1{,}');
 
+/** KaTeX breaks Turkish letters in math mode (Ç → "C\c"). A word with a Turkish letter goes into \text{},
+ *  which also sets it upright, as a word should be: $Ç = 2\pi r$, $\text{Alan} = ş \cdot k$. */
+const turkishWords = (texSrc: string) =>
+  texSrc.replace(/(?<![\\A-Za-z])[A-Za-zÇçĞğİıÖöŞşÜü]*[ÇçĞğİıÖöŞşÜü][A-Za-zÇçĞğİıÖöŞşÜü]*/g, (w) => `\\text{${w}}`);
+
 export function math(texSrc: string, display = false): string {
   try {
-    return katex.renderToString(decimalComma(texSrc), { displayMode: display, throwOnError: true, strict: 'ignore', output: 'html' });
+    return katex.renderToString(turkishWords(decimalComma(texSrc)), { displayMode: display, throwOnError: true, strict: 'ignore', output: 'html' });
   } catch (e) {
     mathErrors.push(`${texSrc} → ${(e as Error).message}`);
     return `<code class="tex-err">${esc(texSrc)}</code>`;
