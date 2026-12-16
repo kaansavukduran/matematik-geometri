@@ -1,5 +1,5 @@
 // İleri · Çizge kuramı
-import type { Geo, Lesson, Rng } from '../types';
+import type { Geo, Lesson, Rng, SegSpec, Tone } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { tex } from '../../core/num';
 
@@ -87,6 +87,21 @@ function greedy(n: number, edges: [number, number][]): number[] {
 
 const degList = (d: number[]) => d.join(', ');
 
+/** the colours 1, 2, 3, 4 of a colouring, the same in every drawing of the file */
+const PAL: Tone[] = ['acc', 'info', 'ok', 'vio'];
+
+/** a small coloured disc around each vertex: cols[name] = colour number (1..4) */
+function paint(cols: Record<string, number>, r = 0.28): NonNullable<Geo['circles']> {
+  return Object.entries(cols).map(([c, k]) => ({ c, r, fill: PAL[k - 1], tone: PAL[k - 1] }));
+}
+
+/** a walk drawn edge by edge: the first k edges in colour with an arrow, the rest dashed */
+function walk(g: Geo, order: string[], k: number): Geo {
+  const segs: SegSpec[] = order.map((s, i) => (i < k ? { s, tone: 'acc', arrow: true } : { s, tone: 'dim', dash: true }));
+  const at = k === 0 ? order[0][0] : order[k - 1][1];
+  return { ...g, segs, circles: [{ c: at, r: 0.3, tone: 'warn', fill: 'warn' }] };
+}
+
 // ---------------------------------------------------------------- Çizge: nokta ve çizgi
 const TEMEL_G: Geo = {
   t: 'geo',
@@ -132,6 +147,27 @@ const temel: Lesson = {
         'Aynı şeyi iki yoldan saydık; sonuçlar eşit: $\\sum d(v) = 2A$. ($\\sum$: "toplam")',
         'Şekilde: $2 + 4 + 2 + 3 + 3 = 14 = 2 \\cdot 7$. Kenar sayısı $7$.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çizilen kenar', min: 0, max: 7, value: 0 },
+        play: true,
+        view: (k) => {
+          const order = TEMEL_G.segs as string[];
+          const d: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+          for (const e of order.slice(0, k)) {
+            d[e[0]]++;
+            d[e[1]]++;
+          }
+          const off: Record<string, [number, number]> = { A: [-0.55, 2], B: [2, 3.55], C: [4.55, 2], D: [3.35, -0.45], E: [0.65, -0.45] };
+          return {
+            ...TEMEL_G,
+            segs: order.map((s, i) => (i < k ? { s, tone: i === k - 1 ? 'warn' : 'acc' } : { s, tone: 'dim', dash: true })),
+            texts: Object.keys(d).map((v) => ({ at: off[v], s: String(d[v]), tone: 'ok' as Tone })),
+            hide: ['A', 'B', 'C', 'D', 'E'],
+          };
+        },
+        caption: (k) => (k === 0 ? 'Henüz kenar yok: bütün dereceler $0$.' : `$${k}$ kenar çizildi. Son kenar iki ucundaki köşenin derecesini birer artırdı. Toplam: $${2 * k} = 2 \\cdot ${k}$.`),
+      },
     },
     {
       k: 'explain',
@@ -152,19 +188,38 @@ const temel: Lesson = {
       k: 'input',
       text: '$12$ kişilik bir toplantıda herkes herkesle bir kez tokalaşıyor. Toplam kaç tokalaşma olur?',
       answer: 66,
+      viz: (() => {
+        const pts: Record<string, [number, number]> = {};
+        const names: string[] = [];
+        for (let i = 0; i < 12; i++) {
+          const a = Math.PI / 2 + (2 * Math.PI * i) / 12;
+          const nm = i === 0 ? 'A' : `P${i}`;
+          names.push(nm);
+          pts[nm] = [Math.round(2 * Math.cos(a) * 1000) / 1000, Math.round(2 * Math.sin(a) * 1000) / 1000];
+        }
+        return { t: 'geo', pts, segs: names.slice(1).map((n) => ({ s: 'A' + n, tone: 'acc' as Tone })), circles: names.map((c) => ({ c, r: 0.12, fill: 'fg' as Tone })), hide: names, note: 'Bir kişinin tokalaşmaları: 11 kenar.' } as Geo;
+      })(),
       hints: ['Her kişi $11$ kişiyle tokalaşır. Derece toplamı $12 \\cdot 11$.', 'Her tokalaşma iki kez sayıldı.'],
       solution: 'Derece toplamı $12 \\cdot 11 = 132$. Her tokalaşma iki ucunda sayılır: $132 / 2 = 66$ tokalaşma.',
     },
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Sonuç: **derecesi tek olan köşelerin sayısı çifttir.**\n\nNeden? Derece toplamı $2A$, yani çift. Çift dereceleri çıkar; kalan toplam yine çift. Kalan toplam tek sayılardan oluşuyor. Tek sayıda tek sayının toplamı tektir. O hâlde tek dereceli köşeler çift sayıdadır.',
+      text: 'Sonuç: **derecesi tek olan köşelerin sayısı çifttir.**\n\nNeden? Derece toplamı $2A$, yani çift. Çift dereceleri çıkar; kalan toplam yine çift. Kalan toplam tek sayılardan oluşuyor. Tek sayıda tek sayının toplamı tektir. O hâlde tek dereceli köşeler çift sayıdadır.\n\nŞekilde tek dereceli köşeler $D$ ve $E$: iki tane.',
+      viz: { ...TEMEL_G, circles: [{ c: 'D', r: 0.3, tone: 'warn' }, { c: 'E', r: 0.3, tone: 'warn' }], texts: [{ at: [3.6, -0.5], s: 'd = 3', tone: 'warn' }, { at: [0.4, -0.5], s: 'd = 3', tone: 'warn' }] },
       rule: 'Her çizgede derecesi tek olan köşelerin sayısı çifttir (tokalaşma önermesi).',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Toplamın çift olması **yetmez**. $3, 3, 1, 1$ toplamı $8$, ama basit çizge olamaz.\n\nİki köşenin derecesi $3$ ise ikisi de öteki üç köşeyle komşudur. O zaman son iki köşenin derecesi en az $2$ olur, $1$ olamaz.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 1.5], B: [3, 1.5], C: [1.5, 3], D: [1.5, 0] },
+        segs: [{ s: 'AB', tone: 'ok' }, { s: 'AC', tone: 'ok' }, { s: 'AD', tone: 'ok' }, { s: 'BC', tone: 'ok' }, { s: 'BD', tone: 'ok' }],
+        texts: [{ at: [-0.75, 1.5], s: '3', tone: 'ok' }, { at: [3.75, 1.5], s: '3', tone: 'ok' }, { at: [1.5, 3.6], s: '2 (1 değil)', tone: 'err' }, { at: [1.5, -0.6], s: '2 (1 değil)', tone: 'err' }],
+        hide: ['A', 'B', 'C', 'D'],
+      },
     },
     {
       k: 'quiz',
@@ -258,6 +313,13 @@ const HOUSE: Geo = {
   segs: ['AB', 'BC', 'CD', 'DA', 'AC', 'BD', 'DE', 'EC'],
 };
 
+const BOW: Geo = {
+  t: 'geo',
+  pts: { O: [0, 0], A: [-1.5, -1], B: [-3, 0], C: [-1.5, 1], D: [1.5, 1], E: [3, 0], F: [1.5, -1] },
+};
+const BOW_WALK = ['OA', 'AB', 'BC', 'CO', 'OD', 'DE', 'EF', 'FO'];
+const HOUSE_WALK = ['AB', 'BC', 'CA', 'AD', 'DC', 'CE', 'ED', 'DB'];
+
 const EULER_OPTS = ['Euler devresi var (yani Euler yolu da var).', 'Euler yolu var ama Euler devresi yok.', 'Ne Euler yolu ne Euler devresi var.', 'Euler devresi var ama Euler yolu yok.', 'Yalnız kenar sayısına bakarak karar verilir.'];
 
 const eulerYolu: Lesson = {
@@ -272,12 +334,26 @@ const eulerYolu: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Her kenardan tam bir kez geçen yürüyüşe **Euler yolu** denir. Başladığı köşeye dönen Euler yoluna **Euler devresi** denir.\n\n"Bu şekli kalemi kaldırmadan, hiçbir çizgiden iki kez geçmeden çizebilir misin?" sorusu da aynı sorudur.',
+      text: 'Her kenardan tam bir kez geçen yürüyüşe **Euler yolu** denir. Başladığı köşeye dönen Euler yoluna **Euler devresi** denir.\n\n"Bu şekli kalemi kaldırmadan, hiçbir çizgiden iki kez geçmeden çizebilir misin?" sorusu da aynı sorudur. Oynat: kalem her kenardan bir kez geçip başa dönüyor.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çizilen kenar', min: 0, max: 8, value: 0 },
+        play: true,
+        view: (k) => walk(BOW, BOW_WALK, k),
+        caption: (k) => (k === 0 ? 'Kalem $O$ köşesinde, hiçbir kenar çizilmedi.' : k < 8 ? `$${k}$ kenar çizildi; kalem $${BOW_WALK[k - 1][1]}$ köşesinde.` : '$8$ kenarın hepsi bir kez çizildi ve kalem başladığı $O$ köşesine döndü: bir Euler devresi.'),
+      },
     },
     {
       k: 'explain',
       tag: 'neden',
       text: 'Yürüyüşün ortasında bir köşeye her uğrayışında bir kenarla girer, başka bir kenarla çıkarsın. Kenarlar o köşede **ikişer ikişer** harcanır.\n\nO hâlde başlangıç ve bitiş dışındaki her köşenin derecesi çift olmalı.',
+      viz: {
+        t: 'geo',
+        pts: { V: [0, 0], P: [-2.2, 1.1], Q: [2.2, 1.1], R: [-2.2, -1.1], S: [2.2, -1.1] },
+        segs: [{ s: 'PV', arrow: true, tone: 'acc', label: 'gir' }, { s: 'VQ', arrow: true, tone: 'acc', label: 'çık' }, { s: 'RV', arrow: true, tone: 'info', label: 'gir' }, { s: 'VS', arrow: true, tone: 'info', label: 'çık' }],
+        hide: ['P', 'Q', 'R', 'S'],
+        note: 'İki uğrayış, her biri 2 kenar: d(V) = 4.',
+      },
       rule: 'Euler yolunda başlangıç ve bitiş dışındaki her köşenin derecesi çifttir.',
     },
     {
@@ -302,13 +378,20 @@ const eulerYolu: Lesson = {
     {
       k: 'explain',
       text: 'Tersi de doğrudur. Çizge **bağlı** ise (her köşeden her köşeye bir yol varsa):\n\n- Tek dereceli köşe yoksa Euler devresi vardır.\n- Tam $2$ tek dereceli köşe varsa Euler yolu vardır; yol birinde başlar, ötekinde biter.\n\nŞekilde $A$ ve $B$ tek: çizime $A$\'dan başla.',
-      viz: HOUSE,
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çizilen kenar', min: 0, max: 8, value: 0 },
+        play: true,
+        view: (k) => walk(HOUSE, HOUSE_WALK, k),
+        caption: (k) => (k === 0 ? 'Kalem tek dereceli $A$ köşesinde.' : k < 8 ? `$${k}$ kenar çizildi; kalem $${HOUSE_WALK[k - 1][1]}$ köşesinde.` : '$8$ kenarın hepsi bir kez çizildi. Yol $A$\'da başladı, öteki tek dereceli köşe $B$\'de bitti.'),
+      },
       rule: 'Bağlı bir çizgede: tek dereceli köşe sayısı $0$ ise Euler devresi, $2$ ise Euler yolu vardır; başka durumda yoktur.',
     },
     {
       k: 'input',
       text: 'Königsberg\'e yeni köprüler yapılacak. Her köprüden tam bir kez geçip **başladığın yere dönen** bir yürüyüş için en az kaç yeni köprü gerekir?',
       answer: 2,
+      viz: { ...KONIG, note: undefined, texts: [{ at: [1.5, 0.35], s: '5', tone: 'warn' }, { at: [0.6, 3.25], s: '3', tone: 'warn' }, { at: [0.6, -3.3], s: '3', tone: 'warn' }, { at: [4.45, -0.45], s: '3', tone: 'warn' }] },
       hints: ['Devre için tek dereceli köşe kalmamalı. Şimdi $4$ tane var.', 'Bir köprü iki köşenin derecesini birer artırır: iki tek köşeyi çift yapar.'],
       solution: 'Bir yeni köprü en çok $2$ tek köşeyi düzeltir. $4$ tek köşe için en az $2$ köprü gerekir. Örnek: $B$–$C$ ve $A$–$D$ arasına köprü. Artık bütün dereceler çift.',
     },
@@ -345,6 +428,7 @@ const eulerYolu: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Euler yolu: her kenardan bir kez. Euler devresi: üstelik başa dönen.\n- Bağlı çizgede tek köşe sayısı $0$ → devre; $2$ → yol; fazlası → hiçbiri.\n- Neden: ara köşelerde kenarlar ikişer harcanır.\n\nKarıştırma: Euler yolu **kenarlardan**, köşelerden değil, birer kez geçer.',
+      viz: { t: 'table', head: ['Tek köşe sayısı (bağlı çizge)', 'Sonuç'], rows: [['$0$', 'Euler devresi'], ['$2$', 'Euler yolu, devre yok'], ['$4$ veya daha çok', 'Hiçbiri']] },
     },
   ],
   gens: [
@@ -417,6 +501,11 @@ const TREE_G: Geo = {
   segs: ['AB', 'AC', 'AD', 'BE', 'BF', 'DG'],
 };
 
+/** an 8-vertex tree and an order in which its leaves are deleted one by one */
+const PRUNE_PTS: Record<string, [number, number]> = { A: [2, 2], B: [0.5, 1], C: [2, 1], D: [3.5, 1], E: [0, 0], F: [1, 0], G: [3, 0], H: [4, 0] };
+const PRUNE_EDGES = ['AB', 'AC', 'AD', 'BE', 'BF', 'DG', 'DH'];
+const PRUNE_ORDER = ['E', 'F', 'B', 'C', 'G', 'H', 'D'];
+
 const agaclar: Lesson = {
   id: 'ileri-agaclar',
   goal: 'Ağacı tanıyabilir, $n$ köşeli her ağacın $n - 1$ kenarı olduğunu tümevarımla ispatlayabilir ve yaprak sayısını derecelerden hesaplayabilirsin.',
@@ -425,6 +514,12 @@ const agaclar: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$6$ köy yollarla birbirine bağlanacak. Her köyden her köye bir yoldan gidilebilmeli. Yol yapmak pahalı.\n\nEn az kaç yol yeter? Bir yolu kaldırınca bağlantı bozulmuyorsa o yol fazladır.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [2, 0.5], C: [4, 0], D: [0.5, 2], E: [2.5, 2.5], F: [4, 2] },
+        segs: ['AB', 'BC', 'BE', 'DE', 'EF', { s: 'AD', dash: true, tone: 'dim' }, { s: 'CF', dash: true, tone: 'dim' }],
+        note: 'Kesikli yollar silinse de her köy bağlı kalır.',
+      },
     },
     {
       k: 'explain',
@@ -435,6 +530,12 @@ const agaclar: Lesson = {
     {
       k: 'explain',
       text: 'Derecesi $1$ olan köşeye **yaprak** denir. En az iki köşeli her ağacın en az iki yaprağı vardır.\n\nNeden? Ağaçta tekrarsız en uzun yolu al. Ucundaki köşenin yoldan başka komşusu olamaz: o komşu yolda olsa döngü, yolda olmasa daha uzun yol çıkardı.',
+      viz: {
+        ...TREE_G,
+        segs: [{ s: 'BE', tone: 'acc' }, { s: 'AB', tone: 'acc' }, { s: 'AD', tone: 'acc' }, { s: 'DG', tone: 'acc' }, 'AC', 'BF'],
+        circles: [{ c: 'E', r: 0.25, tone: 'ok', fill: 'ok' }, { c: 'G', r: 0.25, tone: 'ok', fill: 'ok' }],
+        note: 'En uzun yol E–B–A–D–G; iki ucu yaprak.',
+      },
       rule: 'En az iki köşeli her ağacın en az iki yaprağı vardır: en uzun yolun iki ucu.',
     },
     {
@@ -449,13 +550,32 @@ const agaclar: Lesson = {
       k: 'example',
       text: 'İspat: $n$ köşeli her ağacın tam $n - 1$ kenarı vardır. ($n$ üzerine tümevarım.)',
       lines: [
-        '$n = 1$: tek köşe, $0$ kenar. $1 - 1 = 0$. Doğru.',
+        '$n = 1$: tek köşe, $0 = 1 - 1$ kenar.',
         'Varsay: $n - 1$ köşeli her ağacın $n - 2$ kenarı var.',
-        '$n$ köşeli bir ağaç al. Bir yaprağı var; onu ve tek kenarını sil.',
-        'Kalan çizge hâlâ bağlı (yaprak hiçbir yolun ortasında değildi) ve döngüsüz: bir ağaç.',
-        'Kalan ağaçta $n - 1$ köşe, varsayımla $n - 2$ kenar var.',
-        'Sildiğimiz kenarı geri koy: $n - 2 + 1 = n - 1$ kenar.',
+        '$n$ köşeli ağacın bir yaprağını ve tek kenarını sil.',
+        'Kalan çizge bağlı (yaprak bir yolun ortasında olamaz) ve döngüsüz: bir ağaç.',
+        '$n - 1$ köşe kaldı; varsayımla $n - 2$ kenar var.',
+        'Silinen kenarı geri koy: $n - 1$ kenar.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'Silinen yaprak', min: 0, max: 7, value: 0 },
+        play: true,
+        view: (k) => {
+          const gone = new Set(PRUNE_ORDER.slice(0, k));
+          const pts: Record<string, [number, number]> = {};
+          for (const [v, p] of Object.entries(PRUNE_PTS)) if (!gone.has(v)) pts[v] = p;
+          const segs = PRUNE_EDGES.filter((e) => !gone.has(e[0]) && !gone.has(e[1]));
+          const next = PRUNE_ORDER[k];
+          return {
+            t: 'geo',
+            pts,
+            segs: segs.map((e) => (next && e.includes(next) ? { s: e, tone: 'warn' as Tone, dash: true } : e)),
+            circles: next ? [{ c: next, r: 0.25, tone: 'warn', fill: 'warn' }] : [],
+          };
+        },
+        caption: (k) => (k < 7 ? `$${8 - k}$ köşe, $${7 - k}$ kenar. Sıradaki yaprak: $${PRUNE_ORDER[k]}$.` : '$1$ köşe, $0$ kenar. Her silişte ikisi de $1$ azaldı.'),
+      },
     },
     {
       k: 'explain',
@@ -501,11 +621,24 @@ const agaclar: Lesson = {
       when: '1857',
       who: 'Arthur Cayley',
       text: 'İngiliz matematikçi Arthur Cayley 1857\'de bu çizgelere **ağaç** adını verdi. Sonra kimyadaki molekül türlerini ağaç sayarak inceledi.\n\nCayley, $n$ adlandırılmış köşeyi bağlayan farklı ağaçların sayısının $n^{n-2}$ olduğunu da gösterdi.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1.2, 0], C: [0.6, 1], D: [2.6, 0], E: [3.8, 0], F: [3.2, 1], G: [5.2, 0], H: [6.4, 0], I: [5.8, 1] },
+        segs: ['AB', 'AC', 'DE', 'EF', 'GI', 'HI'],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
+        texts: [
+          { at: [-0.3, -0.35], s: '1' }, { at: [1.5, -0.35], s: '2' }, { at: [0.6, 1.4], s: '3' },
+          { at: [2.3, -0.35], s: '1' }, { at: [4.1, -0.35], s: '2' }, { at: [3.2, 1.4], s: '3' },
+          { at: [4.9, -0.35], s: '1' }, { at: [6.7, -0.35], s: '2' }, { at: [5.8, 1.4], s: '3' },
+        ],
+        note: '3 köşe: 3¹ = 3 farklı ağaç.',
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Bilgisayarındaki klasörler bir ağaçtır: her klasörün tek bir üst klasörü var.\n- Aile ağacı ve turnuva eşleşme tablosu ağaçtır.\n- Elektrik veya fiber hattı döşeyen şirket, bütün binaları en az kabloyla bağlayan ağacı arar.',
+      viz: { t: 'tree', root: { label: 'Belgeler', kids: [{ label: 'Okul', kids: [{ label: 'Ödev', tone: 'ok' }, { label: 'Sınav', tone: 'ok' }] }, { label: 'Fotoğraf', kids: [{ label: 'Tatil', tone: 'ok' }] }] } },
     },
     {
       k: 'explain',
@@ -583,6 +716,24 @@ const PLATON: [string, number, number, number, number, number][] = [
 ];
 const POLY_NAME: Record<number, string> = { 3: 'üçgen', 4: 'kare', 5: 'beşgen' };
 
+/** a 3×3 grid of points: a spanning tree (a comb) and the edges added one by one, each closing one new face */
+const GRID_PTS: Record<string, [number, number]> = { A: [0, 0], B: [2, 0], C: [4, 0], D: [0, 1], E: [2, 1], F: [4, 1], G: [0, 2], H: [2, 2], I: [4, 2] };
+const GRID_TREE = ['AB', 'BC', 'AD', 'DG', 'BE', 'EH', 'CF', 'FI'];
+const GRID_ADD = ['DE', 'EF', 'GH', 'HI', 'AE', 'BF', 'DH', 'EI'];
+
+/** a pentagonal prism drawn in the plane: 10 vertices, 15 edges */
+const PRISM5: Geo = (() => {
+  const pts: Record<string, [number, number]> = {};
+  const segs: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI / 2 + (2 * Math.PI * i) / 5;
+    pts[`P${i}`] = [Math.round(2.2 * Math.cos(a) * 1000) / 1000, Math.round(2.2 * Math.sin(a) * 1000) / 1000];
+    pts[`Q${i}`] = [Math.round(1 * Math.cos(a) * 1000) / 1000, Math.round(1 * Math.sin(a) * 1000) / 1000];
+  }
+  for (let i = 0; i < 5; i++) segs.push(`P${i}P${(i + 1) % 5}`, `Q${i}Q${(i + 1) % 5}`, `P${i}Q${i}`);
+  return { t: 'geo', pts, segs, hide: Object.keys(pts) };
+})();
+
 const eulerFormulu: Lesson = {
   id: 'ileri-euler-formulu',
   goal: 'Düzlemsel bağlı çizgelerde ve çokyüzlülerde $K - A + Y = 2$ formülünü kullanabilir, ispat fikrini açıklayabilir ve yalnız beş düzgün çokyüzlü olduğunu gösterebilirsin.',
@@ -596,7 +747,7 @@ const eulerFormulu: Lesson = {
     {
       k: 'explain',
       text: 'Kenarları birbirini kesmeden düzleme çizilebilen çizgeye **düzlemsel** denir. Kenarlar düzlemi bölgelere ayırır; bu bölgelere **yüz** denir. Dışarıdaki sonsuz bölge de bir yüzdür.\n\nŞekilde $K = 4$ köşe, $A = 5$ kenar, $Y = 3$ yüz: $4 - 5 + 3 = 2$.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [3, 0], C: [3, 2], D: [0, 2] }, segs: ['AB', 'BC', 'CD', 'DA', 'AC'], texts: [{ at: [2.1, 0.6], s: '1' }, { at: [0.9, 1.4], s: '2' }, { at: [3.8, 2.4], s: '3 (dış)' }] },
+      viz: { t: 'geo', pts: { A: [0, 0], B: [3, 0], C: [3, 2], D: [0, 2] }, segs: ['AB', 'BC', 'CD', 'DA', 'AC'], texts: [{ at: [2.1, 0.6], s: '1' }, { at: [0.9, 1.4], s: '2' }, { at: [1.5, -0.45], s: '3 (dış)' }] },
       rule: 'Euler formülü: bağlı düzlemsel bir çizgede $K - A + Y = 2$ ($K$ köşe, $A$ kenar, $Y$ dış bölge dahil yüz sayısı).',
     },
     {
@@ -604,6 +755,7 @@ const eulerFormulu: Lesson = {
       text: 'Bağlı düzlemsel bir çizgenin $10$ köşesi ve $15$ kenarı var. Kaç yüzü vardır?',
       options: ['$5$', '$7$', '$6$', '$25$', '$3$'],
       answer: 1,
+      viz: PRISM5,
       why: '$K - A + Y = 2$: $10 - 15 + Y = 2$, yani $Y = 7$. Dış bölgeyi saymayan $6$ bulur.',
     },
     {
@@ -611,12 +763,23 @@ const eulerFormulu: Lesson = {
       text: 'İspat taslağı: bağlı düzlemsel her çizgede $K - A + Y = 2$.',
       lines: [
         'Çizgenin içinden bir ağaç seç; bütün köşeleri bağlasın.',
-        'Ağaçta $A = K - 1$ ve döngü olmadığından tek yüz var: $Y = 1$.',
-        'Ağaç için: $K - (K - 1) + 1 = 2$. Doğru.',
-        'Eksik kenarları tek tek ekle. Her kenar bir döngü kapatır ve bir yüzü ikiye böler.',
+        'Ağaçta $A = K - 1$, tek yüz: $K - (K - 1) + 1 = 2$.',
+        'Eksik kenarları tek tek ekle: her biri bir döngü kapatır, bir yüzü ikiye böler.',
         'Her eklemede $A$ bir, $Y$ bir artar: $K - A + Y$ değişmez.',
-        'Bütün kenarlar eklenince çizgenin kendisine ulaşırız: $K - A + Y = 2$.',
+        'Sonunda çizge tamam: $K - A + Y = 2$.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eklenen kenar', min: 0, max: 8, value: 0 },
+        play: true,
+        view: (k) => ({
+          t: 'geo',
+          pts: GRID_PTS,
+          segs: [...GRID_TREE.map((s) => ({ s, tone: 'acc' as Tone })), ...GRID_ADD.slice(0, k).map((s, i) => ({ s, tone: (i === k - 1 ? 'warn' : 'ok') as Tone }))],
+          hide: Object.keys(GRID_PTS),
+        }),
+        caption: (k) => (k === 0 ? 'Ağaç: $9 - 8 + 1 = 2$.' : `$${k}$ kenar eklendi: $9 - ${8 + k} + ${1 + k} = 2$.`),
+      },
     },
     {
       k: 'explain',
@@ -649,12 +812,43 @@ const eulerFormulu: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Neden yalnız beş? Her yüz $p$ kenarlı, her köşede $q$ yüz olsun ($p, q \\ge 3$). Kenarları say: $pY = 2A$ ve $qK = 2A$. Euler\'e koy ve $2A$\'ya böl:\n\n$$\\frac{1}{p} + \\frac{1}{q} = \\frac{1}{2} + \\frac{1}{A} > \\frac{1}{2}$$\n\nBunu sağlayan çiftler yalnız $(3,3), (4,3), (3,4), (5,3), (3,5)$.',
+      viz: {
+        t: 'plot',
+        x: [2, 7],
+        y: [2, 7],
+        tick: 1,
+        xLabel: 'p',
+        yLabel: 'q',
+        fns: [{ f: (p) => (2 * p) / (p - 2), from: 2.8, to: 7, tone: 'dim', dash: true }],
+        pts: [
+          { x: 3, y: 3, tone: 'ok' }, { x: 4, y: 3, tone: 'ok' }, { x: 3, y: 4, tone: 'ok' }, { x: 5, y: 3, tone: 'ok' }, { x: 3, y: 5, tone: 'ok' },
+          { x: 4, y: 4, tone: 'err', open: true }, { x: 3, y: 6, tone: 'err', open: true }, { x: 6, y: 3, tone: 'err', open: true },
+        ],
+        texts: [{ at: [5.6, 5.4], s: '1/p + 1/q = 1/2', tone: 'dim' }],
+      },
       rule: 'Düzgün çokyüzlüde $\\frac{1}{p} + \\frac{1}{q} > \\frac{1}{2}$ olmalı; bu yüzden yalnız beş düzgün çokyüzlü vardır.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Formül **bağlı** çizge içindir. Çizge $c$ parçaysa $K - A + Y = 1 + c$ olur.\n\nÇokyüzlüde de şart var: içinden delik geçen (simit biçimli) bir çokyüzlüde $K - A + Y = 0$ çıkar.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Parça sayısı $c$', min: 1, max: 4, value: 2 },
+        view: (c) => {
+          const pts: Record<string, [number, number]> = {};
+          const segs: string[] = [];
+          for (let i = 0; i < c; i++) {
+            const [a, b, t] = [`A${i}`, `B${i}`, `C${i}`];
+            pts[a] = [2.4 * i, 0];
+            pts[b] = [2.4 * i + 1.6, 0];
+            pts[t] = [2.4 * i + 0.8, 1.4];
+            segs.push(a + b, b + t, t + a);
+          }
+          return { t: 'geo', pts, segs, hide: Object.keys(pts) };
+        },
+        caption: (c) => `$${c}$ üçgen: $K = ${3 * c}$, $A = ${3 * c}$, $Y = ${c + 1}$ (her üçgenin içi ve tek dış bölge). $K - A + Y = ${c + 1} = 1 + ${c}$.`,
+      },
     },
     {
       k: 'quiz',
@@ -761,6 +955,15 @@ const WHEEL: Geo = {
   segs: ['AB', 'BC', 'CD', 'DE', 'EA', 'OA', 'OB', 'OC', 'OD', 'OE'],
 };
 
+/** a 7-vertex graph for the greedy colouring: a 7-cycle and three chords */
+const GREEDY_E: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [0, 6], [0, 3], [1, 5], [2, 6]];
+const GREEDY_COL = greedy(7, GREEDY_E);
+
+/** a cycle of length n coloured 1, 2, 1, 2, ...; an odd cycle needs colour 3 at the end */
+function cycleColours(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => (n % 2 === 1 && i === n - 1 ? 3 : (i % 2) + 1));
+}
+
 const boyama: Lesson = {
   id: 'ileri-boyama',
   goal: 'Bir çizgeyi komşu köşeler farklı renkte olacak biçimde boyayabilir, en az renk sayısını gerekçelendirebilir ve dört renk teoreminin ne söylediğini doğru ifade edebilirsin.',
@@ -768,7 +971,13 @@ const boyama: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir haritayı boyuyorsun. Sınırı ortak olan iki ülke aynı renkte olmamalı; yoksa sınır görünmez.\n\nEn az kaç boya kalemi gerekir? Ülke sayısı kadar mı, yoksa her harita az sayıda renkle boyanabilir mi?',
+      text: 'Bir haritayı boyuyorsun. Sınırı ortak olan iki ülke aynı renkte olmamalı; yoksa sınır görünmez.\n\nEn az kaç boya kalemi gerekir? Ülke sayısı kadar mı, yoksa her harita az sayıda renkle boyanabilir mi?\n\nŞekildeki beş ülkelik harita $3$ renkle boyandı.',
+      viz: {
+        t: 'geo',
+        pts: { P: [0, 0], Q: [2, 0], R: [4, 0], S: [0, 1.5], T: [1.3, 1.5], U: [2, 1.5], V: [2.7, 1.5], W: [4, 1.5], X: [0, 3], Y: [1.3, 3], Z: [2.7, 3], K: [4, 3] },
+        polys: [{ p: 'PQUTS', fill: 'acc' }, { p: 'QRWVU', fill: 'info' }, { p: 'STYX', fill: 'info' }, { p: 'TUVZY', fill: 'ok' }, { p: 'VWKZ', fill: 'acc' }],
+        hide: ['P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'K'],
+      },
     },
     {
       k: 'explain',
@@ -778,7 +987,18 @@ const boyama: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Bir döngü düşün. Renkleri sırayla $1, 2, 1, 2, \\dots$ ver. Döngü **çift** uzunluktaysa son köşe ilkine uyar: $\\chi = 2$.\n\n**Tek** uzunlukta son köşe de $1$ almak zorunda kalır ve ilk köşeyle çakışır. $2$ renk yetmez: $\\chi = 3$.',
+      text: 'Bir döngü düşün. Renkleri sırayla $1, 2, 1, 2, \\dots$ ver. Döngü **çift** uzunluktaysa son köşe ilkine uyar: $\\chi = 2$.\n\n**Tek** uzunlukta son köşe de $1$ almak zorunda kalır ve ilk köşeyle çakışır. $2$ renk yetmez: $\\chi = 3$. Sürgüyle döngünün uzunluğunu değiştir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Döngü uzunluğu $n$', min: 3, max: 8, value: 6 },
+        view: (n) => {
+          const col = cycleColours(n);
+          const e: [number, number][] = Array.from({ length: n }, (_, i) => [i, (i + 1) % n]);
+          const g = ringGraph(n, e);
+          return { ...g, circles: paint(Object.fromEntries(col.map((c, i) => [LETTERS[i], c])), 0.36) };
+        },
+        caption: (n) => (n % 2 === 0 ? `$n = ${n}$ çift: son köşe $2$ alır. $\\chi = 2$.` : `$n = ${n}$ tek: son köşe yeşil, $3.$ renk. $\\chi = 3$.`),
+      },
       rule: 'Çift uzunluktaki döngüde $\\chi = 2$, tek uzunluktaki döngüde $\\chi = 3$.',
     },
     {
@@ -786,22 +1006,36 @@ const boyama: Lesson = {
       text: '$7$ ülke bir göl çevresinde halka hâlinde diziliyor; her ülke yalnız iki yanındakiyle komşu. En az kaç renk gerekir?',
       options: ['$2$', '$7$', '$4$', '$3$', '$1$'],
       answer: 3,
+      viz: ringGraph(7, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]]),
       why: 'Bu, $7$ uzunlukta bir döngüdür. $1, 2$ diye değişen renklerle $7.$ ülke ilk ülkeyle aynı renge düşer. Bir üçüncü renk gerekir ve yeter: $\\chi = 3$.',
     },
     {
       k: 'example',
       text: 'İspat: En büyük derece $\\Delta$ ("delta") ise çizge en çok $\\Delta + 1$ renkle boyanır.',
       lines: [
-        'Köşeleri bir sıraya diz. Renkler $1, 2, 3, \\dots$ diye numaralı.',
+        'Köşeleri bir sıraya diz; renkler $1, 2, 3, \\dots$',
         'Sırayla her köşeye, önceden boyanmış komşularının kullanmadığı en küçük rengi ver: **açgözlü boyama**.',
         'Bir köşenin en çok $\\Delta$ komşusu var; bu komşular en çok $\\Delta$ renk kullanır.',
         '$\\Delta + 1$ rengin en az biri boşta kalır. Köşe her zaman boyanır.',
         'Sonuç: $\\chi \\le \\Delta + 1$.',
       ],
+      viz: {
+        t: 'dyn',
+        param: { label: 'Boyanan köşe', min: 0, max: 7, value: 0 },
+        play: true,
+        view: (k) => ({ ...ringGraph(7, GREEDY_E), circles: paint(Object.fromEntries(GREEDY_COL.slice(0, k).map((c, i) => [LETTERS[i], c]))) }),
+        caption: (k) => {
+          if (k === 0) return 'Sıra $A, B, C, \\dots, G$. En büyük derece $\\Delta = 3$: en çok $4$ renk gerekir.';
+          const v = k - 1;
+          const nb = GREEDY_E.filter(([a, b]) => (a === v && b < v) || (b === v && a < v)).map(([a, b]) => (a === v ? b : a));
+          const used = [...new Set(nb.map((u) => GREEDY_COL[u]))].sort();
+          return `$${LETTERS[v]}$: önceki komşuların renkleri ${used.length ? `$${used.join(', ')}$` : 'yok'}. En küçük boş renk $${GREEDY_COL[v]}$.${k === 7 ? ` Toplam $${Math.max(...GREEDY_COL)}$ renk $\\le \\Delta + 1 = 4$.` : ''}`;
+        },
+      },
     },
     {
       k: 'explain',
-      text: '**Dört renk teoremi**: düzlemdeki her harita, komşular farklı renkte olacak biçimde $4$ renkle boyanabilir.\n\n$3$ renk her zaman yetmez: dört ülkenin her biri ötekilerin hepsiyle komşu olabilir. Sağdaki çizgede ortadaki ülke beş ülkelik bir halkayla çevrili.',
+      text: '**Dört renk teoremi**: düzlemdeki her harita, komşular farklı renkte olacak biçimde $4$ renkle boyanabilir.\n\n$3$ renk her zaman yetmez: dört ülkenin her biri ötekilerin hepsiyle komşu olabilir. Şekildeki çizgede ortadaki ülke beş ülkelik bir halkayla çevrili.',
       viz: WHEEL,
       rule: 'Dört renk teoremi: düzlemsel her çizge (her harita) $4$ renkle boyanabilir.',
     },
@@ -831,12 +1065,29 @@ const boyama: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Açgözlü boyama her zaman en az rengi bulmaz; sıra önemlidir. $A - B - C - D$ yolunda sıra $A, D, B, C$ olsun: $A = 1$, $D = 1$, $B = 2$. $C$, $B$ ($2$) ve $D$ ($1$) ile komşu: $C = 3$.\n\nOysa yol $2$ renkle boyanır. Açgözlü sonuç yalnız bir üst sınırdır.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1.6, 0], C: [3.2, 0], D: [4.8, 0] },
+        segs: ['AB', 'BC', 'CD'],
+        circles: paint({ A: 1, B: 2, C: 3, D: 1 }),
+        hide: ['A', 'B', 'C', 'D'],
+        texts: [
+          { at: [0, 0.6], s: 'A' }, { at: [1.6, 0.6], s: 'B' }, { at: [3.2, 0.6], s: 'C' }, { at: [4.8, 0.6], s: 'D' },
+          { at: [0, -0.6], s: '1' }, { at: [1.6, -0.6], s: '2' }, { at: [3.2, -0.6], s: '3', tone: 'err' }, { at: [4.8, -0.6], s: '1' },
+        ],
+        note: 'Sıra A, D, B, C: 3 renk. Yol 2 renkle boyanırdı.',
+      },
     },
     {
       k: 'quiz',
       text: 'Beş sınav var: $M$, $F$, $K$, $B$, $T$. Çakışan çiftler: $M$–$F$, $M$–$K$, $F$–$K$, $K$–$B$, $B$–$T$. En az kaç oturum gerekir?',
       options: ['$2$', '$5$', '$3$', '$4$', '$1$'],
       answer: 2,
+      viz: {
+        t: 'geo',
+        pts: { M: [0, 1.6], F: [-1.2, 0], K: [1.2, 0], B: [3, 0.8], T: [4.6, 0.8] },
+        segs: ['MF', 'MK', 'FK', 'KB', 'BT'],
+      },
       why: '$M$, $F$, $K$ birbirine çakışıyor: bir üçgen, en az $3$ oturum. $3$ yeter: $M = 1$, $F = 2$, $K = 3$, $B = 1$, $T = 2$.',
     },
     {
