@@ -1,5 +1,5 @@
 // Ortaokul · Açılar ve çokgenler
-import type { Geo, Lesson } from '../types';
+import type { Geo, Lesson, Tone } from '../types';
 import { mcq, numQ } from '../../core/q';
 
 const RAD = Math.PI / 180;
@@ -27,7 +27,7 @@ const cross = (a: number, labs: (string | undefined)[] = []): Geo => ({
 /** two parallel lines (AB, CD) and a transversal (EF) that makes the angle `a` with them.
  *  Angles by position, at K (lower line) and L (upper line): BKF/AKF/AKE/BKE and DLF/CLF/CLK/DLK.
  *  BKF, AKE, DLF and CLK are `a` degrees; the other four are 180 − a. */
-const par = (a: number, labs: Record<string, string> = {}): Geo => {
+const par = (a: number, labs: Record<string, string | [string, Tone]> = {}): Geo => {
   const c = r3(1.5 / Math.tan(a * RAD));
   const u: [number, number] = [Math.cos(a * RAD), Math.sin(a * RAD)];
   return {
@@ -35,7 +35,7 @@ const par = (a: number, labs: Record<string, string> = {}): Geo => {
     pts: { A: [-4.5, 0], B: [4.5, 0], C: [-4.5, 3], D: [4.5, 3], K: [-c, 0], L: [c, 3], E: [r3(-c - 1.3 * u[0]), r3(-1.3 * u[1])], F: [r3(c + 1.3 * u[0]), r3(3 + 1.3 * u[1])] },
     segs: ['AB', 'CD', 'EF'],
     hide: ['A', 'B', 'C', 'D', 'E', 'F', 'K', 'L'],
-    angles: Object.entries(labs).map(([n, label]) => ({ a: n, label })),
+    angles: Object.entries(labs).map(([n, l]) => (typeof l === 'string' ? { a: n, label: l } : { a: n, label: l[0], tone: l[1] })),
     texts: [
       { at: [-4.1, 0.4], s: 'd₁' },
       { at: [-4.1, 3.4], s: 'd₂' },
@@ -87,8 +87,9 @@ const acilar: Lesson = {
       text: 'Açılar büyüklüğüne göre ad alır. Sürgüyü kaydır.\n\n$90^\\circ$ **dik açı**, $180^\\circ$ **doğru açı** olur. $360^\\circ$ ise tam bir dönüştür: **tam açı**.',
       viz: {
         t: 'dyn',
-        param: { label: 'Açının ölçüsü', min: 5, max: 180, step: 5, value: 50, unit: '°' },
-        view: (v) => ({ t: 'geo', pts: { B: [0, 0], A: pol(4, 0), C: pol(4, v) }, segs: ['BA', 'BC'], angles: [{ a: 'ABC', label: `${v}°` }], rights: v === 90 ? ['ABC'] : [] }),
+        param: { label: 'Açının ölçüsü', min: 10, max: 180, step: 10, value: 50, unit: '°' },
+        view: (v) => ({ t: 'geo', pts: { B: [0, 0], A: pol(4, 0), C: pol(4, v) }, segs: [{ s: 'BA', tone: 'acc' }, { s: 'BC', tone: 'acc' }], angles: v === 90 ? [] : [{ a: 'ABC', label: `${v}°`, tone: v < 90 ? 'ok' : v < 180 ? 'warn' : 'vio' }], rights: v === 90 ? ['ABC'] : [], texts: v === 90 ? [{ at: [0.9, 0.9], s: '90°', tone: 'info' }] : [] }),
+        play: true,
         caption: (v) => `$${v}^\\circ$: ${v < 90 ? '**dar açı** ($90^\\circ$\'den küçük)' : v === 90 ? '**dik açı**' : v < 180 ? '**geniş açı** ($90^\\circ$ ile $180^\\circ$ arası)' : '**doğru açı**'}`,
       },
       rule: 'Dar açı $<90^\\circ$, dik açı $90^\\circ$, geniş açı $90^\\circ$–$180^\\circ$ arası, doğru açı $180^\\circ$, tam açı $360^\\circ$.',
@@ -96,6 +97,7 @@ const acilar: Lesson = {
     {
       k: 'quiz',
       text: '$135^\\circ$ ölçülü açı hangi türdendir?',
+      viz: { t: 'geo', pts: { B: [0, 0], A: pol(4, 0), C: pol(4, 135) }, segs: ['BA', 'BC'], angles: [{ a: 'ABC', label: '135°' }] },
       options: ['Dar açı', 'Dik açı', 'Geniş açı', 'Doğru açı'],
       answer: 2,
       why: '$135^\\circ$, $90^\\circ$\'den büyük ve $180^\\circ$\'den küçüktür. Böyle açılara geniş açı denir.',
@@ -103,18 +105,41 @@ const acilar: Lesson = {
     {
       k: 'explain',
       text: 'Köşesi ve bir kenarı ortak olan, birbirinin içine girmeyen açılar **komşu açılar**dır.\n\nToplamı $90^\\circ$ olan iki açı **tümler**, toplamı $180^\\circ$ olan iki açı **bütünler** açılardır. Doğru üzerinde komşu iki açı bütünlerdir.',
-      viz: { t: 'geo', pts: { B: [0, 0], A: pol(4, 0), C: pol(4, 180), D: pol(4, 60) }, segs: ['BA', 'BC', 'BD'], angles: [{ a: 'ABD', label: '60°' }, { a: 'DBC', label: '120°' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kolu çevir', min: 15, max: 165, step: 15, value: 60, unit: '°' },
+        view: (v) => ({ t: 'geo', pts: { B: [0, 0], A: pol(4, 0), C: pol(4, 180), D: pol(4, v) }, segs: ['BA', 'BC', { s: 'BD', tone: 'acc' }], angles: [{ a: 'ABD', label: `${v}°`, tone: 'ok' }, { a: 'DBC', label: `${180 - v}°`, tone: 'info' }] }),
+        caption: (v) => `Komşu iki açı: $${v}^\\circ + ${180 - v}^\\circ = 180^\\circ$. Kol dönse de toplam değişmez: **bütünler**.`,
+        play: true,
+      },
       rule: 'Tümler açıların toplamı $90^\\circ$, bütünler açıların toplamı $180^\\circ$ dir.',
     },
     {
       k: 'example',
       text: 'Bir açı $65^\\circ$ dir. Tümleri ve bütünleri kaç derecedir?',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: pol(3, 0), P: pol(3, 65), Q: pol(3, 90), K: [6.4, 0], L: [8.9, 0], M: add([6.4, 0], pol(3, 65)), N: [3.9, 0] },
+        segs: ['OA', { s: 'OP', tone: 'acc' }, 'OQ', 'KL', { s: 'KM', tone: 'acc' }, 'KN'],
+        hide: ['O', 'A', 'P', 'Q', 'K', 'L', 'M', 'N'],
+        angles: [{ a: 'AOP', label: '65°', tone: 'ok' }, { a: 'POQ', tone: 'info' }, { a: 'LKM', label: '65°', tone: 'ok' }, { a: 'MKN', label: '115°', tone: 'vio' }],
+        texts: [{ at: pol(2.4, 77.5), s: '25°', tone: 'info' }, { at: [1.5, -0.7], s: 'tümler: 90°' }, { at: [6.4, -0.7], s: 'bütünler: 180°' }],
+      },
       lines: ['Tümler toplam $90^\\circ$ eder: $90^\\circ - 65^\\circ = 25^\\circ$', 'Bütünler toplam $180^\\circ$ eder: $180^\\circ - 65^\\circ = 115^\\circ$', 'Kontrol: $65 + 25 = 90$ ve $65 + 115 = 180$'],
     },
     {
       k: 'explain',
       text: 'İki doğru kesişince dört açı oluşur. Karşılıklı olanlara **ters açılar** denir.\n\nNeden eşittir? $a + b = 180^\\circ$ ve $c + b = 180^\\circ$. İkisinde de $b$ var, bu yüzden $a = c$.',
-      viz: cross(50, ['a', 'b', 'c']),
+      viz: {
+        t: 'dyn',
+        param: { label: 'a açısı', min: 30, max: 150, step: 15, value: 45, unit: '°' },
+        view: (v) => {
+          const g = cross(v, [`${v}°`, `${180 - v}°`, `${v}°`, `${180 - v}°`]);
+          g.angles = (g.angles ?? []).map((x, i) => (typeof x === 'string' ? x : { ...x, tone: i % 2 ? 'info' : 'acc' }));
+          return { ...g, hide: [...(g.hide ?? []), 'O'] };
+        },
+        caption: (v) => `$a = c = ${v}^\\circ$ (turuncu), $b = d = ${180 - v}^\\circ$ (mavi): karşılıklı açılar hep eşit.`,
+      },
       rule: 'Ters açılar eşittir.',
     },
     {
@@ -128,6 +153,7 @@ const acilar: Lesson = {
     {
       k: 'input',
       text: 'Bir açının tümleri $38^\\circ$ dir. Bu açının bütünleri kaç derecedir?',
+      viz: { t: 'geo', pts: { B: [0, 0], A: pol(3, 0), D: pol(4, 52), C: pol(4, 90), E: pol(3, 180) }, segs: ['BA', { s: 'BD', tone: 'acc' }, { s: 'BC', dash: true }, 'BE'], hide: ['A', 'C', 'D', 'E'], rights: ['ABC'], angles: [{ a: 'DBC', label: '38°', tone: 'ok' }, { a: 'DBE', tone: 'warn' }], texts: [{ at: pol(0.9, 130), s: '?', tone: 'warn' }] },
       answer: 128,
       unit: '°',
       hints: ['Önce açının kendisini bul. Tümleri $38^\\circ$ ise açı $90^\\circ$ ile $38^\\circ$ arasındaki farktır.', 'Açı $90 - 38 = 52^\\circ$ dir. Şimdi bütünlerini bul.'],
@@ -143,6 +169,7 @@ const acilar: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'clock', h: 3, m: 0 },
       text: 'Saat $3$ iken akrep ile yelkovan dik açı yapar. Merdivenin duvara dayanma açısı, güneş panelinin eğimi, uçağın kalkış açısı derece ile söylenir.\n\nSatranç tahtasının her köşesi dik açıdır.',
     },
     {
@@ -264,21 +291,22 @@ const paralel: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir cadde, birbirine paralel iki sokağı keser. Kavşaklarda sekiz köşe oluşur.\n\nBir köşenin açısını ölçersen, öbür yedisini ölçmeden bulabilir misin? Bu derste göreceğin gibi evet: hepsi ya aynı ya da toplamı $180^\\circ$ dir.',
-      viz: par(60),
+      viz: par(60, { BKF: '60°', AKF: '?', AKE: '?', BKE: '?', DLF: '?', CLF: '?', CLK: '?', DLK: '?' }),
     },
     {
       k: 'explain',
       text: 'Hiç kesişmeyen iki doğruya **paralel** denir. $d_1 \\parallel d_2$ yazılır ve "d bir, d ikiye paraleldir" diye okunur.\n\nİkisini birden kesen üçüncü doğruya **kesen** denir. Kesen, her kesişimde 4 açı, toplam 8 açı oluşturur.',
-      viz: par(60),
+      viz: { ...par(60, { BKF: ['1', 'info'], AKF: ['2', 'info'], AKE: ['3', 'info'], BKE: ['4', 'info'], DLF: ['5', 'vio'], CLF: ['6', 'vio'], CLK: ['7', 'vio'], DLK: ['8', 'vio'] }), segs: ['AB', 'CD', { s: 'EF', tone: 'acc' }] },
     },
     {
       k: 'explain',
       text: 'Her kesişimde aynı konumda duran açılar **yöndeş açılar**dır. Üst doğruyu kesen boyunca aşağı kaydır: iki doğru üst üste biner, yöndeş açılar da üst üste biner. Bu yüzden eşittir.',
       viz: {
         t: 'dyn',
-        param: { label: 'Kesenin eğimi', min: 40, max: 140, step: 5, value: 60, unit: '°' },
-        view: (v) => par(v, { BKF: `${v}°`, DLF: `${v}°` }),
-        caption: (v) => `Yöndeş açılar: ikisi de $${v}^\\circ$.`,
+        param: { label: 'Kesenin eğimi', min: 40, max: 140, step: 10, value: 60, unit: '°' },
+        view: (v) => par(v, { BKF: [`${v}°`, 'acc'], DLF: [`${v}°`, 'acc'] }),
+        caption: (v) => `Kesen döndü: yöndeş açılar ikisi de $${v}^\\circ$.`,
+        play: true,
       },
       rule: 'Paralel doğrularda yöndeş açılar eşittir.',
     },
@@ -293,26 +321,32 @@ const paralel: Lesson = {
     {
       k: 'explain',
       text: 'Paralellerin **arasında** ve kesenin zıt yanlarında kalan açılar **iç ters açılar**dır. Neden eşit? $b$\'nin ters açısı $c$, $c$ da $a$\'nın yöndeşidir. Ters açılar eşit, yöndeş açılar eşit: $a = b$.',
-      viz: par(65, { BKF: 'a', DLF: 'c', CLK: 'b' }),
+      viz: par(65, { BKF: ['a', 'acc'], DLF: ['c', 'vio'], CLK: ['b', 'acc'] }),
       rule: 'Paralel doğrularda iç ters açılar eşittir.',
     },
     {
       k: 'explain',
       text: 'Dışta ve zıt yanlarda kalan açılar **dış ters açılar**dır; onlar da eşittir.\n\nKesenin aynı yanında kalan iç iki açı **karşı durumlu**dur. Neden? Bir iç açı $a$ ise onun iç tersi de $a$ dır; iç tersinin komşusu $180^\\circ - a$ eder.',
-      viz: par(65, { BKF: '65°', DLK: '115°' }),
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kesenin eğimi', min: 40, max: 140, step: 10, value: 70, unit: '°' },
+        view: (v) => par(v, { AKE: [`${v}°`, 'vio'], DLF: [`${v}°`, 'vio'], BKF: [`${v}°`, 'acc'], DLK: [`${180 - v}°`, 'info'] }),
+        caption: () => `Dış ters (mor) eşit; turuncu + mavi $= 180^\\circ$.`,
+      },
       rule: 'Karşı durumlu açıların toplamı $180^\\circ$; dış ters açılar eşittir.',
     },
     {
       k: 'explain',
       text: 'Şekilde harf ara: **Z** biçimi iç ters açıları (eşit), **F** biçimi yöndeş açıları (eşit), **U** biçimi karşı durumlu açıları (toplam $180^\\circ$) gösterir.',
       viz: {
-        t: 'table',
-        head: ['Biçim', 'Açılar', 'Ölçüler'],
-        rows: [
-          ['Z', 'iç ters', 'eşit'],
-          ['F', 'yöndeş', 'eşit'],
-          ['U', 'karşı durumlu', 'toplam $180^\\circ$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Biçim (1: Z, 2: F, 3: U)', min: 1, max: 3, step: 1, value: 1 },
+        view: (v) => {
+          const g = par(60, v === 1 ? { CLK: ['60°', 'acc'], BKF: ['60°', 'acc'] } : v === 2 ? { DLK: ['120°', 'info'], BKE: ['120°', 'info'] } : { DLK: ['120°', 'info'], BKF: ['60°', 'acc'] });
+          const hi = v === 1 ? ['CL', 'LK', 'KB'] : v === 2 ? ['EL', 'LD', 'KB'] : ['LD', 'LK', 'KB'];
+          return { ...g, segs: [...(g.segs ?? []), ...hi.map((x) => ({ s: x, tone: 'warn' as const }))] };
+        },
+        caption: (v) => (v === 1 ? '**Z**: iç ters açılar eşit, $60^\\circ = 60^\\circ$.' : v === 2 ? '**F**: yöndeş açılar eşit, $120^\\circ = 120^\\circ$.' : '**U**: karşı durumlu açılar, $60^\\circ + 120^\\circ = 180^\\circ$.'),
       },
       rule: 'Z: iç ters eşit. F: yöndeş eşit. U: karşı durumlu açılar toplamı $180^\\circ$.',
     },
@@ -459,6 +493,36 @@ const triABC = (al: number, be: number, labs: [string?, string?, string?], extra
 });
 
 // ---------------------------------------------------------------- Üçgenler ve iç açılar toplamı
+/** the corners B (55°) and C (65°) of a triangle are cut and carried to A; `s` from 0 (cut) to 1 (on the parallel through A) */
+const cutTri = (s: number): Geo => {
+  const A = triApex(55, 65, 5);
+  const B: [number, number] = [0, 0];
+  const C: [number, number] = [5, 0];
+  const k = 1.1;
+  const rot = (v: [number, number], d: number): [number, number] => [v[0] * Math.cos(d * RAD) - v[1] * Math.sin(d * RAD), v[0] * Math.sin(d * RAD) + v[1] * Math.cos(d * RAD)];
+  const piece = (V: [number, number], u: [number, number], w: [number, number], d: number): [number, number][] => {
+    const P = add(V, [s * (A[0] - V[0]), s * (A[1] - V[1])]);
+    return [P, add(P, rot(u, d * s)), add(P, rot(w, d * s))];
+  };
+  const lenBA = Math.hypot(A[0], A[1]);
+  const lenCA = Math.hypot(A[0] - 5, A[1]);
+  const [B1, B2, B3] = piece(B, [(k * A[0]) / lenBA, (k * A[1]) / lenBA], [k, 0], 180);
+  const [C1, C2, C3] = piece(C, [(k * (A[0] - 5)) / lenCA, (k * A[1]) / lenCA], [-k, 0], -180);
+  const mid = (p: [number, number][]): [number, number] => [r3((p[0][0] + p[1][0] + p[2][0]) / 3), r3((p[0][1] + p[1][1] + p[2][1]) / 3)];
+  return {
+    t: 'geo',
+    pts: { A, B, C, P: add(A, [-2.6, 0]), Q: add(A, [2.6, 0]), B1, B2, B3, C1, C2, C3 },
+    hide: ['P', 'Q', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'],
+    polys: ['ABC', { p: 'B1B2B3', fill: 'info', tone: 'info' }, { p: 'C1C2C3', fill: 'vio', tone: 'vio' }],
+    segs: [{ s: 'PQ', dash: true, tone: 'dim' }],
+    angles: [{ a: 'BAC', label: 'a', tone: 'acc' }],
+    texts: [
+      { at: mid([B1, B2, B3]), s: 'b', tone: 'info' },
+      { at: mid([C1, C2, C3]), s: 'c', tone: 'vio' },
+    ],
+  };
+};
+
 const TYPES = ['Eşkenar üçgen', 'Dar açılı ikizkenar üçgen', 'Dik açılı ikizkenar üçgen', 'Geniş açılı ikizkenar üçgen', 'Dar açılı çeşitkenar üçgen', 'Dik açılı çeşitkenar üçgen', 'Geniş açılı çeşitkenar üçgen'];
 const typeOf = (a: number, b: number, c: number) => {
   const eq = a === b && b === c ? 3 : a === b || b === c || a === c ? 2 : 1;
@@ -503,8 +567,9 @@ const ucgen: Lesson = {
         hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
         polys: ['ABC', 'DEF', 'GHI'],
         rights: ['EDF'],
-        angles: [{ a: 'GIH', label: '115°' }],
+        angles: [{ a: 'GIH', tone: 'ok' }],
         texts: [
+          { at: [9.644, 1.5], s: '115°', tone: 'ok' },
           { at: [1.5, -0.6], s: 'dar açılı' },
           { at: [5.5, -0.6], s: 'dik açılı' },
           { at: [9.5, -0.6], s: 'geniş açılı' },
@@ -515,6 +580,7 @@ const ucgen: Lesson = {
     {
       k: 'quiz',
       text: 'Açıları $35^\\circ$, $55^\\circ$ ve $90^\\circ$ olan üçgen hangi türdendir?',
+      viz: triABC(35, 55, ['35°', '55°', '90°']),
       options: ['Dar açılı üçgen', 'Dik açılı üçgen', 'Geniş açılı üçgen', 'Eşkenar üçgen'],
       answer: 1,
       why: 'Açılardan biri $90^\\circ$ olduğu için üçgen dik açılıdır. Açıları farklı olduğundan kenarları da farklıdır.',
@@ -522,13 +588,24 @@ const ucgen: Lesson = {
     {
       k: 'explain',
       text: 'Üçgenin iç açılarına $a$, $b$, $c$ de. Bir köşeden karşı kenara paralel çiz. Z kuralı: iki yandaki açılar $b$ ve $c$ dir. Üçü bir doğruyu doldurur.\n\n$$a + b + c = 180^\\circ$$',
-      viz: { t: 'geo', pts: { B: [0, 0], C: [5, 0], A: triApex(55, 65, 5), P: add(triApex(55, 65, 5), [-2.2, 0]), Q: add(triApex(55, 65, 5), [2.2, 0]) }, hide: ['P', 'Q'], polys: ['ABC'], lines: [{ l: 'PQ', dash: true }], angles: [{ a: 'PAB', label: 'b' }, { a: 'BAC', label: 'a' }, { a: 'CAQ', label: 'c' }, { a: 'ABC', label: 'b' }, { a: 'BCA', label: 'c' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kesip taşı', min: 0, max: 10, step: 1, value: 0 },
+        view: (v) => cutTri(v / 10),
+        caption: (v) => (v === 0 ? '$b$ ve $c$ köşelerini kes.' : v < 10 ? 'Parçalar dönerek $A$ köşesine gidiyor.' : '$b$, $a$ ve $c$ bir doğruyu doldurdu: $a + b + c = 180^\\circ$.'),
+        play: true,
+      },
       rule: 'Üçgenin iç açıları toplamı $180^\\circ$ dir.',
     },
     {
       k: 'explain',
       text: 'İkizkenar üçgeni simetri ekseninden katla: iki yarısı üst üste biner. Eş kenarların karşısındaki açılar eşittir. Tersi de doğrudur.\n\nEşkenar üçgenin üç açısı eşittir: $180^\\circ \\div 3 = 60^\\circ$.',
-      viz: { t: 'geo', pts: { B: [0, 0], C: [4, 0], A: triApex(65, 65, 4) }, polys: ['ABC'], segs: [{ s: 'AB', tick: 1 }, { s: 'AC', tick: 1 }], angles: [{ a: 'ABC', label: 'x' }, { a: 'BCA', label: 'x' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Tepe açısı', min: 40, max: 140, step: 20, value: 60, unit: '°' },
+        view: (v) => ({ t: 'geo', pts: { B: [0, 0], C: [4, 0], A: triApex((180 - v) / 2, (180 - v) / 2, 4) }, polys: ['ABC'], segs: [{ s: 'AB', tick: 1 }, { s: 'AC', tick: 1 }, ...(v === 60 ? [{ s: 'BC', tick: 1 as const }] : [])], angles: [{ a: 'BAC', label: `${v}°`, tone: 'acc' }, { a: 'ABC', label: `${(180 - v) / 2}°`, tone: 'info' }, { a: 'BCA', label: `${(180 - v) / 2}°`, tone: 'info' }] }),
+        caption: (v) => (v === 60 ? 'Üç açı da $60^\\circ$: **eşkenar** üçgen.' : `Taban açıları eşit: $(180^\\circ - ${v}^\\circ) \\div 2 = ${(180 - v) / 2}^\\circ$.`),
+      },
       rule: 'İkizkenar üçgende eş kenarların karşısındaki açılar eşittir. Eşkenar üçgenin her açısı $60^\\circ$ dir.',
     },
     {
@@ -540,6 +617,7 @@ const ucgen: Lesson = {
     {
       k: 'input',
       text: 'Bir üçgenin iki açısı $48^\\circ$ ve $67^\\circ$ dir. Üçüncü açı kaç derecedir?',
+      viz: triABC(48, 67, ['48°', '67°', '?']),
       answer: 65,
       unit: '°',
       hints: ['Üç açının toplamı $180^\\circ$ dir.', 'Önce bilinen iki açıyı topla: $48 + 67$.'],
@@ -558,6 +636,7 @@ const ucgen: Lesson = {
           angles: [{ a: 'ABC', label: '50°' }, { a: 'BAC', label: `${v}°` }, { a: 'ACD', label: `${v + 50}°` }],
         }),
         caption: (v) => `Dış açı: $${v}^\\circ + 50^\\circ = ${v + 50}^\\circ$`,
+        play: true,
       },
       rule: 'Dış açı, komşu olmayan iki iç açının toplamına eşittir.',
     },
@@ -579,6 +658,7 @@ const ucgen: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [5, 0], C: triApex(50, 60, 5) }, segs: [{ s: 'AB', tone: 'acc', label: 'ölçülen' }, { s: 'AC', dash: true }, { s: 'BC', dash: true }], angles: [{ a: 'BAC', label: '50°' }, { a: 'ABC', label: '60°' }], texts: [{ at: add(triApex(50, 60, 5), [0, 0.6]), s: 'hedef', tone: 'warn' }], hide: ['C'] },
       text: 'Çatı makası, vinç kolu ve köprü kafesi üçgenlerden kurulur; üçgen eğilmediği için yapı sağlam kalır.\n\nHaritacılar bir noktanın yerini iki açıyı ölçerek bulur. Bu yönteme üçgenleme denir.',
     },
     {
@@ -755,6 +835,7 @@ const esitsizlik: Lesson = {
         t: 'dyn',
         param: { label: 'Üçüncü kenar c', min: 1, max: 8, step: 1, value: 5 },
         view: (v) => stick(4, 3, v),
+        play: true,
         caption: (v) => (canTri(4, 3, v) ? `$1 < ${v} < 7$ sağlanıyor: üçgen kurulur.` : `$${v}$, $1$ ile $7$ arasında değil: üçgen kurulmaz.`),
       },
     },
@@ -767,18 +848,26 @@ const esitsizlik: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Aynı kural her kenar için geçerlidir: $a < b + c$, $b < a + c$, $c < a + b$. Birinci ile üçüncüden $c > a - b$ çıkar. Bu kuralı kısaca şöyle yazarız.',
-      viz: { t: 'formula', tex: '|a - b| < c < a + b', note: 'a ve b bilinen iki kenar; c üçüncü kenar' },
+      text: 'Aynı kural her kenar için geçerlidir: $a < b + c$, $b < a + c$, $c < a + b$. Birinci ile üçüncüden $c > a - b$ çıkar. Kısaca: $|a - b| < c < a + b$.\n\nTahtada $a = 5$. Sürgüyle $b$\'yi değiştir; $c$\'nin aralığına bak.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'İkinci kenar $b$', min: 1, max: 9, step: 1, value: 3 },
+        view: (v) => ({ t: 'numline', min: 0, max: 15, ranges: [{ from: Math.abs(5 - v), to: 5 + v, openFrom: true, openTo: true, tone: 'acc' }], marks: [{ x: Math.abs(5 - v), label: String(Math.abs(5 - v)), tone: 'info' }, { x: 5 + v, label: String(5 + v), tone: 'info' }] }),
+        caption: (v) => `$a = 5$, $b = ${v}$: $|5 - ${v}| < c < 5 + ${v}$, yani $${Math.abs(5 - v)} < c < ${5 + v}$.`,
+        play: true,
+      },
       rule: 'İki kenarı $a$ ve $b$ olan üçgenin üçüncü kenarı için $|a - b| < c < a + b$ dir.',
     },
     {
       k: 'example',
       text: 'İki kenarı $5$ ve $9$ olan üçgenin üçüncü kenarı kaç farklı tam sayı değeri alabilir?',
+      viz: { t: 'numline', min: 0, max: 15, ranges: [{ from: 4, to: 14, openFrom: true, openTo: true }], marks: [5, 6, 7, 8, 9, 10, 11, 12, 13].map((x) => ({ x, tone: 'acc' as const })) },
       lines: ['Farkı bul: $|9 - 5| = 4$', 'Toplamı bul: $9 + 5 = 14$', 'Aralık: $4 < c < 14$', 'Tam sayılar: $5, 6, 7, \\dots, 13$', 'Sayısı: $13 - 5 + 1 = 9$'],
     },
     {
       k: 'input',
       text: 'İki kenarı $6$ ve $11$ olan üçgenin üçüncü kenarı kaç farklı tam sayı değeri alabilir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [11, 0], C: [4.227, 4.258] }, polys: ['ABC'], segs: [{ s: 'AB', label: '11' }, { s: 'AC', label: '6' }, { s: 'BC', label: '?' }], hide: ['A', 'B', 'C'] },
       answer: 11,
       hints: ['Önce farkı ve toplamı bul.', '$5 < c < 17$ olur. Uçlar dahil değildir. İlk tam sayı $6$, son tam sayı $16$.'],
       solution: '$|11 - 6| = 5$ ve $11 + 6 = 17$. $5 < c < 17$. Tam sayılar $6$ ile $16$ arası: $16 - 6 + 1 = 11$.',
@@ -786,7 +875,13 @@ const esitsizlik: Lesson = {
     {
       k: 'explain',
       text: 'Bir üçgende **büyük açının karşısındaki kenar büyüktür**. Açıyı açtıkça kenarın iki ucu birbirinden uzaklaşır.\n\nEşit açıların karşısındaki kenarlar eşittir. En büyük açının karşısı en uzun kenardır.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [5, 0], C: triApex(40, 60, 5) }, polys: ['ABC'], angles: [{ a: 'BAC', label: '40°' }, { a: 'ABC', label: '60°' }, { a: 'ACB', label: '80°' }], segs: [{ s: 'AB', label: 'en uzun' }], note: 'Şekil ölçeklidir.' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'A açısı', min: 30, max: 140, step: 10, value: 60, unit: '°' },
+        view: (v) => ({ t: 'geo', pts: { A: [0, 0], B: [4, 0], C: pol(3, v) }, polys: ['ABC'], segs: [{ s: 'AB', label: '4' }, { s: 'AC', label: '3' }, { s: 'BC', tone: 'acc', label: String(Math.round(Math.sqrt(25 - 24 * Math.cos(v * RAD)) * 10) / 10).replace('.', ',') }], angles: [{ a: 'BAC', label: `${v}°`, tone: 'acc' }] }),
+        caption: (v) => `$A = ${v}^\\circ$: karşısındaki $BC \\approx ${String(Math.round(Math.sqrt(25 - 24 * Math.cos(v * RAD)) * 10) / 10).replace('.', '{,}')}$. Açı büyüdükçe karşı kenar uzar.`,
+        play: true,
+      },
       rule: 'Büyük açının karşısındaki kenar büyüktür.',
     },
     {
@@ -807,6 +902,7 @@ const esitsizlik: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [6, 0], C: [2.5, 2.5] }, segs: [{ s: 'AB', label: '6 km', tone: 'ok' }, { s: 'AC', label: '3,5 km', tone: 'info', dash: true }, { s: 'CB', label: '4,3 km', tone: 'info', dash: true }], texts: [{ at: [3, -0.8], s: 'doğrudan yol en kısa', tone: 'ok' }] },
       text: 'Navigasyon, iki şehir arasındaki doğrudan yoldan kısa bir güzergâh bulamaz; başka bir şehir üzerinden gitmek yolu uzatır.\n\nMarangoz, üç çıtayı üçgen çatıda birleştirmeden önce uzunlukları bu kurala göre denetler.',
     },
     {
@@ -976,6 +1072,7 @@ const dortgenler: Lesson = {
     {
       k: 'input',
       text: 'Bir dörtgenin üç açısı $85^\\circ$, $100^\\circ$ ve $70^\\circ$ dir. Dördüncü açı kaç derecedir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [4.521, 2.954], D: [0.192, 2.191] }, polys: ['ABCD'], angles: [{ a: 'DAB', label: '85°' }, { a: 'ABC', label: '100°' }, { a: 'BCD', label: '70°' }, { a: 'CDA', label: '?' }] },
       answer: 105,
       unit: '°',
       hints: ['Dört açının toplamı $360^\\circ$ dir.', 'Önce üç açıyı topla: $85 + 100 + 70$.'],
@@ -990,13 +1087,27 @@ const dortgenler: Lesson = {
     {
       k: 'explain',
       text: '**Paralelkenar**: karşılıklı kenarları paralel ve eşit. Karşılıklı açıları eşit; komşu açıları paralel doğrular arasında karşı durumlu olduğu için bütünlerdir.\n\n**Eşkenar dörtgen**: dört kenarı eşit paralelkenardır; köşegenleri dik kesişir.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [5.2, 2], D: [1.2, 2] }, polys: ['ABCD'], segs: [{ s: 'AB', tick: 1 }, { s: 'DC', tick: 1 }, { s: 'BC', tick: 2 }, { s: 'AD', tick: 2 }], angles: [{ a: 'DAB', label: 'a' }, { a: 'BCD', label: 'a' }, { a: 'ABC', label: 'b' }, { a: 'CDA', label: 'b' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Paralelkenarı eğ: $a$', min: 40, max: 140, step: 10, value: 60, unit: '°' },
+        view: (v) => ({ t: 'geo', pts: { A: [0, 0], B: [4, 0], C: add([4, 0], pol(2.3, v)), D: pol(2.3, v) }, polys: ['ABCD'], segs: [{ s: 'AB', tick: 1 }, { s: 'DC', tick: 1 }, { s: 'BC', tick: 2 }, { s: 'AD', tick: 2 }], angles: [{ a: 'DAB', label: `${v}°`, tone: 'acc' }, { a: 'BCD', label: `${v}°`, tone: 'acc' }, { a: 'ABC', label: `${180 - v}°`, tone: 'info' }, { a: 'CDA', label: `${180 - v}°`, tone: 'info' }] }),
+        caption: (v) => `$a = ${v}^\\circ$, $b = ${180 - v}^\\circ$, toplam $180^\\circ$.`,
+        play: true,
+      },
       rule: 'Paralelkenarda karşılıklı açılar eşit, komşu açılar bütünlerdir: $a + b = 180^\\circ$.',
     },
     {
       k: 'explain',
       text: '**Yamuk**: yalnız bir çift kenarı paralel olan dörtgendir. Paralel kenarlara **taban** denir.\n\nTabanlar arasındaki yan kenar bir kesendir: yan kenarın iki ucundaki açılar karşı durumludur, toplamları $180^\\circ$.',
-      viz: yamuk(70, 55, { DAB: 'a', ADC: 'b' }),
+      viz: {
+        t: 'dyn',
+        param: { label: 'A açısı', min: 50, max: 120, step: 10, value: 60, unit: '°' },
+        view: (v) => {
+          const g = yamuk(v, 55, { DAB: `${v}°`, ADC: `${180 - v}°` });
+          return { ...g, segs: [...(g.segs ?? []), { s: 'AD', tone: 'acc' }] };
+        },
+        caption: (v) => `$AD$ kesen: $${v}^\\circ + ${180 - v}^\\circ = 180^\\circ$.`,
+      },
       rule: 'Yamukta yan kenarın iki ucundaki açıların toplamı $180^\\circ$ dir.',
     },
     {
@@ -1045,11 +1156,20 @@ const dortgenler: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [2.4, 0], C: add([2.4, 0], pol(2.4, 65)), D: pol(2.4, 65), E: [0, 2.4], F: [2.4, 2.4], G: [5, 0], H: [7.4, 0], I: [7.4, 2.4], J: [5, 2.4] },
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
+        polys: [{ p: 'ABFE', dash: true, tone: 'dim' }, 'ABCD', 'GHIJ'],
+        segs: [{ s: 'GI', tone: 'acc' }],
+        texts: [{ at: [1.8, -0.6], s: 'eğilir', tone: 'err' }, { at: [6.2, -0.6], s: 'köşegenle sağlam', tone: 'ok' }],
+      },
       text: 'Kapı, pencere ve fayans dikdörtgendir. Makas asansör ve çekmeceli alet kutuları paralelkenar mekanizmasıyla açılır: kenarlar paralel kalır, açı değişir.\n\nDört kenarlı çerçeve eğilir; bu yüzden onu bir köşegenle üçgenlere bölerek sağlamlaştırırız.',
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: { t: 'tree', root: { label: 'paralelkenar', kids: [{ label: 'dikdörtgen', tone: 'info', kids: [{ label: 'kare', tone: 'acc' }] }, { label: 'eşkenar d.', tone: 'vio', kids: [{ label: 'kare', tone: 'acc' }] }] } },
       text: '- Dörtgenin iç açıları toplamı $360^\\circ$.\n- Paralelkenar: karşılıklı kenar ve açılar eşit, komşu açılar bütünler.\n- Kare $\\subset$ dikdörtgen ve eşkenar dörtgen $\\subset$ paralelkenar.\n\nKarıştırma: **dikdörtgenin** açıları diktir; **eşkenar dörtgenin** kenarları eşittir.',
     },
   ],
@@ -1147,6 +1267,32 @@ const regPts = (n: number, R = 3): Record<string, [number, number]> => Object.fr
 const reg = (n: number): string => NAMES.slice(0, n);
 const POLY_NAMES: Record<number, string> = { 3: 'üçgen', 4: 'dörtgen', 5: 'beşgen', 6: 'altıgen', 7: 'yedigen', 8: 'sekizgen', 9: 'dokuzgen', 10: 'ongen', 12: 'onikigen' };
 const diag = (n: number) => (n * (n - 3)) / 2;
+/** a regular n-gon cut into n − 2 triangles by the diagonals from A */
+const fan = (n: number): Geo => {
+  const L = reg(n);
+  const tris = Array.from({ length: n - 2 }, (_, i) => ({ p: 'A' + L[i + 1] + L[i + 2], fill: (i % 2 ? 'info' : 'acc') as Tone, tone: 'fg' as Tone }));
+  return { t: 'geo', pts: regPts(n), polys: tris, hide: [...L] };
+};
+/** a regular pentagon walked A → B → C → D → E → A: the turns (exterior angles) at the first k corners */
+const walk5 = (k: number): Geo => {
+  const P5 = regPts(5);
+  const order = ['B', 'C', 'D', 'E', 'A'];
+  const prev: Record<string, string> = { B: 'A', C: 'B', D: 'C', E: 'D', A: 'E' };
+  const next: Record<string, string> = { B: 'C', C: 'D', D: 'E', E: 'A', A: 'B' };
+  const ext = 'PQRST';
+  const pts: Record<string, [number, number]> = { ...P5 };
+  const segs: Geo['segs'] = [];
+  const angles: Geo['angles'] = [];
+  order.forEach((v, i) => {
+    const a = P5[prev[v]];
+    const b = P5[v];
+    pts[ext[i]] = add(b, [r3((b[0] - a[0]) * 0.6), r3((b[1] - a[1]) * 0.6)]);
+    if (i >= k) return;
+    segs.push({ s: v + ext[i], dash: true, tone: 'dim' });
+    angles.push({ a: ext[i] + v + next[v], label: '72°', tone: 'acc' });
+  });
+  return { t: 'geo', pts, polys: [reg(5)], segs, angles, hide: [...ext] };
+};
 
 const cokgenler: Lesson = {
   id: 'ort-cokgenler',
@@ -1170,7 +1316,13 @@ const cokgenler: Lesson = {
     {
       k: 'explain',
       text: 'Bir köşeden komşu olmayan köşelere **köşegen** çiz. Altıgen $4$ üçgene bölünür. Her üçgen $180^\\circ$ olduğundan toplam $4 \\cdot 180^\\circ = 720^\\circ$.\n\n$n$ kenarlı çokgen $n - 2$ üçgene bölünür.',
-      viz: { t: 'geo', pts: regPts(6), polys: [reg(6)], segs: [{ s: 'AC', dash: true }, { s: 'AD', dash: true }, { s: 'AE', dash: true }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kenar sayısı $n$', min: 3, max: 7, step: 1, value: 6 },
+        view: (v) => fan(v),
+        caption: (v) => `$n = ${v}$: $${v - 2}$ üçgen, toplam $${v - 2} \\cdot 180^\\circ = ${(v - 2) * 180}^\\circ$.`,
+        play: true,
+      },
       rule: '$n$ kenarlı çokgenin iç açıları toplamı $(n - 2) \\cdot 180^\\circ$ dir.',
     },
     {
@@ -1195,12 +1347,19 @@ const cokgenler: Lesson = {
     {
       k: 'explain',
       text: 'Bir kenarı uzatınca iç açının komşusu olan **dış açı** oluşur: iç + dış $= 180^\\circ$.\n\nÇokgenin çevresinde yürürsen her köşede biraz dönersin. Bu dönmeler bir tam turu doldurur: $360^\\circ$.',
-      viz: { t: 'geo', pts: { ...regPts(5), X: add(regPts(5).B, [r3((regPts(5).B[0] - regPts(5).A[0]) * 0.6), r3((regPts(5).B[1] - regPts(5).A[1]) * 0.6)]) }, polys: [reg(5)], segs: ['BX'], hide: ['X'], angles: [{ a: 'XBC', label: '72°' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Dönülen köşe', min: 1, max: 5, step: 1, value: 1 },
+        view: (v) => walk5(v),
+        caption: (v) => (v < 5 ? `$${v}$ köşede dönüş: $${v} \\cdot 72^\\circ = ${72 * v}^\\circ$.` : 'Beş köşede dönüş: $5 \\cdot 72^\\circ = 360^\\circ$, bir tam tur.'),
+        play: true,
+      },
       rule: 'Çokgenin dış açıları toplamı $360^\\circ$ dir. Düzgün $n$-genin bir dış açısı $\\dfrac{360^\\circ}{n}$ dir.',
     },
     {
       k: 'input',
       text: 'Düzgün bir çokgenin bir dış açısı $40^\\circ$ dir. Bu çokgenin kaç kenarı vardır?',
+      viz: { t: 'geo', pts: { A: [-3, 0], B: [0, 0], C: pol(3, 40), X: [1.8, 0] }, segs: ['AB', 'BC', { s: 'BX', dash: true, tone: 'dim' }], hide: ['X'], angles: [{ a: 'XBC', label: '40°' }], texts: [{ at: [-1.6, 1.4], s: 'kenar sayısı: ?', tone: 'warn' }] },
       answer: 9,
       hints: ['Bütün dış açıların toplamı $360^\\circ$ dir ve hepsi eşittir.', 'Kaç tane $40^\\circ$ yan yana gelirse $360^\\circ$ olur?'],
       solution: 'Dış açı sayısı $= 360 \\div 40 = 9$. Her köşede bir dış açı olduğu için çokgenin $9$ kenarı vardır.',
@@ -1208,7 +1367,18 @@ const cokgenler: Lesson = {
     {
       k: 'explain',
       text: 'Her köşeden kendisi ve iki komşusu dışındaki $n - 3$ köşeye köşegen çizilir. $n$ köşeden $n(n-3)$ doğru parçası çıkar.\n\nHer köşegen iki uçtan sayıldığı için ikiye böl. Altıgen: $6 \\cdot 3 \\div 2 = 9$.',
-      viz: { t: 'geo', pts: regPts(6), polys: [reg(6)], segs: ['AC', 'AD', 'AE', 'BD', 'BE', 'BF', 'CE', 'CF', 'DF'].map((s) => ({ s, dash: true })) },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kenar sayısı $n$', min: 4, max: 7, step: 1, value: 6 },
+        view: (v) => {
+          const L = reg(v);
+          const segs: { s: string; dash?: boolean; tone?: Tone }[] = [];
+          for (let i = 0; i < v; i++) for (let j = i + 2; j < v; j++) if (!(i === 0 && j === v - 1)) segs.push({ s: L[i] + L[j], dash: i > 0, tone: i === 0 ? 'acc' : 'dim' });
+          return { t: 'geo', pts: regPts(v), polys: [L], segs };
+        },
+        caption: (v) => `$A$'dan $${v - 3}$ köşegen. Toplam: $${v} \\cdot ${v - 3} \\div 2 = ${diag(v)}$.`,
+        play: true,
+      },
       rule: '$n$ kenarlı çokgenin köşegen sayısı $\\dfrac{n(n - 3)}{2}$ dir.',
     },
     {
@@ -1223,16 +1393,32 @@ const cokgenler: Lesson = {
       tag: 'tarih',
       when: 'MÖ 250 dolayı',
       who: 'Arşimet',
+      viz: { t: 'geo', pts: { O: [0, 0], ...regPts(12) }, circles: [{ c: 'O', r: 3, tone: 'dim' }], polys: [{ p: 'ACEGIK', tone: 'info', dash: true }, { p: reg(12), tone: 'acc' }], hide: ['O', ...reg(12)], texts: [{ at: [0, 0.5], s: '6 kenar', tone: 'info' }, { at: [0, -0.5], s: '12 kenar', tone: 'acc' }] },
       text: 'Arşimet, çemberin içine ve dışına 96 kenarlı düzgün çokgenler çizdi. Çevrelerini hesaplayıp $\\pi$ sayısını şu aralıkta buldu:\n\n$$\\tfrac{223}{71} < \\pi < \\tfrac{22}{7}$$\n\nKenar sayısı arttıkça çokgen çembere yaklaşır.',
     },
     {
       k: 'explain',
       tag: 'kullanim',
+      viz: (() => {
+        const hex = (c: [number, number], ns: string) => Object.fromEntries(ns.split('').map((n, k) => [n, add(c, pol(1, 30 + 60 * k))]));
+        return {
+          t: 'geo' as const,
+          pts: { ...hex([0, 1], 'ABCDEF'), ...hex(pol(1, 210), 'GHIJKL'), ...hex(pol(1, 330), 'MNOPQR') },
+          polys: [{ p: 'ABCDEF', fill: 'acc' as Tone }, { p: 'GHIJKL', fill: 'acc' as Tone }, { p: 'MNOPQR', fill: 'acc' as Tone }],
+          angles: [{ a: 'DEF', label: '120°' }, { a: 'LGH', label: '120°' }, { a: 'NOP', label: '120°' }],
+          hide: [...'ABCDEFGHIJKLMNOPQR'],
+        };
+      })(),
       text: 'Arılar petek gözünü altıgen yapar: gözler boşluk bırakmadan yan yana dizilir. Vida somunları altıgendir, anahtar her $60^\\circ$ dönüşte oturur.\n\nStop tabelası sekizgendir. Futbol topu $12$ beşgen ve $20$ altıgen parçadan dikilir.',
     },
     {
       k: 'explain',
       tag: 'ozet',
+      viz: {
+        t: 'table',
+        head: ['Düzgün çokgen', 'Bir iç açı', 'Bir dış açı'],
+        rows: [3, 4, 5, 6, 8, 10, 12].map((n) => [`${n}: ${POLY_NAMES[n]}`, `$${((n - 2) * 180) / n}^\\circ$`, `$${360 / n}^\\circ$`]),
+      },
       text: '- İç açılar toplamı $(n-2) \\cdot 180^\\circ$, dış açılar toplamı $360^\\circ$.\n- Düzgün çokgende bir iç açı $\\frac{(n-2) \\cdot 180^\\circ}{n}$, bir dış açı $\\frac{360^\\circ}{n}$.\n- Köşegen sayısı $\\frac{n(n-3)}{2}$.\n\nKarıştırma: **$n$ kenar** için $n - 2$ üçgen, $n - 3$ köşegen (bir köşeden).',
     },
   ],
