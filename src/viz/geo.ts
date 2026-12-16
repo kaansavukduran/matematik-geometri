@@ -148,8 +148,14 @@ export function geo(v: Geo): string {
     link(n1, n2);
   }
   // ---- segments
-  for (const sg of v.segs ?? []) {
+  // 'ABC' is a broken line A–B–C: each pair is a segment; an arrow goes on the last part only, a label or tick on a two-point segment only
+  const segList: SegSpec[] = (v.segs ?? []).flatMap((sg) => {
     const o: SegSpec = typeof sg === 'string' ? { s: sg } : sg;
+    const ns = names(o.s);
+    if (ns.length <= 2) return [o];
+    return ns.slice(1).map((n, i) => ({ s: ns[i] + n, tone: o.tone, dash: o.dash, arrow: o.arrow && i === ns.length - 2 }));
+  });
+  for (const o of segList) {
     const [n1, n2] = names(o.s);
     const a = sp(n1);
     const b = sp(n2);

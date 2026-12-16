@@ -120,7 +120,7 @@ Zorunlu olanlar (kod denetler):
 { t: 'geo',
   pts: { A: [0, 0], B: [4, 0], C: [0, 3] },             // nokta adı: tek harf (+ rakam veya '): A, B, P1, A'
   polys: ['ABC', { p: 'ABD', fill: 'acc' }],            // kapalı şekil
-  segs: ['AB', { s: 'BC', label: 'x', dash?, tick?: 1, arrow? }],   // tick: eş kenar işareti
+  segs: ['AB', { s: 'BC', label: 'x', dash?, tick?: 1, arrow? }],   // tick: eş kenar işareti; 'ABCD' kırık çizgi (A–B–C–D)
   lines: ['AB', { l: 'CD', ray: true }],                // sonsuz doğru / ışın
   circles: [{ c: 'O', r: 3 }, { c: 'O', through: 'A' }],
   arcs: [{ c: 'O', from: 'A', to: 'B', label?, sector?: true }],   // saat yönünün tersine; sector: dilim boyanır

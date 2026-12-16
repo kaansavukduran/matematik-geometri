@@ -13,3 +13,12 @@ describe('geo: elips ve daire dilimi', () => {
     expect((svg.match(/<path/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('geo: kırık çizgi', () => {
+  test("'ABC' iki parça çizer: A–B ve B–C", () => {
+    const one = vizHtml({ t: 'geo', pts: { A: [0, 0], B: [2, 0], C: [2, 2] }, segs: ['AB'] });
+    const two = vizHtml({ t: 'geo', pts: { A: [0, 0], B: [2, 0], C: [2, 2] }, segs: ['ABC'] });
+    const n = (h: string) => (h.match(/<line /g) ?? []).length;
+    expect(n(two) - n(one)).toBe(1);
+  });
+});
