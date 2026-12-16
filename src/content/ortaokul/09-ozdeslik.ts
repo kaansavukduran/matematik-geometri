@@ -1,11 +1,42 @@
 // Ortaokul · Özdeşlikler ve çarpanlara ayırma
-import type { Lesson } from '../types';
+import type { Geo, Lesson, Tone } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { gcd, poly, tex } from '../../core/num';
 
 /** a factor like (x + 3) or (x - 4) */
 const fac = (v: number, x = 'x') => `(${x} ${v >= 0 ? '+' : '-'} ${Math.abs(v)})`;
 const uniq = (list: string[], right: string) => list.filter((w, i) => w !== right && list.indexOf(w) === i);
+
+type Piece = { x: number; y: number; w: number; h: number; fill?: Tone; tone?: Tone; dash?: boolean; s?: string; st?: Tone };
+type Txt = { at: [number, number]; s: string; tone?: Tone };
+/** an area model: rectangles (with a text in the middle) and free texts, drawn as a geo picture without point names */
+const area = (pieces: Piece[], texts: Txt[] = [], note?: string): Geo => {
+  const pts: Record<string, [number, number]> = {};
+  const polys: { p: string; fill?: Tone; tone?: Tone; dash?: boolean }[] = [];
+  const out: Txt[] = [];
+  pieces.forEach((q, i) => {
+    pts[`A${i}`] = [q.x, q.y];
+    pts[`B${i}`] = [q.x + q.w, q.y];
+    pts[`C${i}`] = [q.x + q.w, q.y + q.h];
+    pts[`D${i}`] = [q.x, q.y + q.h];
+    polys.push({ p: `A${i}B${i}C${i}D${i}`, fill: q.fill, tone: q.tone ?? q.fill ?? 'dim', dash: q.dash });
+    if (q.s) out.push({ at: [q.x + q.w / 2, q.y + q.h / 2], s: q.s, tone: q.st ?? 'fg' });
+  });
+  return { t: 'geo', pts, polys, hide: Object.keys(pts), texts: [...out, ...texts], note };
+};
+
+/** a square of side a with a b × b square cut from its top right corner: the L is one shape, the cut is dashed */
+const lShape = (a: number, b: number, texts: Txt[], note?: string): Geo => ({
+  t: 'geo',
+  pts: { P: [0, 0], Q: [a, 0], R: [a, a - b], S: [a - b, a - b], T: [a - b, a], U: [0, a], V: [a, a] },
+  polys: [
+    { p: 'PQRSTU', fill: 'ok', tone: 'ok' },
+    { p: 'SRVT', tone: 'err', dash: true },
+  ],
+  hide: ['P', 'Q', 'R', 'S', 'T', 'U', 'V'],
+  texts,
+  note,
+});
 
 // ---------------------------------------------------------------- Dağılma özelliği
 const dagilma: Lesson = {
@@ -51,10 +82,35 @@ const dagilma: Lesson = {
       options: ['$4 \\cdot 10 + 3$', '$4 \\cdot 10 + 4 \\cdot 3$', '$4 + 10 \\cdot 3$', '$(4 + 10)(4 + 3)$'],
       answer: 1,
       why: '$4$, hem $10$ ile hem $3$ ile çarpılır: $40 + 12 = 52$. İlk seçenek $3$\'ü çarpmayı unutur ve $43$ verir.',
+      viz: {
+        t: 'grid',
+        w: 13,
+        h: 4,
+        rects: [
+          { x: 0, y: 0, w: 10, h: 4, tone: 'ok', label: '?' },
+          { x: 10, y: 0, w: 3, h: 4, tone: 'info', label: '?' },
+        ],
+        note: 'Eni 4, boyu 10 + 3',
+      },
     },
     {
       k: 'explain',
-      text: 'Harflerle de aynı: $2(x + 5) = 2x + 10$. Çıkarma, negatif sayı toplamaktır: $3(x - 4) = 3x + 3 \\cdot (-4) = 3x - 12$.\n\nParantezin önündeki sayı negatifse işaret de dağılır: $-2(x - 3) = -2x + 6$.',
+      text: 'Harflerle de aynı: $2(x + 5) = 2x + 10$. Tahtada $x$ değişir, iki parça hep vardır.\n\nÇıkarma, negatif sayı toplamaktır: $3(x - 4) = 3x + 3 \\cdot (-4) = 3x - 12$. Önündeki sayı negatifse işaret de dağılır: $-2(x - 3) = -2x + 6$.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: 1, max: 8, value: 3 },
+        view: (v) => ({
+          t: 'grid',
+          w: v + 5,
+          h: 2,
+          rects: [
+            { x: 0, y: 0, w: v, h: 2, tone: 'ok', label: '2x' },
+            { x: v, y: 0, w: 5, h: 2, tone: 'info', label: '10' },
+          ],
+        }),
+        caption: (v) => `$x = ${v}$: $2(${v} + 5) = ${2 * v} + 10 = ${2 * v + 10}$`,
+        play: true,
+      },
       rule: '$a(b - c) = ab - ac$. Önündeki işaret de her terime dağılır.',
     },
     {
@@ -79,10 +135,33 @@ const dagilma: Lesson = {
       options: ['$x^2 + 6$', '$x^2 + 5x + 6$', '$x^2 + 5x + 5$', '$2x + 5$'],
       answer: 1,
       why: '$x \\cdot x = x^2$, $x \\cdot 3 = 3x$, $2 \\cdot x = 2x$, $2 \\cdot 3 = 6$. Benzer terimleri topla: $3x + 2x = 5x$. Sonuç $x^2 + 5x + 6$.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 4, h: 4, fill: 'ok', s: '?' },
+          { x: 4, y: 0, w: 3, h: 4, fill: 'info', s: '?' },
+          { x: 0, y: 4, w: 4, h: 2, fill: 'info', s: '?' },
+          { x: 4, y: 4, w: 3, h: 2, fill: 'warn', s: '?' },
+        ],
+        [
+          { at: [2, -0.5], s: 'x' },
+          { at: [5.5, -0.5], s: '3' },
+          { at: [-0.5, 2], s: 'x' },
+          { at: [-0.5, 5], s: '2' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
     },
     {
       k: 'example',
       text: '$(x + 4)(x - 2)$ ifadesini aç.',
+      viz: {
+        t: 'table',
+        head: ['$\\times$', '$x$', '$-2$'],
+        rows: [
+          ['$x$', { s: '$x^2$', tone: 'ok' }, { s: '$-2x$', tone: 'info' }],
+          ['$4$', { s: '$4x$', tone: 'info' }, { s: '$-8$', tone: 'warn' }],
+        ],
+      },
       lines: ['İlk terim ile ilk terim: $x \\cdot x = x^2$', 'İlk terim ile ikinci terim: $x \\cdot (-2) = -2x$', 'İkinci terim ile ilk terim: $4 \\cdot x = 4x$', 'İkinci terim ile ikinci terim: $4 \\cdot (-2) = -8$', 'Topla: $x^2 - 2x + 4x - 8 = x^2 + 2x - 8$'],
     },
     {
@@ -95,6 +174,17 @@ const dagilma: Lesson = {
     {
       k: 'explain',
       text: 'Dağılmayı tersine çevirebilirsin. $6x + 9$ içinde iki terim de $3$\'e bölünür:\n\n$$6x + 9 = 3 \\cdot 2x + 3 \\cdot 3 = 3(2x + 3)$$\n\nBuna ortak çarpan parantezine alma denir. Dağıtarak doğrulayabilirsin: $3(2x + 3) = 6x + 9$.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 4, h: 3, fill: 'ok', s: '6x' },
+          { x: 4, y: 0, w: 3, h: 3, fill: 'info', s: '9' },
+        ],
+        [
+          { at: [2, -0.45], s: '2x' },
+          { at: [5.5, -0.45], s: '3' },
+          { at: [-0.45, 1.5], s: '3', tone: 'acc' },
+        ],
+      ),
       rule: '$ab + ac = a(b + c)$: ortak çarpan parantezin dışına alınır.',
     },
     {
@@ -103,16 +193,50 @@ const dagilma: Lesson = {
       answer: 700,
       hints: ['İki çarpımda $7$ ortak.', '$7(38 + 62)$ yaz. Parantezin içi kaç?'],
       solution: '$7(38 + 62) = 7 \\cdot 100 = 700$.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 3.8, h: 2, fill: 'ok', s: '7·38' },
+          { x: 3.8, y: 0, w: 6.2, h: 2, fill: 'info', s: '7·62' },
+        ],
+        [
+          { at: [1.9, -0.35], s: '38' },
+          { at: [6.9, -0.35], s: '62' },
+          { at: [-0.35, 1], s: '7', tone: 'acc' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Parantezdeki **her** terim çarpılır. $3(x + 2) = 3x + 6$, $3x + 2$ değil.\n\nİki parantezin çarpımında da dört çarpım var. $(x + 2)(x + 3)$ için $x^2 + 6$ yazmak, iki çarpımı unutmaktır.',
+      viz: {
+        t: 'table',
+        head: ['$x$', '$3(x + 2)$', '$3x + 6$', '$3x + 2$'],
+        rows: [
+          ['$1$', '$9$', '$9$', { s: '$5$', tone: 'err' }],
+          ['$2$', '$12$', '$12$', { s: '$8$', tone: 'err' }],
+          ['$3$', '$15$', '$15$', { s: '$11$', tone: 'err' }],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Zihinden hızlı hesap: $7 \\cdot 98 = 7(100 - 2) = 700 - 14 = 686$.\n\nZemine döşenecek fayans alanını parçalara bölüp toplamak da dağılmadır. Bilgisayar ekranındaki görüntü, piksel gruplarının alanlarını böyle toplar.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 8, h: 2.5, fill: 'ok', s: '686' },
+          { x: 8, y: 0, w: 1.4, h: 2.5, fill: 'err', dash: true, s: '−14' },
+        ],
+        [
+          { at: [4, -0.4], s: '98' },
+          { at: [8.7, -0.4], s: '2' },
+          { at: [4.7, 2.9], s: '100', tone: 'dim' },
+          { at: [-0.4, 1.25], s: '7', tone: 'acc' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
     },
     {
       k: 'explain',
@@ -278,17 +402,44 @@ const tamKare: Lesson = {
       options: ['$x^2 + 9$', '$x^2 + 3x + 9$', '$x^2 + 6x + 9$', '$x^2 + 6x + 6$'],
       answer: 2,
       why: '$a = x$, $b = 3$. $a^2 = x^2$, $2ab = 6x$, $b^2 = 9$. Sonuç $x^2 + 6x + 9$. İlk seçenek ortadaki $2ab$ terimini unutur.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 4, h: 4, fill: 'ok', s: 'x²' },
+          { x: 4, y: 0, w: 2.4, h: 4, fill: 'info', s: '?' },
+          { x: 0, y: 4, w: 4, h: 2.4, fill: 'info', s: '?' },
+          { x: 4, y: 4, w: 2.4, h: 2.4, fill: 'warn', s: '?' },
+        ],
+        [
+          { at: [2, -0.45], s: 'x' },
+          { at: [5.2, -0.45], s: '3' },
+          { at: [-0.45, 2], s: 'x' },
+          { at: [-0.45, 5.2], s: '3' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
     },
     {
       k: 'explain',
-      text: '$(a - b)^2$ için $a - b = a + (-b)$ yaz ve aynı kuralı uygula:\n\n$$(a - b)^2 = a^2 + 2a(-b) + (-b)^2 = a^2 - 2ab + b^2$$\n\nKontrol: $(7 - 2)^2 = 25$ ve $49 - 28 + 4 = 25$.',
+      text: '$(a - b)^2$ için $a - b = a + (-b)$ yaz ve aynı kuralı uygula: $(a - b)^2 = a^2 + 2a(-b) + (-b)^2 = a^2 - 2ab + b^2$.\n\nTahtada $7 \\times 7$ kareden iki şerit kesilir; köşe iki kez kesildiği için $b^2$ geri eklenir.',
       viz: {
-        t: 'table',
-        head: ['Yazılış', 'Açılış'],
-        rows: [
-          ['$(a + b)^2$', '$a^2 + 2ab + b^2$'],
-          ['$(a - b)^2$', '$a^2 - 2ab + b^2$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Kesilen şerit $b$', min: 1, max: 3, value: 2 },
+        view: (b) =>
+          area(
+            [
+              { x: 0, y: 0, w: 7, h: 7 },
+              { x: 0, y: 0, w: 7 - b, h: 7 - b, fill: 'ok', s: String((7 - b) ** 2) },
+              { x: 7 - b, y: 0, w: b, h: 7, fill: 'info', dash: true, s: String(7 * b) },
+              { x: 0, y: 7 - b, w: 7, h: b, fill: 'info', dash: true, s: String(7 * b) },
+              { x: 7 - b, y: 7 - b, w: b, h: b, fill: 'warn', s: String(b * b) },
+            ],
+            [
+              { at: [(7 - b) / 2, -0.45], s: String(7 - b) },
+              { at: [7 - b / 2, -0.45], s: String(b), tone: 'info' },
+              { at: [-0.45, 3.5], s: '7' },
+            ],
+          ),
+        caption: (b) => `$(7 - ${b})^2 = 49 - 2 \\cdot ${7 * b} + ${b * b} = ${(7 - b) ** 2}$`,
       },
       rule: '$(a - b)^2 = a^2 - 2ab + b^2$. Son terim $b^2$ her zaman artıdır.',
     },
@@ -302,6 +453,21 @@ const tamKare: Lesson = {
     {
       k: 'example',
       text: '$(2x + 5)^2$ ifadesini aç.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 4, h: 4, fill: 'ok', s: '4x²' },
+          { x: 4, y: 0, w: 2.5, h: 4, fill: 'info', s: '10x' },
+          { x: 0, y: 4, w: 4, h: 2.5, fill: 'info', s: '10x' },
+          { x: 4, y: 4, w: 2.5, h: 2.5, fill: 'warn', s: '25' },
+        ],
+        [
+          { at: [2, -0.45], s: '2x' },
+          { at: [5.25, -0.45], s: '5' },
+          { at: [-0.5, 2], s: '2x' },
+          { at: [-0.45, 5.25], s: '5' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
       lines: ['Burada $a = 2x$ ve $b = 5$.', '$a^2 = (2x)^2 = 4x^2$', '$2ab = 2 \\cdot 2x \\cdot 5 = 20x$', '$b^2 = 25$', '$(2x + 5)^2 = 4x^2 + 20x + 25$'],
     },
     {
@@ -310,10 +476,37 @@ const tamKare: Lesson = {
       when: '820 dolayı',
       who: 'el-Hârizmî',
       text: 'Hârizmî ikinci derece denklemleri kare ve dikdörtgen alanlarıyla çözdü. $x^2 + 10x = 39$ için $x$ kenarlı kareye $2{,}5 \\cdot x$ boyutlu dört dikdörtgen ekledi.\n\nKöşeleri dört küçük kareyle tamamlayınca $(x + 5)^2 = 64$ buldu: $x = 3$.',
+      viz: area(
+        [
+          { x: 2.5, y: 2.5, w: 3, h: 3, fill: 'ok', s: 'x²' },
+          { x: 2.5, y: 0, w: 3, h: 2.5, fill: 'info', s: '2,5x' },
+          { x: 2.5, y: 5.5, w: 3, h: 2.5, fill: 'info', s: '2,5x' },
+          { x: 0, y: 2.5, w: 2.5, h: 3, fill: 'info', s: '2,5x' },
+          { x: 5.5, y: 2.5, w: 2.5, h: 3, fill: 'info', s: '2,5x' },
+          { x: 0, y: 0, w: 8, h: 8, tone: 'warn', dash: true },
+        ],
+        [],
+        'Köşeler: 4 · 6,25 = 25. Kare: 39 + 25 = 64 = 8²',
+      ),
     },
     {
       k: 'explain',
       text: 'Büyük sayıların karesini yuvarlak sayıdan yararlanarak hesapla:\n\n$$51^2 = (50 + 1)^2 = 2500 + 100 + 1 = 2601$$\n\n$$49^2 = (50 - 1)^2 = 2500 - 100 + 1 = 2401$$',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 5, h: 5, fill: 'ok', s: '2500' },
+          { x: 5, y: 0, w: 1, h: 5, fill: 'info', s: '50' },
+          { x: 0, y: 5, w: 5, h: 1, fill: 'info', s: '50' },
+          { x: 5, y: 5, w: 1, h: 1, fill: 'warn', s: '1' },
+        ],
+        [
+          { at: [2.5, -0.4], s: '50' },
+          { at: [5.5, -0.4], s: '1' },
+          { at: [-0.5, 2.5], s: '50' },
+          { at: [-0.4, 5.5], s: '1' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
       rule: 'Yuvarlak sayıya yakın sayının karesi: $(50 \\pm 1)^2 = 2500 \\pm 100 + 1$.',
     },
     {
@@ -322,16 +515,62 @@ const tamKare: Lesson = {
       answer: 2704,
       hints: ['$52 = 50 + 2$ yaz.', '$50^2 + 2 \\cdot 50 \\cdot 2 + 2^2$ hesapla.'],
       solution: '$(50 + 2)^2 = 2500 + 200 + 4 = 2704$.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 5, h: 5, fill: 'ok', s: '2500' },
+          { x: 5, y: 0, w: 1.4, h: 5, fill: 'info', s: '?' },
+          { x: 0, y: 5, w: 5, h: 1.4, fill: 'info', s: '?' },
+          { x: 5, y: 5, w: 1.4, h: 1.4, fill: 'warn', s: '?' },
+        ],
+        [
+          { at: [2.5, -0.4], s: '50' },
+          { at: [5.7, -0.4], s: '2' },
+          { at: [-0.5, 2.5], s: '50' },
+          { at: [-0.4, 5.7], s: '2' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: '$(a + b)^2$, $a^2 + b^2$ değildir. Ortadaki $2ab$ eksik kalır.\n\nSayıyla dene: $(3 + 4)^2 = 49$ ama $3^2 + 4^2 = 25$. Aradaki $24$, tam olarak $2 \\cdot 3 \\cdot 4$.',
+      text: '$(a + b)^2$, $a^2 + b^2$ değildir. Ortadaki $2ab$ eksik kalır.\n\nSayıyla dene: $(3 + 4)^2 = 49$ ama $3^2 + 4^2 = 25$. Aradaki $24$, tam olarak $2 \\cdot 3 \\cdot 4$. Tahtada kırmızı iki dikdörtgen eksik kalan $2ab$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kenar $a$', min: 1, max: 8, value: 3 },
+        view: (a) => ({
+          t: 'grid',
+          w: a + 4,
+          h: a + 4,
+          rects: [
+            { x: 0, y: 0, w: a, h: a, tone: 'ok', label: String(a * a) },
+            { x: a, y: 0, w: 4, h: a, tone: 'err', label: String(4 * a) },
+            { x: 0, y: a, w: a, h: 4, tone: 'err', label: String(4 * a) },
+            { x: a, y: a, w: 4, h: 4, tone: 'warn', label: '16' },
+          ],
+        }),
+        caption: (a) => `$(${a} + 4)^2 = ${(a + 4) ** 2}$, $${a}^2 + 4^2 = ${a * a + 16}$. Eksik: $${8 * a}$`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Bir kare şeklindeki bahçenin kenarı $x$ kadar uzatılırsa alan $(a + x)^2$ olur. Eklenen alan, $2ax + x^2$.\n\nÖzdeşlik, bir kare alanın küçük bir uzamayla ne kadar büyüdüğünü hesaplar. Bu fikir mühendislikte ve fizikte sık geçer.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 5, h: 5, fill: 'ok', s: 'a²' },
+          { x: 5, y: 0, w: 1.6, h: 5, fill: 'info', s: 'ax' },
+          { x: 0, y: 5, w: 5, h: 1.6, fill: 'info', s: 'ax' },
+          { x: 5, y: 5, w: 1.6, h: 1.6, fill: 'warn', s: 'x²' },
+        ],
+        [
+          { at: [2.5, -0.4], s: 'a' },
+          { at: [5.8, -0.4], s: 'x', tone: 'info' },
+          { at: [-0.4, 2.5], s: 'a' },
+          { at: [-0.4, 5.8], s: 'x', tone: 'info' },
+        ],
+      ),
     },
     {
       k: 'explain',
@@ -453,7 +692,7 @@ const ikiKareFarki: Lesson = {
           { x: 0, y: 0, w: 5, h: 3, tone: 'ok', label: '15' },
           { x: 0, y: 3, w: 3, h: 2, tone: 'info', label: '6' },
         ],
-        note: 'Sağ üst köşedeki $2 \\times 2$ kare kesildi.',
+        note: 'Sağ üst köşedeki 2 × 2 kare kesildi.',
       },
     },
     {
@@ -481,14 +720,49 @@ const ikiKareFarki: Lesson = {
       options: ['$(x - 3)^2$', '$(x - 9)(x + 1)$', '$(x - 3)(x + 3)$', '$(x + 3)^2$'],
       answer: 2,
       why: '$x^2 - 3^2 = (x - 3)(x + 3)$. İlk ve son seçenek tam karedir; açılımlarında ortada $\\pm 6x$ vardır.',
+      viz: lShape(
+        6,
+        3,
+        [
+          { at: [4.5, 4.5], s: '9', tone: 'err' },
+          { at: [1.5, 1.5], s: 'x² − 9' },
+          { at: [3, -0.4], s: 'x' },
+          { at: [-0.4, 3], s: 'x' },
+          { at: [4.5, 6.4], s: '3', tone: 'err' },
+          { at: [6.4, 4.5], s: '3', tone: 'err' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
     },
     {
       k: 'explain',
-      text: 'Şekilsiz doğrulama: dağılma özelliğiyle aç.\n\n$$(a - b)(a + b) = a^2 + ab - ba - b^2 = a^2 - b^2$$\n\n$ab$ ve $-ba$ birbirini götürür. Ortada terim kalmaz.',
+      text: 'Şekilsiz doğrulama: dağılma özelliğiyle aç.\n\n$$(a - b)(a + b) = a^2 + ab - ba - b^2$$\n\n$$= a^2 - b^2$$\n\n$ab$ ve $-ba$ birbirini götürür. Ortada terim kalmaz.',
+      viz: {
+        t: 'table',
+        head: ['$\\times$', '$a$', '$+b$'],
+        rows: [
+          ['$a$', { s: '$a^2$', tone: 'ok' }, { s: '$+ab$', tone: 'err' }],
+          ['$-b$', { s: '$-ab$', tone: 'err' }, { s: '$-b^2$', tone: 'warn' }],
+        ],
+      },
     },
     {
       k: 'example',
       text: '$49 \\cdot 51$ işlemini zihinden yap.',
+      viz: {
+        t: 'numline',
+        min: 46,
+        max: 54,
+        marks: [
+          { x: 49, label: '49', tone: 'info' },
+          { x: 50, label: '50', tone: 'acc' },
+          { x: 51, label: '51', tone: 'info' },
+        ],
+        jumps: [
+          { from: 50, to: 49, label: '−1' },
+          { from: 50, to: 51, label: '+1' },
+        ],
+      },
       lines: ['İki sayı $50$\'nin $1$ altında ve $1$ üstünde.', '$49 = 50 - 1$ ve $51 = 50 + 1$', '$(50 - 1)(50 + 1) = 50^2 - 1^2$', '$2500 - 1 = 2499$'],
     },
     {
@@ -497,10 +771,30 @@ const ikiKareFarki: Lesson = {
       when: '1643 dolayı',
       who: 'Pierre de Fermat',
       text: 'Fermat, büyük bir sayıyı çarpanlarına ayırmak için onu iki karenin farkı olarak yazmayı denedi: $N = a^2 - b^2 = (a - b)(a + b)$.\n\nÖrnek: $2021 = 45^2 - 2^2 = 43 \\cdot 47$.',
+      viz: {
+        t: 'table',
+        head: ['$a$', '$a^2$', '$a^2 - 2021$'],
+        rows: [
+          ['$44$', '$1936$', { s: '$-85$', tone: 'err' }],
+          ['$45$', '$2025$', { s: '$4 = 2^2$', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Özdeşlik kareköklü sayılarda da çalışır. Kök işareti, içindeki sayının karesini verir: $(\\sqrt{5})^2 = 5$.\n\n$$(\\sqrt{5} - \\sqrt{2})(\\sqrt{5} + \\sqrt{2}) = 5 - 2 = 3$$\n\nKökler yok olur. Paydadaki kökü atmak için bu yol kullanılır.',
+      viz: lShape(
+        2.236,
+        1.414,
+        [
+          { at: [1.529, 1.529], s: '2', tone: 'err' },
+          { at: [1.118, 0.411], s: '5 − 2 = 3' },
+          { at: [1.118, -0.2], s: '√5' },
+          { at: [-0.22, 1.118], s: '√5' },
+          { at: [1.529, 2.436], s: '√2', tone: 'err' },
+        ],
+        'Kenarı √5 olan karenin alanı 5',
+      ),
       rule: '$(\\sqrt{a} - \\sqrt{b})(\\sqrt{a} + \\sqrt{b}) = a - b$',
     },
     {
@@ -509,11 +803,39 @@ const ikiKareFarki: Lesson = {
       answer: 9991,
       hints: ['İki sayı $100$\'ün $3$ üstünde ve $3$ altında.', '$(100 + 3)(100 - 3) = 100^2 - 3^2$'],
       solution: '$103 \\cdot 97 = (100 + 3)(100 - 3) = 10\\,000 - 9 = 9991$.',
+      viz: {
+        t: 'numline',
+        min: 95,
+        max: 105,
+        marks: [
+          { x: 97, label: '97', tone: 'info' },
+          { x: 100, label: '100', tone: 'acc' },
+          { x: 103, label: '103', tone: 'info' },
+        ],
+        jumps: [
+          { from: 100, to: 97, label: '−3' },
+          { from: 100, to: 103, label: '+3' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'dikkat',
-      text: '$(a - b)^2$ ile $a^2 - b^2$ aynı değildir. İlkinde ortada $-2ab$ vardır.\n\n$a^2 + b^2$ ise çarpanlarına ayrılmaz. $x^2 + 9$ için çarpım yoktur. Fark olması gerekir.',
+      text: '$(a - b)^2$ ile $a^2 - b^2$ aynı değildir. İlkinde ortada $-2ab$ vardır.\n\n$a^2 + b^2$ ise çarpanlarına ayrılmaz. $x^2 + 9$ için çarpım yoktur. Fark olması gerekir. Tahtada $a = 6$ için karşılaştır.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$b$', min: 1, max: 5, value: 2 },
+        view: (b) => ({
+          t: 'table',
+          head: ['İfade', 'Değer'],
+          rows: [
+            [`$(6 - ${b})^2$`, { s: `$${(6 - b) ** 2}$`, tone: 'err' }],
+            [`$6^2 - ${b}^2$`, { s: `$${36 - b * b}$`, tone: 'ok' }],
+            [`$(6 - ${b})(6 + ${b})$`, { s: `$${(6 - b) * (6 + b)}$`, tone: 'ok' }],
+          ],
+        }),
+        caption: (b) => `$b = ${b}$: $(a - b)^2 = ${(6 - b) ** 2}$, $a^2 - b^2 = ${36 - b * b}$. Farkları $2ab - 2b^2 = ${36 - b * b - (6 - b) ** 2}$.`,
+      },
     },
     {
       k: 'quiz',
@@ -525,7 +847,23 @@ const ikiKareFarki: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Kenar uzunluklarının karelerinin farkı, iç içe iki karenin arasında kalan çerçevenin alanıdır. Resim çerçevesi, halı kenarlığı, fayans bordürü buna örnektir.\n\nHızlı çarpmada $48 \\cdot 52 = 50^2 - 2^2 = 2496$ olur.',
+      text: 'İç içe iki karenin arasındaki çerçevenin alanı, kenarların karelerinin farkıdır: resim çerçevesi, halı kenarlığı, fayans bordürü.\n\nHızlı çarpma: $48 \\cdot 52 = 50^2 - 2^2 = 2496$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'İç kenar $b$', min: 1, max: 9, value: 6 },
+        view: (b) => {
+          const m = (10 - b) / 2;
+          return area([
+            { x: 0, y: 0, w: 10, h: m, fill: 'ok' },
+            { x: 0, y: 10 - m, w: 10, h: m, fill: 'ok' },
+            { x: 0, y: m, w: m, h: b, fill: 'ok' },
+            { x: 10 - m, y: m, w: m, h: b, fill: 'ok' },
+            { x: m, y: m, w: b, h: b, tone: 'dim', dash: true, s: `${b}²` },
+          ], [{ at: [5, -0.5], s: '10' }]);
+        },
+        caption: (b) => `Çerçeve: $10^2 - ${b}^2 = ${100 - b * b} = (10 - ${b})(10 + ${b})$`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -641,12 +979,33 @@ const carpanlaraAyirma: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Dağılmada $(x + 2)(x + 3)$ ifadesini $x^2 + 5x + 6$ biçimine açtın. Şimdi tersini yapacaksın.\n\n$12$ sayısını $3 \\cdot 4$ diye yazmak gibi, $x^2 + 5x + 6$ ifadesini bir çarpım olarak yazacaksın. Buna **çarpanlara ayırma** denir.',
-      viz: { t: 'formula', tex: 'x^2 + 5x + 6 = (x + 2)(x + 3)', note: 'Toplamdan çarpıma' },
+      text: 'Dağılmada $(x + 2)(x + 3)$ ifadesini $x^2 + 5x + 6$ biçimine açtın. Şimdi tersini yap: $12 = 3 \\cdot 4$ yazmak gibi, $x^2 + 5x + 6$ ifadesini çarpım olarak yaz.\n\nBuna **çarpanlara ayırma** denir.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: 1, max: 8, value: 4 },
+        view: (v) => ({
+          t: 'grid',
+          w: v + 3,
+          h: v + 2,
+          rects: [
+            { x: 0, y: 0, w: v, h: v, tone: 'ok', label: 'x²' },
+            { x: v, y: 0, w: 3, h: v, tone: 'info', label: '3x' },
+            { x: 0, y: v, w: v, h: 2, tone: 'info', label: '2x' },
+            { x: v, y: v, w: 3, h: 2, tone: 'warn', label: '6' },
+          ],
+        }),
+        caption: (v) => `$x = ${v}$: $${v * v} + ${5 * v} + 6 = ${v * v + 5 * v + 6} = (${v} + 2)(${v} + 3)$`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'İlk yöntem ortak çarpan: tüm terimleri bölen **en büyük** ifadeyi bul ve dışarı al.\n\n$$12x^2 - 8x = 4x(3x - 2)$$\n\n$4$ ve $x$, her iki terimde de var. Doğrulama: $4x \\cdot 3x = 12x^2$ ve $4x \\cdot (-2) = -8x$.',
+      viz: {
+        t: 'table',
+        head: ['$\\times$', '$3x$', '$-2$'],
+        rows: [['$4x$', { s: '$12x^2$', tone: 'ok' }, { s: '$-8x$', tone: 'info' }]],
+      },
       rule: 'Önce ortak çarpanı bul ve parantez dışına al. Dağıtarak doğrula.',
     },
     {
@@ -655,15 +1014,40 @@ const carpanlaraAyirma: Lesson = {
       options: ['$4(2x + 12)$', '$4(2x + 3)$', '$8(x + 12)$', '$4(x + 3)$'],
       answer: 1,
       why: '$8$ ve $12$ sayısının en büyük ortak böleni $4$. $4(2x + 3) = 8x + 12$. Diğerleri dağıtınca ilk ifadeyi vermez.',
+      viz: {
+        t: 'table',
+        head: ['$\\times$', '?', '?'],
+        rows: [['?', { s: '$8x$', tone: 'ok' }, { s: '$12$', tone: 'info' }]],
+      },
     },
     {
       k: 'explain',
       text: 'İkinci yöntem özdeşlikler:\n\n- $a^2 - b^2 = (a - b)(a + b)$\n- $a^2 + 2ab + b^2 = (a + b)^2$\n- $a^2 - 2ab + b^2 = (a - b)^2$\n\nÖnce ortak çarpana bak, sonra özdeşlik ara.',
+      viz: {
+        t: 'table',
+        head: ['Örnek', 'Çarpanlar'],
+        rows: [
+          ['$x^2 - 9$', { s: '$(x - 3)(x + 3)$', tone: 'ok' }],
+          ['$x^2 + 6x + 9$', { s: '$(x + 3)^2$', tone: 'info' }],
+          ['$x^2 - 6x + 9$', { s: '$(x - 3)^2$', tone: 'vio' }],
+        ],
+      },
       rule: 'Önce ortak çarpan, sonra özdeşlik: kare farkı ve tam kare.',
     },
     {
       k: 'example',
       text: '$2x^2 - 18$ ifadesini çarpanlarına ayır.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x$', min: 0, max: 8, value: 5 },
+        view: (v) => ({
+          t: 'table',
+          head: ['$x$', '$2x^2 - 18$', '$2(x - 3)(x + 3)$'],
+          rows: [[`$${v}$`, { s: `$${2 * v * v - 18}$`, tone: 'ok' }, { s: `$${2 * (v - 3) * (v + 3)}$`, tone: 'ok' }]],
+        }),
+        caption: (v) => `$x = ${v}$ için iki ifade de $${2 * v * v - 18}$ verir.`,
+        play: true,
+      },
       lines: ['İki terim de $2$\'ye bölünür: $2(x^2 - 9)$', '$x^2 - 9 = x^2 - 3^2$ bir kare farkıdır', '$x^2 - 9 = (x - 3)(x + 3)$', '$2x^2 - 18 = 2(x - 3)(x + 3)$'],
     },
     {
@@ -689,6 +1073,15 @@ const carpanlaraAyirma: Lesson = {
     {
       k: 'quiz',
       text: '$x^2 + 7x + 12$ ifadesi hangisine eşittir?',
+      viz: {
+        t: 'table',
+        head: ['Çarpımı $12$ olan çift', 'Toplamı'],
+        rows: [
+          ['$1$ ve $12$', '?'],
+          ['$2$ ve $6$', '?'],
+          ['$3$ ve $4$', '?'],
+        ],
+      },
       options: ['$(x + 2)(x + 6)$', '$(x + 3)(x + 4)$', '$(x + 1)(x + 12)$', '$(x - 3)(x - 4)$'],
       answer: 1,
       why: 'Çarpımı $12$, toplamı $7$ olan sayılar $3$ ve $4$. $(x + 2)(x + 6)$ toplamı $8$ verir. $(x - 3)(x - 4)$ ortada $-7x$ verir.',
@@ -696,6 +1089,16 @@ const carpanlaraAyirma: Lesson = {
     {
       k: 'example',
       text: '$x^2 - x - 12$ ifadesini çarpanlarına ayır.',
+      viz: {
+        t: 'table',
+        head: ['Çarpımı $-12$ olan çift', 'Toplamı'],
+        rows: [
+          ['$2$ ve $-6$', '$-4$'],
+          ['$-2$ ve $6$', '$4$'],
+          ['$3$ ve $-4$', { s: '$-1$', tone: 'ok' }],
+          ['$-3$ ve $4$', '$1$'],
+        ],
+      },
       lines: ['Çarpımı $-12$ olmalı. Çarpım negatifse iki sayının işareti farklıdır.', 'Toplamı $-1$ olmalı. Büyük olan negatif olmalı.', '$-4$ ve $3$: çarpımı $-12$, toplamı $-1$', '$x^2 - x - 12 = (x - 4)(x + 3)$', 'Kontrol: $x^2 + 3x - 4x - 12 = x^2 - x - 12$'],
     },
     {
@@ -704,16 +1107,52 @@ const carpanlaraAyirma: Lesson = {
       answer: 5,
       hints: ['Çarpımı $20$, toplamı $9$ olan iki sayı ara.', '$4$ ve $5$ çarpımı $20$ yapar. Toplamı kaç?'],
       solution: '$4 \\cdot 5 = 20$ ve $4 + 5 = 9$. Yani $m = 4$ ve $n = 5$.',
+      viz: area(
+        [
+          { x: 0, y: 0, w: 4, h: 4, fill: 'ok', s: 'x²' },
+          { x: 4, y: 0, w: 2.5, h: 4, fill: 'info', s: 'nx' },
+          { x: 0, y: 4, w: 4, h: 2, fill: 'info', s: 'mx' },
+          { x: 4, y: 4, w: 2.5, h: 2, fill: 'warn', s: '20' },
+        ],
+        [
+          { at: [2, -0.45], s: 'x' },
+          { at: [5.25, -0.45], s: 'n', tone: 'warn' },
+          { at: [-0.45, 2], s: 'x' },
+          { at: [-0.45, 5], s: 'm', tone: 'warn' },
+          { at: [3.25, 6.5], s: 'mx + nx = 9x', tone: 'info' },
+        ],
+        'Şekil ölçekli değildir.',
+      ),
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Sırayı bozma: önce **ortak çarpan**. $3x^2 + 15x + 18$ ifadesinde $3$ dışarı çıkar: $3(x^2 + 5x + 6) = 3(x + 2)(x + 3)$.\n\nSonuçta her zaman dağıtıp kontrol et. $x^2 + 9$ gibi artı işaretli kare toplamı çarpanlara ayrılmaz.',
+      viz: {
+        t: 'table',
+        head: ['$x$', '$3x^2 + 15x + 18$', '$3(x + 2)(x + 3)$'],
+        rows: [
+          ['$0$', '$18$', '$3 \\cdot 2 \\cdot 3 = 18$'],
+          ['$1$', '$36$', '$3 \\cdot 3 \\cdot 4 = 36$'],
+          ['$2$', '$60$', '$3 \\cdot 4 \\cdot 5 = 60$'],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Denklem çözümü: $x^2 + 5x + 6 = 0$ ise $(x + 2)(x + 3) = 0$. İki sayının çarpımı $0$ ise biri $0$ olmalıdır: $x = -2$ veya $x = -3$.\n\nKesir sadeleştirme: $\\dfrac{x^2 - 9}{x - 3} = x + 3$. Alan problemlerinde de kenarlar çarpanlardan çıkar.',
+      viz: {
+        t: 'plot',
+        x: [-5.5, 0.5],
+        y: [-1, 7],
+        fns: [{ f: (x) => x * x + 5 * x + 6, label: 'y = x² + 5x + 6', tone: 'acc' }],
+        pts: [
+          { x: -3, y: 0, label: '−3', tone: 'warn' },
+          { x: -2, y: 0, label: '−2', tone: 'warn' },
+        ],
+        legend: 'tr',
+      },
     },
     {
       k: 'explain',
