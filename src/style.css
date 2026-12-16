@@ -23,7 +23,7 @@
   --tone-ok: #5fd39a;
   --tone-info: #6fb1f5;
   --tone-warn: #f5c84b;
-  --tone-err: #ff7b6e;
+  --tone-err: #ff5a7a;  /* pink-red: clearly apart from the orange accent (hue 348 vs 17) */
   --tone-vio: #c4a7ff;
   --board: #1b1d24;
   --wp: linear-gradient(135deg, #1b1d24, #262933);
