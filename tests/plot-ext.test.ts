@@ -179,3 +179,16 @@ describe('sayı biçimi ve sayı doğrusu uçları', () => {
     expect(Math.max(...xs)).toBeLessThan(320);
   });
 });
+
+describe('kesir şeridi', () => {
+  it('uzun etiketle şerit kısalır, etiket çizimin içinde kalır', () => {
+    const h = vizHtml({ t: 'frac', items: [{ n: 9, d: 10, label: 'doğru %90 oranı' }] });
+    const x = Number(/<text x="([\d.]+)"[^>]*text-anchor="start"/.exec(h)?.[1] ?? /<text x="([\d.]+)"/.exec(h)![1]);
+    expect(x + 15 * 9).toBeLessThan(345);
+  });
+  it('100 parçalı şerit ince çizgilerle çizilir', () => {
+    const h = vizHtml({ t: 'frac', items: [{ n: 37, d: 100 }] });
+    clean(h);
+    expect((h.match(/<rect/g) ?? []).length).toBeLessThan(10);
+  });
+});

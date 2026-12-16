@@ -93,7 +93,9 @@ export function frac(v: FracViz): string {
     }
     return svg(W, y, s, 'Kesir modeli');
   }
-  const bw = 250;
+  // the bar is shorter when a label is long ("doğru %90"), so that the label is not cut
+  const longest = Math.max(...v.items.map((it) => (it.label ?? `${it.n}/${it.d}`).length));
+  const bw = Math.max(150, Math.min(250, W - 26 - longest * 9));
   const bh = 30;
   for (const it of v.items) {
     const wholes = Math.max(1, Math.ceil(it.n / it.d));
@@ -103,9 +105,16 @@ export function frac(v: FracViz): string {
       const x0 = 10 + w * (each + gap);
       const filled = Math.min(it.d, Math.max(0, it.n - w * it.d));
       const cw = each / it.d;
-      for (let k = 0; k < it.d; k++) s += rect(x0 + k * cw, y, cw, bh, { tone: 'fg', w: 1.2, fill: k < filled ? col(it.tone ?? 'acc') : 'none', op: 0.85 });
+      if (cw >= 5)
+        for (let k = 0; k < it.d; k++) s += rect(x0 + k * cw, y, cw, bh, { tone: 'fg', w: 1.2, fill: k < filled ? col(it.tone ?? 'acc') : 'none', op: 0.85 });
+      else {
+        // many thin parts (d = 100): one filled block, thin lines, and a stronger line every tenth part
+        if (filled > 0) s += rect(x0, y, filled * cw, bh, { tone: 'fg', w: 0, fill: col(it.tone ?? 'acc'), op: 0.85 });
+        for (let k = 1; k < it.d; k++) s += line(x0 + k * cw, y, x0 + k * cw, y + bh, { tone: k % 10 === 0 ? 'fg' : 'dim', w: k % 10 === 0 ? 1.2 : 0.4 });
+        s += rect(x0, y, each, bh, { tone: 'fg', w: 1.2, fill: 'none' });
+      }
     }
-    s += text(10 + bw + 10, y + bh / 2 + 5, it.label ?? `${it.n}/${it.d}`, { anchor: 'start', size: 15, bold: true });
+    s += text(10 + bw + 8, y + bh / 2 + 5, it.label ?? `${it.n}/${it.d}`, { anchor: 'start', size: 15, bold: true });
     y += bh + 12;
   }
   return svg(W, y - 4, s, 'Kesir modeli');
