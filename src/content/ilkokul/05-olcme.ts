@@ -1,5 +1,5 @@
 // İlkokul · Ölçme: uzunluk, zaman, para, tartma, çevre ve alan
-import type { Lesson } from '../types';
+import type { Geo, Lesson } from '../types';
 import { mcq, numQ } from '../../core/q';
 
 const pad2 = (x: number): string => String(x).padStart(2, '0');
@@ -17,6 +17,17 @@ const uzunluk: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Sen masayı karışınla, arkadaşın adımıyla ölçsün. İkiniz farklı sayı bulursunuz.\n\nHerkesin aynı sonucu bulması için herkesin kullandığı bir ölçü gerekir: **standart birim**.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 2], B: [12, 2], K0: [0, 1], K1: [3, 1], K2: [6, 1], K3: [9, 1], K4: [12, 1], S0: [0, 0], S1: [4, 0], S2: [8, 0], S3: [12, 0] },
+        hide: ['A', 'B', 'K0', 'K1', 'K2', 'K3', 'K4', 'S0', 'S1', 'S2', 'S3'],
+        segs: [
+          { s: 'AB', tone: 'acc' },
+          { s: 'K0K1', tone: 'info', tick: 1 }, { s: 'K1K2', tone: 'info', tick: 1 }, { s: 'K2K3', tone: 'info', tick: 1 }, { s: 'K3K4', tone: 'info', tick: 1 },
+          { s: 'S0S1', tone: 'vio', tick: 2 }, { s: 'S1S2', tone: 'vio', tick: 2 }, { s: 'S2S3', tone: 'vio', tick: 2 },
+        ],
+        texts: [{ at: [6, 2.6], s: 'masa', tone: 'acc' }, { at: [14.2, 1], s: '4 karış', tone: 'info' }, { at: [14.2, 0], s: '3 adım', tone: 'vio' }],
+      },
     },
     {
       k: 'explain',
@@ -68,11 +79,19 @@ const uzunluk: Lesson = {
     {
       k: 'example',
       text: '3 m kaç cm\'dir?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Metre', min: 1, max: 8, value: 3, unit: 'm' },
+        play: true,
+        view: (v) => ({ t: 'numline', min: 0, max: 800, step: 100, labelEvery: 2, jumps: Array.from({ length: v }, (_, i) => ({ from: 100 * i, to: 100 * i + 100 })), marks: [{ x: 100 * v, tone: 'acc' }] }),
+        caption: (v) => `Her zıplama $1$ m $= 100$ cm. $${v}$ zıplama: $${v} \\times 100 = ${v * 100}$ cm.`,
+      },
       lines: ['$1$ m $= 100$ cm.', '3 m, 3 tane 100 cm eder.', '$3 \\times 100 = 300$', 'Cevap: $300$ cm.', 'Tersini de yapabilirsin: $500$ cm $= 500 \\div 100 = 5$ m.'],
     },
     {
       k: 'input',
       text: '6 km kaç metredir?',
+      viz: { t: 'table', head: ['km', 'm'], rows: [['$1$', '$1000$'], ['$6$', '$?$']] },
       answer: 6000,
       unit: 'm',
       hints: ['$1$ km kaç metredir?', 'Altı tane $1000$ m eder.'],
@@ -82,10 +101,24 @@ const uzunluk: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Büyük birimden küçük birime çevirirken **çarp**. Küçükten büyüğe çevirirken **böl**.\n\nBir metrede çok santimetre sığar. Bu yüzden $2$ m, $2$ cm değil, $200$ cm\'dir. Sayı büyür.',
+      viz: {
+        t: 'table',
+        head: ['Çeviri', 'İşlem', 'Örnek'],
+        rows: [
+          ['m → cm', '$\\times 100$', '$2$ m $= 200$ cm'],
+          ['cm → m', '$\\div 100$', '$200$ cm $= 2$ m'],
+        ],
+      },
     },
     {
       k: 'quiz',
       text: '$2$ m $30$ cm kaç santimetredir?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 3], B: [20, 3], C: [23, 3], D: [0, 0], E: [23, 0] },
+        hide: ['A', 'B', 'C', 'D', 'E'],
+        segs: [{ s: 'AB', label: '2 m', tone: 'ok' }, { s: 'BC', label: '30 cm', tone: 'info' }, { s: 'DE', label: '? cm', tone: 'warn', dash: true }],
+      },
       options: ['$32$', '$230$', '$2300$', '$203$'],
       answer: 1,
       why: '$2$ m $= 200$ cm. $200 + 30 = 230$ cm. $32$ iki birimi toplamaktan, $203$ sıfırı yanlış yere yazmaktan çıkar.',
@@ -96,11 +129,30 @@ const uzunluk: Lesson = {
       when: '1795 – 1799',
       who: 'Fransa',
       text: 'Fransa\'da her şehrin ölçüsü farklıydı. Devrimden sonra ortak bir sistem kuruldu. Metre, kutuptan ekvatora uzaklığın on milyonda biri olarak tanımlandı.\n\nTürkiye bu sisteme 1931\'de yasayla geçti.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], N: [0, 1], E: [1, 0], W: [-1, 0] },
+        hide: ['O', 'N', 'E', 'W'],
+        circles: [{ c: 'O', r: 1, tone: 'dim' }],
+        segs: [{ s: 'WE', tone: 'dim', dash: true }],
+        arcs: [{ c: 'O', from: 'E', to: 'N', tone: 'acc', label: '10 milyon m' }],
+        texts: [{ at: [0, 1.18], s: 'Kuzey Kutbu' }, { at: [-0.5, -0.25], s: 'Ekvator', tone: 'dim' }],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Boy uzunluğun cm ile, odanın boyu m ile, yolculuk km ile ölçülür. Telefonun kalınlığını mm ile okursun. Cetvel, mezura ve tabeladaki "50 km" hep bu birimlerdir.',
+      viz: {
+        t: 'table',
+        head: ['Ne ölçülür?', 'Birim'],
+        rows: [
+          ['telefonun kalınlığı', 'mm'],
+          ['senin boyun', 'cm'],
+          ['odanın boyu', 'm'],
+          ['yolculuk', 'km'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -190,6 +242,7 @@ const zaman: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Dakika', min: 0, max: 55, step: 5, value: 30 },
+        play: true,
         view: (v) => ({ t: 'clock', h: 3, m: v }),
         caption: (v) => `Saat $3:${pad2(v)}$ ${v === 0 ? '(tam)' : v === 15 ? '(çeyrek geçiyor)' : v === 30 ? '(yarım)' : v === 45 ? '(çeyrek var)' : ''}`,
       },
@@ -226,6 +279,7 @@ const zaman: Lesson = {
     {
       k: 'input',
       text: 'Ali yola 3:25\'te çıktı, 4:05\'te vardı. Yolculuk kaç dakika sürdü?',
+      viz: { t: 'clock', h: 3, m: 25 },
       answer: 40,
       unit: 'dk',
       hints: ['Önce $4:00$\'a kaç dakika var?', '$3:25$\'ten $4:00$\'a 35 dakika. Sonra $4:00$\'dan $4:05$\'e kaç dakika?'],
@@ -250,10 +304,18 @@ const zaman: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Dakikalar 60\'ta bitip saate geçer. $1:45$\'e 30 dakika eklersen $1:75$ olmaz.\n\n$45 + 30 = 75$ dakika. $75 = 60 + 15$ olduğu için 1 saat geçer: saat $2:15$ olur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eklenen dakika', min: 0, max: 30, step: 3, value: 30 },
+        play: true,
+        view: (v) => ({ t: 'clock', h: 1 + Math.floor((45 + v) / 60), m: (45 + v) % 60 }),
+        caption: (v) => `$1:45 + ${v}$ dk $= ${1 + Math.floor((45 + v) / 60)}:${pad2((45 + v) % 60)}$${45 + v > 60 ? ' (yelkovan 12\'yi geçti, saat bir arttı)' : 45 + v === 60 ? ' (yelkovan 12\'de, saat bir arttı)' : ''}`,
+      },
     },
     {
       k: 'quiz',
       text: '3 hafta kaç gündür?',
+      viz: { t: 'array', rows: 3, cols: 7, hideCount: true },
       options: ['$10$', '$21$', '$30$', '$24$'],
       answer: 1,
       why: '1 hafta 7 gündür. $3 \\times 7 = 21$ gün. 24 bir günün saat sayısıdır.',
@@ -264,6 +326,17 @@ const zaman: Lesson = {
       when: 'MÖ 3000 dolayı',
       who: 'Sümerler ve Babilliler, Mezopotamya',
       text: 'Sümerler ve Babilliler 60\'ar 60\'ar sayardı. 60, 2, 3, 4, 5 ve 6\'ya kalansız bölünür. Paylaştırmak kolaydı.\n\nSaatin 60 dakika, dakikanın 60 saniye olması bu sistemden kalmıştır.',
+      viz: {
+        t: 'table',
+        head: ['60 dakikayı böl', 'Her parça'],
+        rows: [
+          ['$60 \\div 2$', '$30$ dk'],
+          ['$60 \\div 3$', '$20$ dk'],
+          ['$60 \\div 4$', '$15$ dk'],
+          ['$60 \\div 5$', '$12$ dk'],
+          ['$60 \\div 6$', '$10$ dk'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -353,6 +426,7 @@ const para: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Markette simit 3 TL, su 2 TL 50 kuruş. Kasada ne kadar ödeyeceksin? Para üstü ne kadar olacak?\n\nParayı bilmek, alışverişte doğru hesap yapmanı sağlar.',
+      viz: { t: 'table', head: ['Ürün', 'Fiyat'], rows: [['simit', '3 TL'], ['su', '2 TL 50 kuruş'], ['**Toplam**', '?']] },
     },
     {
       k: 'explain',
@@ -377,12 +451,19 @@ const para: Lesson = {
     },
     {
       k: 'explain',
-      text: '2 TL 50 kuruş şöyle yazılır: $2{,}50$ TL.\n\nVirgülün **soluna** liralar, **sağına** kuruşlar yazılır. Kuruş her zaman iki rakamla yazılır.\n\n$$2 \\text{ TL } 50 \\text{ kuruş} = 2{,}50 \\text{ TL}$$',
+      text: '2 TL 50 kuruş şöyle yazılır: $2{,}50$ TL.\n\nVirgülün **soluna** liralar, **sağına** kuruşlar yazılır. Kuruş her zaman iki rakamla yazılır.\n\n$$2 \\text{ TL } 50 \\text{ kuruş} = 2{,}50 \\text{ TL}$$\n\nTahtada büyük kare 100 kuruş (1 TL), çubuk 10 kuruştur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kuruş', min: 25, max: 450, step: 25, value: 250 },
+        view: (v) => ({ t: 'blocks', n: v }),
+        caption: (v) => `$${v}$ kuruş $= ${Math.floor(v / 100)}$ TL $${v % 100}$ kuruş $=$ ${moneyTex(v / 100)} TL`,
+      },
       rule: 'Virgülün solunda lira, sağında kuruş yazılır: 2 TL 50 kuruş = 2,50 TL.',
     },
     {
       k: 'input',
       text: '$3{,}25$ TL kaç kuruştur?',
+      viz: { t: 'table', head: ['Virgülün solu', 'Virgülün sağı'], rows: [['$3$ (lira)', '$25$ (kuruş)']] },
       answer: 325,
       unit: 'kuruş',
       hints: ['Önce liraya bak: 3 TL kaç kuruştur?', '3 TL 300 kuruş. Üstüne 25 kuruşu ekle.'],
@@ -391,17 +472,25 @@ const para: Lesson = {
     {
       k: 'example',
       text: 'Simit 3 TL, su 2,50 TL. Toplam kaç TL ödersin?',
+      viz: { t: 'numline', min: 0, max: 6, step: 0.5, labelEvery: 2, jumps: [{ from: 0, to: 3, label: 'simit 3', tone: 'acc' }, { from: 3, to: 5.5, label: 'su 2,50', tone: 'info' }], marks: [{ x: 5.5, label: '5,50', tone: 'ok' }] },
       lines: ['Liraları topla: $3 + 2 = 5$ TL', 'Kuruşlar: yalnız suyun $50$ kuruşu var.', 'Toplam: $5$ TL ve $50$ kuruş.', '$5{,}50$ TL ödersin.'],
     },
     {
       k: 'explain',
       text: '**Para üstü**, verdiğin paradan ödediğin tutarı çıkarınca kalan paradır.\n\n20 TL verdin, tutar 13 TL. Tutardan 20\'ye kadar say: 13\'ten 20\'ye 7 gider.',
-      viz: { t: 'numline', min: 13, max: 20, jumps: [{ from: 13, to: 20, label: '+7' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sayılan TL', min: 0, max: 7, value: 7 },
+        play: true,
+        view: (v) => ({ t: 'numline', min: 13, max: 20, marks: [{ x: 13, tone: 'info' }, { x: 20, tone: 'ok' }], jumps: Array.from({ length: v }, (_, i) => ({ from: 13 + i, to: 14 + i, tone: 'acc' as const })) }),
+        caption: (v) => (v === 7 ? `$13$'ten $20$'ye $7$ adım saydın. Para üstü $7$ TL.` : `$13$'ten $${v}$ adım saydın: $${13 + v}$ TL'ye geldin.`),
+      },
       rule: 'Para üstü = verilen para - ödenecek tutar.',
     },
     {
       k: 'input',
       text: 'Ece 50 TL verdi. Tutar 35 TL. Para üstü kaç TL?',
+      viz: { t: 'numline', min: 30, max: 50, labelEvery: 5, marks: [{ x: 35, tone: 'info' }, { x: 50, tone: 'ok' }], jumps: [{ from: 35, to: 50, label: '? TL', tone: 'warn' }] },
       answer: 15,
       unit: 'TL',
       hints: ['Verilen paradan tutarı çıkar.'],
@@ -411,6 +500,7 @@ const para: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: '$2{,}5$ TL ile $2{,}05$ TL aynı değildir. Kuruşu iki rakamla yaz.\n\n$2{,}50$ TL: 2 TL ve 50 kuruş. $2{,}05$ TL: 2 TL ve yalnız 5 kuruş.',
+      viz: { t: 'chart', kind: 'bar', unit: 'kuruş', data: [{ label: '2,50 TL', value: 250, tone: 'acc' }, { label: '2,05 TL', value: 205, tone: 'info' }] },
     },
     {
       k: 'quiz',
@@ -425,16 +515,19 @@ const para: Lesson = {
       when: '1585',
       who: 'Simon Stevin, Hollanda',
       text: 'Stevin, "Onda" adlı küçük kitabında ondalık kesirleri tüccarlara ve ölçümcülere anlattı. Paranın ve ölçülerin de onluk olmasını önerdi.\n\nVirgüllü yazım, bu fikrin devamıdır.',
+      viz: { t: 'table', head: ['Büyük birim', 'Küçük birim'], rows: [['1 TL', '100 kuruş'], ['1 m', '100 cm'], ['1 kg', '1000 g']] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Para her gün kullanılır: market fişi, otobüs bileti, kantin, harçlık. Fişteki "5,50" yazısı 5 TL 50 kuruş demektir. Kasada para üstünü kontrol edebilirsin.',
+      viz: { t: 'table', head: ['Fiş', 'TL'], rows: [['simit', '3,00'], ['su', '2,50'], ['**Toplam**', '**5,50**'], ['Verilen', '10,00'], ['Para üstü', '4,50']] },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- 1 TL = 100 kuruş.\n- 2 TL 50 kuruş = $2{,}50$ TL.\n- Para üstü = verilen - tutar.\n\nKarıştırma: $2{,}50$ ile $2{,}05$ farklıdır.',
+      viz: { t: 'table', head: ['Söylenişi', 'Yazılışı'], rows: [['2 TL 50 kuruş', '2,50 TL'], ['2 TL 5 kuruş', '2,05 TL'], ['250 kuruş', '2,50 TL']] },
     },
   ],
   gens: [
@@ -490,17 +583,17 @@ const tartma: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Markette bir kilo şeker alırsın, bir litre süt alırsın.\n\n"Bir kilo" ağırlığı, "bir litre" ise bir kaba sığan sıvı miktarını söyler. İkisini ölçmek için ayrı birimler gerekir.',
+      viz: { t: 'balance', left: 'şeker', right: '1 kg', tilt: 0 },
     },
     {
       k: 'explain',
-      text: 'Ağırlık için **gram** (g) ve **kilogram** (kg) kullanılır. 1 kg, 1000 g\'dır.\n\nÇok ağır şeyler için **ton** kullanılır. 1 ton, 1000 kg\'dır. Bir ataş yaklaşık 1 g gelir.',
+      text: 'Ağırlık için **gram** (g) ve **kilogram** (kg) kullanılır. 1 kg, 1000 g\'dır. Sürgüyü oynat.\n\nÇok ağır şeyler için **ton** kullanılır. 1 ton, 1000 kg\'dır. Bir ataş yaklaşık 1 g gelir.',
       viz: {
-        t: 'table',
-        head: ['Birim', 'Değeri'],
-        rows: [
-          ['kilogram (kg)', '1 kg = 1000 g'],
-          ['ton', '1 ton = 1000 kg'],
-        ],
+        t: 'dyn',
+        param: { label: 'Sağ kefedeki gram', min: 0, max: 1500, step: 100, value: 1000, unit: 'g' },
+        play: true,
+        view: (v) => ({ t: 'balance', left: '1 kg', right: `${v} g`, tilt: v < 1000 ? -1 : v === 1000 ? 0 : 1 }),
+        caption: (v) => (v < 1000 ? `$${v}$ g, 1 kg'dan hafif: sol kefe aşağıda.` : v === 1000 ? 'Terazi dengede: 1 kg $= 1000$ g.' : `$${v}$ g, 1 kg'dan ağır: sağ kefe aşağıda.`),
       },
       rule: '1 kg = 1000 g ve 1 ton = 1000 kg.',
     },
@@ -516,15 +609,17 @@ const tartma: Lesson = {
       text: 'Sıvılar **litre** (L) ve **mililitre** (mL) ile ölçülür. 1 L, 1000 mL\'dir.\n\nÇay kaşığı yaklaşık 5 mL alır. Süt kutusu 1 L alır. Sürgüyü oynat.',
       viz: {
         t: 'dyn',
-        param: { label: 'Litre', min: 1, max: 5, value: 2, unit: 'L' },
-        view: (v) => ({ t: 'table', head: ['Litre', 'Mililitre'], rows: [[`$${v}$`, `$${v * 1000}$`]] }),
-        caption: (v) => `$${v}$ L $= ${v} \\times 1000 = ${v * 1000}$ mL`,
+        param: { label: 'Litre', min: 0.5, max: 5, step: 0.5, value: 2, unit: 'L' },
+        play: true,
+        view: (v) => ({ t: 'grid', w: 3, h: 5, rects: [{ x: 0, y: 0, w: 3, h: v, tone: 'info', label: `${v * 1000} mL` }], note: 'Bir sıra 1 L' }),
+        caption: (v) => `$${String(v).replace('.', '{,}')}$ L $= ${String(v).replace('.', '{,}')} \\times 1000 = ${v * 1000}$ mL`,
       },
       rule: '1 L = 1000 mL.',
     },
     {
       k: 'input',
       text: '3 kg kaç gramdır?',
+      viz: { t: 'balance', left: '3 kg', right: '? g', tilt: 0 },
       answer: 3000,
       unit: 'g',
       hints: ['1 kg kaç gramdır?', 'Üç tane 1000 g eder.'],
@@ -533,11 +628,13 @@ const tartma: Lesson = {
     {
       k: 'example',
       text: '4500 g kaç kilogram ve kaç gramdır?',
+      viz: { t: 'numline', min: 0, max: 5000, step: 500, labelEvery: 2, jumps: [{ from: 0, to: 4000, label: '4 kg', tone: 'acc' }, { from: 4000, to: 4500, label: '500 g', tone: 'info' }], marks: [{ x: 4500, tone: 'ok' }] },
       lines: ['1 kg $= 1000$ g. $4500$ içinde kaç tane $1000$ var?', '$4 \\times 1000 = 4000$. Kalan: $4500 - 4000 = 500$', '$4500$ g $= 4$ kg $500$ g.'],
     },
     {
       k: 'explain',
       text: 'Hesap yapmadan **tahmin** de edebilirsin. Bildiğin bir nesneyle kıyasla.\n\nBir elma yaklaşık 200 g gelir. Bir su bardağı yaklaşık 200 mL alır. Bir su şişesi genellikle 500 mL alır.',
+      viz: { t: 'balance', left: '1 elma', right: '200 g', tilt: 0 },
     },
     {
       k: 'quiz',
@@ -550,10 +647,12 @@ const tartma: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Toplarken ve çıkarırken birimleri **aynı yap**. $2$ kg ile $500$ g\'ı doğrudan toplama.\n\n$2$ kg $= 2000$ g. $2000 + 500 = 2500$ g.',
+      viz: { t: 'numline', min: 0, max: 3000, step: 500, labelEvery: 1, jumps: [{ from: 0, to: 2000, label: '2 kg = 2000 g', tone: 'acc' }, { from: 2000, to: 2500, label: '500 g', tone: 'info' }], marks: [{ x: 2500, tone: 'ok' }] },
     },
     {
       k: 'input',
       text: 'Sepette 2 kg elma ve 500 g şeker var. Toplam kaç gram?',
+      viz: { t: 'table', head: ['Elma', 'Şeker', 'Toplam'], rows: [['2 kg', '500 g', '? g']] },
       answer: 2500,
       unit: 'g',
       hints: ['Önce 2 kg\'ı grama çevir.'],
@@ -565,16 +664,19 @@ const tartma: Lesson = {
       when: '1795 – 1799',
       who: 'Fransa',
       text: 'Fransa\'da metrik sistem kurulurken ağırlık ve sıvı için de ortak birimler seçildi. Gram ve litre de bu sisteme girdi.\n\nBirimler onar onar büyür. Bu yüzden çevirme kolaydır.',
+      viz: { t: 'table', head: ['Ön ek', 'Örnek'], rows: [['kilo: 1000 katı', '1 kg = 1000 g'], ['mili: 1000\'de biri', '1000 mL = 1 L']] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Paketlerin üstünde "500 g", "1 kg", şişede "330 mL", "1,5 L" yazar. Kamyonlar ton ile, ilaç kaşığı mL ile ölçülür. Mutfakta tarif de gram ve litre ile yazılır.',
+      viz: { t: 'table', head: ['Nerede?', 'Ne yazar?'], rows: [['un paketi', '500 g, 1 kg'], ['su şişesi', '330 mL, 1,5 L'], ['ilaç kaşığı', 'mL'], ['kamyon', 'ton']] },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- 1 kg = 1000 g, 1 ton = 1000 kg.\n- 1 L = 1000 mL.\n- Toplarken birimleri aynı yap.\n\nKarıştırma: **gram** ağırlık, **mililitre** sıvı ölçüsüdür.',
+      viz: { t: 'table', head: ['Ağırlık', 'Sıvı'], rows: [['1 kg = 1000 g', '1 L = 1000 mL'], ['1 ton = 1000 kg', '']] },
     },
   ],
   gens: [
@@ -637,6 +739,31 @@ const tartma: Lesson = {
 };
 
 // ---------------------------------------------------------------- Çevre
+/** a walk of v metres around a 6 m × 2 m garden, starting at the bottom-left corner */
+const walkAround = (v: number): Geo => {
+  const corners: [number, number][] = [[0, 0], [6, 0], [6, 2], [0, 2], [0, 0]];
+  const names = ['A', 'B', 'C', 'D', 'A'];
+  const segs: Geo['segs'] = [{ s: 'AB', label: '6 m', tone: 'dim' }, { s: 'BC', label: '2 m', tone: 'dim' }, { s: 'CD', label: '6 m', tone: 'dim' }, { s: 'DA', label: '2 m', tone: 'dim' }];
+  let left = v;
+  let P: [number, number] = [0, 0];
+  for (let i = 0; i < 4; i++) {
+    const [a, b] = [corners[i], corners[i + 1]];
+    const len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+    if (left >= len) {
+      segs.push({ s: names[i] + names[i + 1], tone: 'acc' });
+      left -= len;
+      P = b;
+    } else {
+      if (left > 0) {
+        P = [a[0] + ((b[0] - a[0]) * left) / len, a[1] + ((b[1] - a[1]) * left) / len];
+        segs.push({ s: names[i] + 'P', tone: 'acc' });
+      } else P = a;
+      break;
+    }
+  }
+  return { t: 'geo', pts: { A: [0, 0], B: [6, 0], C: [6, 2], D: [0, 2], P }, hide: ['A', 'B', 'C', 'D'], ptTone: { P: 'acc' }, noName: ['P'], segs };
+};
+
 const cevre: Lesson = {
   id: 'ilk-cevre',
   goal: 'Üçgen, kare ve dikdörtgenin çevresini bulabilirsin.',
@@ -646,10 +773,11 @@ const cevre: Lesson = {
       tag: 'neden',
       text: 'Bahçeni çitle çevireceksin. Kaç metre çit almalısın?\n\nBahçenin kenarlarını bir tur dolaşırsın. Yürüdüğün yol, almanız gereken çit uzunluğudur.',
       viz: {
-        t: 'geo',
-        pts: { A: [0, 0], B: [5, 0], C: [5, 3], D: [0, 3] },
-        polys: ['ABCD'],
-        segs: [{ s: 'AB', label: '5 m' }, { s: 'BC', label: '3 m' }, { s: 'CD', label: '5 m' }, { s: 'DA', label: '3 m' }],
+        t: 'dyn',
+        param: { label: 'Yürünen yol', min: 0, max: 16, value: 16, unit: 'm' },
+        play: true,
+        view: walkAround,
+        caption: (v) => (v === 16 ? 'Bir tur bitti: $6 + 2 + 6 + 2 = 16$ m çit gerekir.' : `Köşeden başladın, $${v}$ m yürüdün.`),
       },
     },
     {
@@ -667,6 +795,7 @@ const cevre: Lesson = {
     {
       k: 'quiz',
       text: 'Kenarları $6$ cm, $7$ cm ve $9$ cm olan üçgenin çevresi kaç santimetredir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [9, 0], C: [3.78, 4.66] }, hide: ['A', 'B', 'C'], polys: ['ABC'], segs: [{ s: 'AB', label: '9 cm' }, { s: 'AC', label: '6 cm' }, { s: 'BC', label: '7 cm' }] },
       options: ['$22$', '$13$', '$42$', '$16$'],
       answer: 0,
       why: 'Üç kenarı topla: $6 + 7 + 9 = 22$ cm. 42 çarpmaktan, 13 ve 16 iki kenarı toplamaktan çıkar.',
@@ -685,6 +814,7 @@ const cevre: Lesson = {
     {
       k: 'input',
       text: 'Kenarı 6 cm olan karenin çevresi kaç santimetredir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3] }, hide: ['A', 'B', 'C', 'D'], polys: ['ABCD'], segs: [{ s: 'AB', tick: 1, label: '6 cm' }, { s: 'BC', tick: 1 }, { s: 'CD', tick: 1 }, { s: 'DA', tick: 1 }] },
       answer: 24,
       unit: 'cm',
       hints: ['Karenin kaç kenarı var ve hepsi eşit mi?', '$4 \\times 6$ işlemini yap.'],
@@ -714,13 +844,13 @@ const cevre: Lesson = {
         pts: { A: [0, 0], B: [8, 0], C: [8, 5], D: [0, 5] },
         polys: ['ABCD'],
         segs: [{ s: 'AB', label: '8 cm' }, { s: 'BC', label: '5 cm' }],
-        note: 'Şekil ölçekli değildir.',
       },
       lines: ['Kenarları topla: $8 + 5 = 13$', 'Karşılıklı kenarlar eşit, o yüzden 2 ile çarp.', '$2 \\times 13 = 26$', 'Çevre $26$ cm.'],
     },
     {
       k: 'input',
       text: 'Kenarları 7 cm ve 4 cm olan dikdörtgenin çevresi kaç santimetredir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [7, 0], C: [7, 4], D: [0, 4] }, hide: ['A', 'B', 'C', 'D'], polys: ['ABCD'], segs: [{ s: 'AB', label: '7 cm', tick: 1 }, { s: 'BC', label: '4 cm', tick: 2 }, { s: 'CD', tick: 1 }, { s: 'DA', tick: 2 }] },
       answer: 22,
       unit: 'cm',
       hints: ['Önce iki kenarı topla.', '$7 + 4 = 11$. Sonra 2 ile çarp.'],
@@ -730,10 +860,12 @@ const cevre: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Dikdörtgende yalnız $a + b$ yazıp durma. Bu, kenarların yarısıdır.\n\nBütün çevre için 4 kenar da sayılır: $2 \\times (a + b)$. Çevre bir uzunluktur, birimi cm veya m\'dir.',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [5, 0], C: [5, 3], D: [0, 3] }, hide: ['A', 'B', 'C', 'D'], segs: [{ s: 'AB', label: 'a', tone: 'acc' }, { s: 'BC', label: 'b', tone: 'acc' }, { s: 'CD', label: 'a', tone: 'info', dash: true }, { s: 'DA', label: 'b', tone: 'info', dash: true }], texts: [{ at: [2.5, 1.5], s: 'a + b: yarım tur' }] },
     },
     {
       k: 'quiz',
       text: 'Bir bahçe 10 m uzunluğunda ve 6 m genişliğinde. Bahçeyi çitle çevirmek için kaç metre çit gerekir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [10, 0], C: [10, 6], D: [0, 6] }, hide: ['A', 'B', 'C', 'D'], polys: ['ABCD'], segs: [{ s: 'AB', label: '10 m' }, { s: 'BC', label: '6 m' }] },
       options: ['$16$', '$60$', '$32$', '$26$'],
       answer: 2,
       why: '$2 \\times (10 + 6) = 2 \\times 16 = 32$ m. 16 yarım çevredir, 60 alanı bulmaya çalışmaktan çıkar.',
@@ -754,6 +886,7 @@ const cevre: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Çevre, kenar uzunluklarının toplamıdır.\n- Kare: $4 \\times a$.\n- Dikdörtgen: $2 \\times (a + b)$.\n\nKarıştırma: **çevre** etrafı, **alan** içini ölçer.',
+      viz: { t: 'table', head: ['Şekil', 'Çevre'], rows: [['üçgen', '$a + b + c$'], ['kare', '$4 \\times a$'], ['dikdörtgen', '$2 \\times (a + b)$']] },
     },
   ],
   gens: [
@@ -842,6 +975,7 @@ const alan: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Genişlik', min: 1, max: 8, value: 5, unit: 'cm' },
+        play: true,
         view: (v) => ({ t: 'grid', w: 8, h: 4, rects: [{ x: 0, y: 0, w: v, h: 3, tone: 'ok', label: `${3 * v} cm²` }] }),
         caption: (v) => `$${v} \\times 3 = ${3 * v}$ cm²`,
       },
@@ -850,11 +984,13 @@ const alan: Lesson = {
     {
       k: 'example',
       text: 'Kenarları 9 cm ve 4 cm olan dikdörtgenin alanı kaç cm²\'dir?',
+      viz: { t: 'grid', w: 9, h: 4, rects: [{ x: 0, y: 0, w: 9, h: 4, tone: 'ok', label: '9 × 4 = 36' }], note: 'Her kare 1 cm²' },
       lines: ['Uzun kenar $9$ cm, kısa kenar $4$ cm.', 'Çarp: $9 \\times 4 = 36$', 'Alan $36$ cm².'],
     },
     {
       k: 'input',
       text: 'Bir dikdörtgenin çevresi 14 cm, kısa kenarı 3 cm. Alanı kaç cm²\'dir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [4, 3], D: [0, 3] }, hide: ['A', 'B', 'C', 'D'], polys: ['ABCD'], segs: [{ s: 'AB', label: '?' }, { s: 'BC', label: '3 cm' }] },
       answer: 12,
       unit: 'cm²',
       hints: ['Çevre $2 \\times (a + b)$ idi. Yarısı kaç?', '$14 \\div 2 = 7$. Uzun kenar $7 - 3$. Sonra çarp.'],
@@ -863,20 +999,18 @@ const alan: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Aynı çevreye sahip şekillerin alanı farklı olabilir. Çevresi 12 cm olan dikdörtgenlere bak.\n\nÇevre ile alan **farklı** şeylerdir. Biri etrafı, öteki içi ölçer.',
+      text: 'Aynı çevreye sahip şekillerin alanı farklı olabilir. Çevresi 12 cm olan dikdörtgenlere bak. Sürgüyü oynat.\n\nÇevre ile alan **farklı** şeylerdir. Biri etrafı, öteki içi ölçer.',
       viz: {
-        t: 'table',
-        head: ['Kenarlar', 'Çevre', 'Alan'],
-        rows: [
-          ['5 ve 1', '12 cm', '5 cm²'],
-          ['4 ve 2', '12 cm', '8 cm²'],
-          ['3 ve 3', '12 cm', '9 cm²'],
-        ],
+        t: 'dyn',
+        param: { label: 'Yatay kenar', min: 1, max: 5, value: 4, unit: 'cm' },
+        view: (v) => ({ t: 'grid', w: 5, h: 5, rects: [{ x: 0, y: 0, w: v, h: 6 - v, tone: 'ok', label: `${v * (6 - v)} cm²` }] }),
+        caption: (v) => `Kenarlar $${v}$ ve $${6 - v}$: çevre $2 \\times (${v} + ${6 - v}) = 12$ cm, alan $${v} \\times ${6 - v} = ${v * (6 - v)}$ cm².`,
       },
     },
     {
       k: 'quiz',
       text: 'Kenarı 6 cm olan bir karenin alanı kaç cm²\'dir?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3] }, hide: ['A', 'B', 'C', 'D'], polys: ['ABCD'], segs: [{ s: 'AB', tick: 1, label: '6 cm' }, { s: 'BC', tick: 1 }, { s: 'CD', tick: 1 }, { s: 'DA', tick: 1 }] },
       options: ['$12$', '$24$', '$36$', '$6$'],
       answer: 2,
       why: 'Karede iki kenar da 6 cm. Alan $6 \\times 6 = 36$ cm². 24 çevredir ($4 \\times 6$).',
@@ -897,6 +1031,7 @@ const alan: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Alan, kaplanan birim kare sayısıdır.\n- Dikdörtgen: uzun kenar × kısa kenar.\n- Birimi cm².\n\nKarıştırma: **çevre** cm ile, **alan** cm² ile yazılır.',
+      viz: { t: 'table', head: ['', 'Çevre', 'Alan'], rows: [['Ne ölçer?', 'etrafı', 'içi'], ['Dikdörtgen', '$2 \\times (a + b)$', '$a \\times b$'], ['Birim', 'cm', 'cm²']] },
     },
   ],
   gens: [
@@ -914,7 +1049,7 @@ const alan: Lesson = {
       const h2 = r.int(2, 4);
       return numQ({
         text: 'Şekil iki dikdörtgenden oluşuyor. Toplam alanı kaç birim karedir?',
-        viz: { t: 'grid', w: w1, h: h1 + h2, rects: [{ x: 0, y: 0, w: w1, h: h1, tone: 'ok', label: `${w1 * h1}` }, { x: 0, y: h1, w: w2, h: h2, tone: 'info', label: `${w2 * h2}` }] },
+        viz: { t: 'grid', w: w1, h: h1 + h2, rects: [{ x: 0, y: 0, w: w1, h: h1, tone: 'ok' }, { x: 0, y: h1, w: w2, h: h2, tone: 'info' }] },
         ans: w1 * h1 + w2 * h2,
         wrong: [w1 * (h1 + h2), w1 * h1, w2 * h2, (w1 + w2) * (h1 + h2)],
         sol: [`Alttaki dikdörtgen: $${w1} \\times ${h1} = ${w1 * h1}$`, `Üstteki dikdörtgen: $${w2} \\times ${h2} = ${w2 * h2}$`, `Topla: $${w1 * h1} + ${w2 * h2} = ${w1 * h1 + w2 * h2}$`],
