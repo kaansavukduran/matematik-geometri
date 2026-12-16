@@ -147,12 +147,32 @@ function fitter(box: HTMLElement): () => void {
     if (!k) return;
     const room = box.clientWidth - 8;
     const need = k.scrollWidth;
-    if (room > 0 && need > room) f.style.fontSize = `${Math.max(base * 0.45, (base * room) / need).toFixed(3)}${unit}`;
+    let scale = room > 0 && need > room ? room / need : 1;
+    // a tall table on the board also gets smaller to fit the board's height (the board does not scroll on a phone)
+    const bb = f.classList.contains('viz-table') ? box.closest<HTMLElement>('.board-body') : null;
+    if (bb) {
+      if (!watched.has(bb) && typeof ResizeObserver !== 'undefined') {
+        watched.add(bb);
+        new ResizeObserver(() => bb.querySelectorAll<HTMLElement>('.viz, .viz-pic').forEach((b) => refits.get(b)?.())).observe(bb);
+      }
+      const cs = getComputedStyle(bb);
+      const inner = bb.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      // the slider and its caption (a dyn view) also need room
+      const outer = box.parentElement?.closest<HTMLElement>('.viz') ?? box;
+      const rest = Math.max(0, outer.scrollHeight - f.offsetHeight);
+      const roomH = inner - rest - 4;
+      if (roomH > 0 && f.offsetHeight > roomH) scale = Math.min(scale, roomH / f.offsetHeight);
+    }
+    if (scale < 1) f.style.fontSize = `${Math.max(base * 0.45, base * scale).toFixed(3)}${unit}`;
   };
 }
 
+const watched = new WeakSet<HTMLElement>();
+const refits = new WeakMap<HTMLElement, () => void>();
+
 function fitWidth(box: HTMLElement): () => void {
   const fit = fitter(box);
+  refits.set(box, fit);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box);
   return fit;
 }
