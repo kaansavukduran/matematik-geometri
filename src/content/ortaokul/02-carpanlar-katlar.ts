@@ -1,5 +1,5 @@
 // Ortaokul · Çarpanlar ve katlar
-import type { Lesson } from '../types';
+import type { Cell, GridViz, Lesson, TableViz } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { divisors, gcd, isPrime, lcm, primeFactors } from '../../core/num';
 
@@ -25,6 +25,29 @@ function combine(nums: number[], kind: 'min' | 'max'): Map<number, number> {
   return out;
 }
 
+// ---------------------------------------------------------------- drawing helpers
+/** n counters put into r rows: equal rows (one rectangle) or the counters that break the equal rows in red */
+function rowsGrid(n: number, r: number): GridViz {
+  const q = Math.floor(n / r);
+  const rem = n % r;
+  const rects: GridViz['rects'] = [{ x: 0, y: 0, w: q, h: r, tone: 'ok' }];
+  if (rem) rects.push({ x: q, y: r - rem, w: 1, h: rem, tone: 'err' });
+  return { t: 'grid', w: q + (rem ? 1 : 0), h: r, rects };
+}
+/** the sieve of Eratosthenes on 1..10·rows: `used` primes have crossed out their multiples (the multiples of `cur` in red); `done`: the rest are primes */
+function sieveTable(rows: number, used: number[], cur: number, done: boolean): TableViz {
+  const cell = (n: number): Cell => {
+    if (n === 1) return { s: '1', tone: 'dim' };
+    if (used.includes(n) || (done && isPrime(n))) return { s: `**${n}**`, tone: 'ok' };
+    const p = used.find((q) => n % q === 0);
+    if (p) return { s: String(n), tone: p === cur ? 'err' : 'dim' };
+    return String(n);
+  };
+  return { t: 'table', rows: Array.from({ length: rows }, (_, i) => Array.from({ length: 10 }, (_, j) => cell(i * 10 + j + 1))) };
+}
+/** a turn count as a whole number or a fraction (gears) */
+const turns = (t: number, n: number): string => (t % n === 0 ? String(t / n) : `\\frac{${t / gcd(t, n)}}{${n / gcd(t, n)}}`);
+
 // ---------------------------------------------------------------- Çarpan ve kat
 const carpanKat: Lesson = {
   id: 'ort-carpan-kat',
@@ -33,8 +56,17 @@ const carpanKat: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: '12 öğrenciyi eşit sayıda sıralara oturtacaksın. 3 sıra olabilir: her sırada 4 kişi. 5 sıra olmaz: 12 öğrenci 5 sıraya eşit dağılmaz.\n\nHangi sıra sayılarının uyduğunu bulmak için **çarpan** fikri gerekir.',
-      viz: { t: 'array', rows: 3, cols: 4 },
+      text: '12 öğrenciyi eşit sayıda sıralara oturtacaksın. 3 sıra olabilir: her sırada 4 kişi. 5 sıra olmaz: 12 öğrenci 5 sıraya eşit dağılmaz.\n\nHangi sıra sayılarının uyduğunu bulmak için **çarpan** fikri gerekir. Oynat: her sıra sayısını dene.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sıra sayısı', min: 1, max: 12, value: 3 },
+        view: (v) => rowsGrid(12, v),
+        caption: (v) =>
+          12 % v === 0
+            ? `${v} sıra, her sırada ${12 / v} kişi: $12 = ${v} \\cdot ${12 / v}$. **Olur.**`
+            : `$12 = ${v} \\cdot ${Math.floor(12 / v)} + ${12 % v}$: kırmızı ${12 % v} kişi sıraları eşitsiz yapar. **Olmaz.**`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -59,6 +91,7 @@ const carpanKat: Lesson = {
     {
       k: 'quiz',
       text: 'Hangisi $10$ sayısının çarpanı **değildir**?',
+      viz: { t: 'dots', groups: [10], perRow: 10, labels: ['10 pul'] },
       options: ['$1$', '$2$', '$4$', '$5$'],
       answer: 2,
       why: '$10 = 1 \\cdot 10 = 2 \\cdot 5$. Çarpanlar $1, 2, 5, 10$. $10 \\div 4$ işleminde kalan $2$ olur; $4$ çarpan değildir.',
@@ -66,6 +99,18 @@ const carpanKat: Lesson = {
     {
       k: 'example',
       text: '$36$ sayısının bütün çarpanlarını bul.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Denenen sayı', min: 1, max: 9, value: 4 },
+        view: (v) => rowsGrid(36, v),
+        caption: (v) =>
+          36 % v !== 0
+            ? `$36 \\div ${v}$ işleminde kalan $${36 % v}$: $${v}$ çarpan değil.`
+            : v * v === 36
+              ? `$36 = 6 \\cdot 6$: $6$ çarpan.`
+              : `$36 = ${v} \\cdot ${36 / v}$: $${v}$ ve $${36 / v}$ çarpan.`,
+        play: true,
+      },
       lines: [
         '$1 \\cdot 36$: çarpanlar $1$ ve $36$',
         '$2 \\cdot 18$: çarpanlar $2$ ve $18$',
@@ -78,6 +123,7 @@ const carpanKat: Lesson = {
     {
       k: 'input',
       text: '$20$ sayısının kaç çarpanı vardır?',
+      viz: { t: 'dots', groups: [20], perRow: 10, labels: ['20 pul'] },
       answer: 6,
       hints: ['Çarpımı $20$ olan çiftleri yaz: $1 \\cdot 20$, $2 \\cdot 10$, ...', '$3$, $20$\'yi bölmez. Sonraki bölen $4$.'],
       solution: 'Çiftler: $1 \\cdot 20$, $2 \\cdot 10$, $4 \\cdot 5$. Çarpanlar: $1, 2, 4, 5, 10, 20$. Toplam $6$ çarpan.',
@@ -110,6 +156,7 @@ const carpanKat: Lesson = {
           marks: Array.from({ length: v }, (_, i) => ({ x: 4 * (i + 1), label: String(4 * (i + 1)), tone: i + 1 === v ? 'ok' : 'info' })),
         }),
         caption: (v) => `$4 \\cdot ${v} = ${4 * v}$ sayısı $4$ sayısının ${v}. katıdır.`,
+        play: true,
       },
       rule: '$a$, $b$ sayısının çarpanı ise $b$, $a$ sayısının katıdır.',
     },
@@ -117,6 +164,14 @@ const carpanKat: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Çarpanlar sayıdan büyük olamaz; sayısı **sonludur**. Katlar sayıdan küçük olamaz; sayısı **sonsuzdur**.\n\n$24$, $12$\'nin katıdır ama çarpanı değildir. Bir sayının en küçük katı kendisidir.',
+      viz: {
+        t: 'table',
+        head: ['$12$ için', 'Sayılar', 'Kaç tane?'],
+        rows: [
+          ['Çarpanlar', { s: '$1, 2, 3, 4, 6, 12$', tone: 'info' }, '$6$: sonlu'],
+          ['Katlar', { s: '$12, 24, 36, 48, \\dots$', tone: 'vio' }, 'sonsuz'],
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -130,12 +185,21 @@ const carpanKat: Lesson = {
       tag: 'tarih',
       when: '1977',
       who: 'Rivest, Shamir ve Adleman',
-      text: 'İki büyük asal sayıyı çarpmak kolaydır. Çarpımı yeniden çarpanlarına ayırmak ise çok zordur.\n\nRSA şifrelemesi bu farka dayanır. Çarpan bulmak bugün internet güvenliğinin temelidir.',
+      text: 'İki büyük asal sayıyı çarpmak kolaydır. Çarpımı yeniden çarpanlarına ayırmak ise çok zordur.\n\nRSA şifrelemesi bu farka dayanır. Çarpan bulmak bugün internet güvenliğinin temelidir. Tahtada küçük bir örnek: $391 = 17 \\cdot 23$.',
+      viz: { t: 'tree', root: { label: '391', kids: [{ label: '17', tone: 'ok' }, { label: '23', tone: 'ok' }] } },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Sıra düzeni: 24 sandalye 1, 2, 3, 4, 6, 8, 12 veya 24 eşit sıraya dizilir. Bunlar $24$\'ün çarpanlarıdır.\n- Otobüs her 15 dakikada bir kalkarsa kalkış dakikaları $15$\'in katlarıdır.\n- Takvimde her 7 gün sonra aynı gün gelir.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 60,
+        step: 5,
+        labelEvery: 3,
+        jumps: [15, 30, 45, 60].map((x) => ({ from: x - 15, to: x, label: '+15' })),
+      },
     },
     {
       k: 'explain',
@@ -197,24 +261,35 @@ const bolunebilme: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '1248 çikolatayı 3 arkadaşa eşit paylaştıracaksın. Uzun bölme yapmadan paylaşılıp paylaşılmayacağını anlamak ister misin?\n\n**Bölünebilme kuralları** bunu birkaç saniyede söyler. Bir sayı kalansız bölünüyorsa o sayıya **bölünür** denir.',
+      viz: { t: 'blocks', n: 1248 },
     },
     {
       k: 'explain',
       text: 'Her sayı, onlukların toplamı artı son rakamdır: $47 = 40 + 7$.\n\n$40$, $10$\'un katıdır; $2$\'ye, $5$\'e ve $10$\'a bölünür. Bölünüp bölünmediğini yalnız son rakam belirler.',
       viz: {
-        t: 'table',
-        head: ['Bölen', 'Son rakam'],
-        rows: [
-          ['$2$', '$0, 2, 4, 6, 8$'],
-          ['$5$', '$0, 5$'],
-          ['$10$', '$0$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Son rakam', min: 0, max: 9, value: 7 },
+        view: (v) => {
+          const mark = (m: number): Cell => ((40 + v) % m === 0 ? { s: 'bölünür', tone: 'ok' } : { s: 'bölünmez', tone: 'err' });
+          return {
+            t: 'table',
+            head: ['Bölen', 'Son rakam', `$${40 + v}$`],
+            rows: [
+              ['$2$', '$0, 2, 4, 6, 8$', mark(2)],
+              ['$5$', '$0, 5$', mark(5)],
+              ['$10$', '$0$', mark(10)],
+            ],
+          };
+        },
+        caption: (v) => `$${40 + v} = 40 + ${v}$. $40$ üçüne de bölünür; kararı son rakam $${v}$ verir.`,
+        play: true,
       },
       rule: 'Son rakam çift ise sayı 2 ile, 0 veya 5 ise 5 ile, 0 ise 10 ile bölünür.',
     },
     {
       k: 'quiz',
       text: 'Hangi sayı $5$ ile kalansız bölünür?',
+      viz: { t: 'numline', min: 0, max: 30, labelEvery: 5, marks: [5, 10, 15, 20, 25, 30].map((x) => ({ x })) },
       options: ['$1342$', '$2705$', '$3418$', '$906$'],
       answer: 1,
       why: 'Son rakamı $0$ veya $5$ olan sayı $5$\'e bölünür. $2705$ bu kurala uyar. Diğerlerinin son rakamı $2, 8, 6$.',
@@ -222,16 +297,62 @@ const bolunebilme: Lesson = {
     {
       k: 'explain',
       text: '$100 = 4 \\cdot 25$ olduğu için yüzlüklerin hepsi $4$\'e bölünür. $2316 = 2300 + 16$ sayısında yalnız son iki basamak ($16$) önemlidir.\n\n$16$, $4$\'e bölünür; öyleyse $2316$ da bölünür.',
+      viz: {
+        t: 'table',
+        head: ['Parça', 'Değer', '$4$ ile'],
+        rows: [
+          ['Yüzlükler', '$2300 = 23 \\cdot 100$', { s: 'bölünür: $100 = 4 \\cdot 25$', tone: 'ok' }],
+          ['Son iki basamak', '$16$', { s: 'bölünür: $16 = 4 \\cdot 4$', tone: 'ok' }],
+        ],
+      },
       rule: 'Son iki basamaktan oluşan sayı 4 ile bölünüyorsa sayı 4 ile bölünür.',
     },
     {
       k: 'explain',
       text: '$10 = 9 + 1$ ve $100 = 99 + 1$. Her basamak değeri, 9\'un katı artı 1\'dir.\n\n$$234 = (2 \\cdot 99 + 3 \\cdot 9) + (2 + 3 + 4)$$\n\nİlk parantez $9$\'un katıdır. Geriye rakamlar toplamı kalır. Sayı ile rakamlar toplamı, $3$ ve $9$ ile bölününce aynı kalanı verir.',
+      viz: {
+        t: 'table',
+        head: ['Basamak', 'Değer', '$9$\'un katı', 'Artan'],
+        rows: [
+          ['2 yüzlük', '$200$', '$198$', { s: '$2$', tone: 'ok' }],
+          ['3 onluk', '$30$', '$27$', { s: '$3$', tone: 'ok' }],
+          ['4 birlik', '$4$', '$0$', { s: '$4$', tone: 'ok' }],
+          ['Toplam', '$234$', '$225$', { s: '$9$', tone: 'vio' }],
+        ],
+      },
       rule: 'Rakamlar toplamı 3\'ün katıysa sayı 3 ile, 9\'un katıysa 9 ile bölünür.',
     },
     {
       k: 'example',
       text: '$7524$ sayısı hangi sayılara bölünür? ($2, 3, 4, 5, 9$ için bak.)',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Bölen', min: 2, max: 10, value: 2 },
+        view: (v) => {
+          // which digits the rule of v looks at
+          const look = (i: number): Cell => {
+            const d = `$${[7, 5, 2, 4][i]}$`;
+            if ([2, 5, 10, 6].includes(v) && i === 3) return { s: d, tone: 'vio' };
+            if (v === 4 && i >= 2) return { s: d, tone: 'vio' };
+            if ([3, 9, 6].includes(v)) return { s: d, tone: 'info' };
+            return d;
+          };
+          return { t: 'table', head: ['Binler', 'Yüzler', 'Onlar', 'Birler'], rows: [[0, 1, 2, 3].map(look)] };
+        },
+        caption: (v) =>
+          ({
+            2: '$2$: son rakam $4$ çift. **Bölünür.**',
+            3: '$3$: rakamlar toplamı $18$, $3$\'ün katı. **Bölünür.**',
+            4: '$4$: son iki basamak $24 = 4 \\cdot 6$. **Bölünür.**',
+            5: '$5$: son rakam $4$; $0$ veya $5$ değil. **Bölünmez.**',
+            6: '$6$: sayı çift ve rakamlar toplamı $18$. **Bölünür.**',
+            7: '$7$: bu derste kısa kuralı yok. $7524 = 7 \\cdot 1074 + 6$: **bölünmez.**',
+            8: '$8$: bu derste kuralı yok. $7524 = 8 \\cdot 940 + 4$: **bölünmez.**',
+            9: '$9$: rakamlar toplamı $18$, $9$\'un katı. **Bölünür.**',
+            10: '$10$: son rakam $0$ değil. **Bölünmez.**',
+          })[v] ?? '',
+        play: true,
+      },
       lines: [
         'Rakamlar toplamı: $7 + 5 + 2 + 4 = 18$',
         '$18$, $3$\'ün katı: sayı $3$ ile bölünür.',
@@ -243,12 +364,14 @@ const bolunebilme: Lesson = {
     },
     {
       k: 'explain',
-      text: '$6 = 2 \\cdot 3$. Hem $2$\'ye hem $3$\'e bölünen sayı $6$\'ya bölünür.\n\nNeden: $2$ ve $3$\'ün ortak böleni yoktur. Sayıda hem $2$ hem $3$ vardır; ikisi çarpılarak $6$ oluşur.',
+      text: '$6 = 2 \\cdot 3$. Hem $2$\'ye hem $3$\'e bölünen sayı $6$\'ya bölünür.\n\nNeden: $2$ ve $3$\'ün ortak böleni yoktur. Sayıda hem $2$ hem $3$ vardır; ikisi çarpılarak $6$ oluşur. Tahtada $1$–$12$ arası sayılar.',
+      viz: { t: 'venn', sets: ['2 ile', '3 ile'], regions: { a: '2, 4, 8, 10', ab: '6, 12', b: '3, 9', out: '1, 5, 7, 11' }, shade: ['ab'] },
       rule: 'Hem 2 hem 3 ile bölünen sayı 6 ile bölünür.',
     },
     {
       k: 'input',
       text: '$52\\square$ üç basamaklı sayısı $9$ ile kalansız bölünüyor. Kutuya hangi rakam gelir?',
+      viz: { t: 'table', head: ['Yüzler', 'Onlar', 'Birler'], rows: [['$5$', '$2$', { s: '$?$', tone: 'warn' }]] },
       answer: 2,
       hints: ['$9$ ile bölünme kuralını hatırla: rakamlar toplamı.', 'Bilinen rakamlar: $5 + 2 = 7$. Toplamın $9$\'un katı olması için kaç eklemelisin?'],
       solution: '$5 + 2 + \\square$ toplamı $9$\'un katı olmalı. $7 + 2 = 9$. Kutuya $2$ gelir: $522 = 9 \\cdot 58$.',
@@ -256,7 +379,21 @@ const bolunebilme: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: '$12$ hem $2$ hem $4$ ile bölünür ama $8$ ile bölünmez. $2$ ve $4$\'ün ortak böleni olduğu için "$2 \\cdot 4$" kuralı çalışmaz.\n\nOrtak böleni olmayan çiftte çalışır: hem $3$ hem $4$ ile bölünen sayı $12$ ile bölünür.',
+      text: '$12$ hem $2$ hem $4$ ile bölünür ama $8$ ile bölünmez. $2$ ve $4$\'ün ortak böleni olduğu için "$2 \\cdot 4$" kuralı çalışmaz.\n\nOrtak böleni olmayan çiftte çalışır: hem $3$ hem $4$ ile bölünen sayı $12$ ile bölünür. Tahtadaki noktalar $4$\'ün katları; turuncular $8$\'in de katı.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 24,
+        labelEvery: 4,
+        marks: [
+          { x: 4, tone: 'info' },
+          { x: 8, tone: 'acc' },
+          { x: 12, tone: 'err', label: '8\'e bölünmez' },
+          { x: 16, tone: 'acc' },
+          { x: 20, tone: 'info' },
+          { x: 24, tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -270,12 +407,34 @@ const bolunebilme: Lesson = {
       tag: 'tarih',
       when: 'Orta Çağ',
       who: 'Hint ve İslam dünyası hesapçıları',
-      text: 'Hesapçılar toplama ve çarpma sonuçlarını dokuzla sınardı: rakamları toplayıp $9$\'a bölünce kalanı bulurlardı. İşlemin kalanı ile sonucun kalanı uyuşmuyorsa hata vardı.\n\nBu sınama $9$ kuralına dayanır.',
+      text: 'Hesapçılar toplama ve çarpma sonuçlarını dokuzla sınardı: rakamları toplayıp $9$\'a bölünce kalanı bulurlardı. İşlemin kalanı ile sonucun kalanı uyuşmuyorsa hata vardı.\n\nBu sınama $9$ kuralına dayanır. Tahtada: $5 + 0 = 5$, uyuşuyor.',
+      viz: {
+        t: 'table',
+        head: ['Sayı', 'Rakam toplamı', '$9$ ile kalan'],
+        rows: [
+          ['$23$', '$5$', '$5$'],
+          ['$45$', '$9$', '$0$'],
+          ['$23 + 45 = 68$', '$14$', { s: '$5$', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Takvim: 4 ile bölünen yıllar çoğunlukla artık yıldır. $2024$: son iki basamak $24$, $4$\'e bölünür.\n- Barkodun son rakamı kontrol rakamıdır; hesap, $10$ ile bölünme kuralına dayanır.\n- Kesir sadeleştirirken önce hangi sayıya bölebileceğini bu kurallarla görürsün.',
+      viz: {
+        t: 'numline',
+        min: 2016,
+        max: 2032,
+        labelEvery: 4,
+        marks: [
+          { x: 2016 },
+          { x: 2020 },
+          { x: 2024, tone: 'ok' },
+          { x: 2028 },
+          { x: 2032 },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -409,12 +568,19 @@ const asal: Lesson = {
           const p = divisors(v)[1];
           return p === v ? `$${v}$ yalnız tek sıraya dizilir: **asal**` : `$${v} = ${p} \\cdot ${v / p}$: birden çok sıra olur: **bileşik**`;
         },
+        play: true,
       },
       rule: 'Asal sayının tam iki çarpanı vardır: 1 ve kendisi. İkiden çok çarpanı olan sayı bileşiktir.',
     },
     {
       k: 'explain',
-      text: '$1$ asal değildir: yalnız bir çarpanı var ($1$). Bileşik de değildir.\n\n$2$ asaldır ve **tek çift asal** sayıdır. Diğer çift sayılar $2$\'ye bölünür; çarpanları ikiden fazladır.',
+      text: '$1$ asal değildir: yalnız bir çarpanı var ($1$). Bileşik de değildir.\n\n$2$ asaldır ve **tek çift asal** sayıdır. Diğer çift sayılar $2$\'ye bölünür; çarpanları ikiden fazladır. Tahtada çarpan sayıları: yeşil asal, kırmızı bileşik.',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        title: 'Çarpan sayısı',
+        data: Array.from({ length: 12 }, (_, i) => ({ label: String(i + 1), value: divisors(i + 1).length, tone: i === 0 ? ('dim' as const) : isPrime(i + 1) ? ('ok' as const) : ('err' as const) })),
+      },
       rule: '1 asal değildir. 2, tek çift asal sayıdır.',
     },
     {
@@ -428,8 +594,19 @@ const asal: Lesson = {
       k: 'explain',
       text: '**Eratosthenes eleği**: $1$\'i çiz. $2$\'yi bırak, katlarını çiz. $3$\'ü bırak, katlarını çiz. Sıradaki çizilmemiş sayıya aynısını yap.\n\n$30$\'a kadar $5$\'in katlarına bakmak yeter. Çizilmeden kalanlar asaldır.',
       viz: {
-        t: 'table',
-        rows: Array.from({ length: 3 }, (_, i) => Array.from({ length: 10 }, (_, j) => (isPrime(i * 10 + j + 1) ? `**${i * 10 + j + 1}**` : '–'))),
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 3, value: 1 },
+        view: (v) => {
+          const used = [2, 3, 5].slice(0, v);
+          return sieveTable(3, used, used[used.length - 1] ?? 0, v === 3);
+        },
+        caption: (v) =>
+          [
+            '$1$ çizildi: asal değil.',
+            '$2$ kaldı; katları ($4, 6, 8, \\dots$) kırmızı: çizildi.',
+            '$3$ kaldı; çizilmemiş katları ($9, 15, 21, 27$) kırmızı.',
+            '$5$ kaldı; $25$ çizildi. Yeşil kalan $10$ sayı asaldır.',
+          ][v],
       },
       rule: 'Elek: bir asalı bırak, katlarını çiz. Çizilmeden kalan sayılar asaldır.',
     },
@@ -478,6 +655,7 @@ const asal: Lesson = {
     {
       k: 'input',
       text: '$72 = 2^a \\cdot 3^b$ ise $a + b$ kaçtır?',
+      viz: { t: 'tree', root: { label: '72', kids: [{ label: '8', tone: 'warn' }, { label: '9', tone: 'warn' }] } },
       answer: 5,
       hints: ['$72 = 8 \\cdot 9$ yaz.', '$8 = 2 \\cdot 2 \\cdot 2$ ve $9 = 3 \\cdot 3$. Kaç tane $2$, kaç tane $3$ var?'],
       solution: '$72 = 8 \\cdot 9 = 2^3 \\cdot 3^2$. Yani $a = 3$, $b = 2$ ve $a + b = 5$.',
@@ -486,10 +664,21 @@ const asal: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Her tek sayı asal değildir: $9, 15, 21, 25, 27$ bileşiktir.\n\nAğaçta farklı yoldan başlarsan aynı asal çarpanları bulursun: $60 = 6 \\cdot 10 = 2 \\cdot 3 \\cdot 2 \\cdot 5$.',
+      viz: {
+        t: 'tree',
+        root: {
+          label: '60',
+          kids: [
+            { label: '6', kids: [{ label: '2', tone: 'ok' }, { label: '3', tone: 'ok' }] },
+            { label: '10', kids: [{ label: '2', tone: 'ok' }, { label: '5', tone: 'ok' }] },
+          ],
+        },
+      },
     },
     {
       k: 'quiz',
-      text: 'Hangisi $90$ sayısının asal çarpanlarına ayrılmış hâlidir?',
+      text: 'Hangisi $90$ sayısının asal çarpanlarına ayrılmış hâlidir? Ağacı aklında tamamla.',
+      viz: { t: 'tree', root: { label: '90', kids: [{ label: '9', tone: 'warn' }, { label: '10', tone: 'warn' }] } },
       options: ['$9 \\cdot 10$', '$2^2 \\cdot 3 \\cdot 5$', '$2 \\cdot 3^2 \\cdot 5$', '$3 \\cdot 30$'],
       answer: 2,
       why: '$90 = 2 \\cdot 45 = 2 \\cdot 3 \\cdot 15 = 2 \\cdot 3^2 \\cdot 5$. $9 \\cdot 10$ ve $3 \\cdot 30$ asal çarpan değil; $2^2 \\cdot 3 \\cdot 5 = 60$.',
@@ -499,7 +688,21 @@ const asal: Lesson = {
       tag: 'tarih',
       when: 'MÖ 240 dolayı',
       who: 'Eratosthenes',
-      text: 'Eratosthenes asalları bulmak için elek önerdi: sayıları yaz, her asalın katlarını sil. Kalanlar asaldır.\n\nÖklid de bundan önce asalların sonsuz olduğunu göstermişti. Elek bugün de programlarda küçük asalları bulmak için kullanılır.',
+      text: 'Eratosthenes asalları bulmak için elek önerdi: sayıları yaz, her asalın katlarını sil. Kalanlar asaldır. Öklid daha önce asalların sonsuz olduğunu göstermişti.\n\nOynat: $100$\'e kadar elek.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sıradaki sayı', min: 1, max: 10, value: 10 },
+        view: (v) => sieveTable(10, [2, 3, 5, 7].filter((p) => p <= v), isPrime(v) ? v : 0, v === 10),
+        caption: (v) =>
+          v === 1
+            ? '$1$ asal değil: çizildi.'
+            : v === 10
+              ? '$10 \\cdot 10 = 100$: elek bitti. Yeşil kalan $25$ sayı asaldır.'
+              : isPrime(v)
+                ? `$${v}$ asal: çizilmemiş katları kırmızı.`
+                : `$${v}$ zaten çizildi; atla.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -575,6 +778,7 @@ const ebob: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '24 elma ve 36 armutu kasalara koyacaksın. Her kasada aynı sayıda elma ve aynı sayıda armut olacak. Hiçbir meyve artmayacak.\n\nEn çok kaç kasa hazırlayabilirsin? Cevap iki sayıyı birden bölen en büyük sayıdır.',
+      viz: { t: 'dots', groups: [24, 36], perRow: 6, labels: ['24 elma', '36 armut'], tones: ['acc', 'info'] },
     },
     {
       k: 'explain',
@@ -585,6 +789,22 @@ const ebob: Lesson = {
     {
       k: 'example',
       text: '$24$ elma ve $36$ armut en çok kaç kasaya eşit paylaştırılır?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kasa sayısı', min: 1, max: 12, value: 1 },
+        view: (v) => ({
+          t: 'numline',
+          min: 0,
+          max: 12,
+          labelEvery: 1,
+          marks: Array.from({ length: v }, (_, i) => ({ x: i + 1, tone: 24 % (i + 1) === 0 && 36 % (i + 1) === 0 ? ('ok' as const) : ('err' as const) })),
+        }),
+        caption: (v) =>
+          24 % v === 0 && 36 % v === 0
+            ? `$${v}$ kasa: her kasada $${24 / v}$ elma, $${36 / v}$ armut. **Olur.**${v === 12 ? ' $12$\'den büyük ortak bölen yok.' : ''}`
+            : `$${v}$ kasa: ${24 % v ? `$24 \\div ${v}$ kalan $${24 % v}$` : `$36 \\div ${v}$ kalan $${36 % v}$`}. **Olmaz.**`,
+        play: true,
+      },
       lines: [
         '$24$\'ün çarpanları: $1, 2, 3, 4, 6, 8, 12, 24$',
         '$36$\'nın çarpanları: $1, 2, 3, 4, 6, 9, 12, 18, 36$',
@@ -603,20 +823,21 @@ const ebob: Lesson = {
     {
       k: 'explain',
       text: 'Büyük sayılarda listelemek uzun sürer. Asal çarpanlara ayır, **ortak** olanları **küçük üsle** al:\n\n$36 = 2^2 \\cdot 3^2$, $60 = 2^2 \\cdot 3 \\cdot 5$\n\nOrtak: $2^2$ ve $3$. EBOB $= 2^2 \\cdot 3 = 12$.',
-      viz: {
-        t: 'table',
-        head: ['Sayı', 'Asal çarpanlar'],
-        rows: [
-          ['$36$', '$2^2 \\cdot 3^2$'],
-          ['$60$', '$2^2 \\cdot 3 \\cdot 5$'],
-          ['EBOB', '$2^2 \\cdot 3 = 12$'],
-        ],
-      },
+      viz: { t: 'venn', sets: ['36', '60'], regions: { a: '3', ab: '2·2·3', b: '5' }, shade: ['ab'] },
       rule: 'EBOB: sayıları asal çarpanlarına ayır; ortak çarpanları en küçük üsleriyle çarp.',
     },
     {
       k: 'input',
       text: '$48$ ve $72$ sayılarının EBOB\'u kaçtır?',
+      viz: {
+        t: 'table',
+        head: ['Sayı', 'Asal çarpanlar'],
+        rows: [
+          ['$48$', '$2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 3$'],
+          ['$72$', '$2 \\cdot 2 \\cdot 2 \\cdot 3 \\cdot 3$'],
+          ['EBOB', { s: '$?$', tone: 'warn' }],
+        ],
+      },
       answer: 24,
       hints: ['$48 = 2^4 \\cdot 3$ ve $72 = 2^3 \\cdot 3^2$ yaz.', 'Ortak $2$ ve $3$. $2$\'nin küçük üssü $3$, $3$\'ün küçük üssü $1$.'],
       solution: '$48 = 2^4 \\cdot 3$, $72 = 2^3 \\cdot 3^2$. Küçük üsler: $2^3 \\cdot 3 = 8 \\cdot 3 = 24$.',
@@ -624,6 +845,7 @@ const ebob: Lesson = {
     {
       k: 'explain',
       text: 'EBOB\'u $1$ olan iki sayıya **aralarında asal** denir. Sayıların kendisi asal olmak zorunda değildir.\n\n$8$ ve $15$: $8 = 2^3$, $15 = 3 \\cdot 5$. Ortak asal çarpan yok; EBOB $= 1$.',
+      viz: { t: 'venn', sets: ['8', '15'], regions: { a: '2·2·2', ab: 'boş', b: '3·5' }, shade: ['ab'] },
       rule: 'EBOB\'u 1 olan iki sayı aralarında asaldır. Sayılar asal olmak zorunda değildir.',
     },
     {
@@ -636,11 +858,13 @@ const ebob: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'EBOB sayılardan **küçük veya eşit** olur; büyük olamaz. Biri diğerini bölüyorsa EBOB küçük sayıdır: EBOB$(6, 18) = 6$.\n\n"Eşit parçalama" gördüğünde EBOB düşün. "Birlikte yeniden" gördüğünde EKOK (sonraki ders).',
+      text: 'EBOB sayılardan **küçük veya eşit** olur; büyük olamaz. Biri diğerini bölüyorsa EBOB küçük sayıdır: EBOB$(6, 18) = 6$. Tahtada iki sayının bölenleri.\n\n"Eşit parçalama" gördüğünde EBOB düşün. "Birlikte yeniden" gördüğünde EKOK (sonraki ders).',
+      viz: { t: 'venn', sets: ['6', '18'], regions: { ab: '1, 2, 3, 6', b: '9, 18' }, shade: ['ab'] },
     },
     {
       k: 'input',
       text: '$30$ kalem ve $42$ silgi, hiçbiri artmayacak ve her torbada aynı sayıda kalem ile silgi olacak biçimde en çok kaç torbaya konabilir?',
+      viz: { t: 'dots', groups: [30, 42], perRow: 10, labels: ['30 kalem', '42 silgi'], tones: ['acc', 'info'] },
       answer: 6,
       hints: ['Torba sayısı hem $30$\'u hem $42$\'yi bölmeli.', '$30 = 2 \\cdot 3 \\cdot 5$ ve $42 = 2 \\cdot 3 \\cdot 7$. Ortak çarpanları çarp.'],
       solution: 'EBOB$(30, 42) = 2 \\cdot 3 = 6$. En çok $6$ torba olur; her torbada $5$ kalem ve $7$ silgi bulunur.',
@@ -651,11 +875,45 @@ const ebob: Lesson = {
       when: 'MÖ 300 dolayı',
       who: 'Öklid',
       text: 'Öklid, Elementler\'de EBOB bulmanın kısa yolunu gösterdi: iki sayıdan büyükten küçüğü çıkar, sayılar eşit olana kadar sürdür.\n\n$(48, 18) \\to (30, 18) \\to (12, 18) \\to (12, 6) \\to (6, 6)$. EBOB $= 6$.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kesilen kare', min: 0, max: 5, value: 0 },
+        view: (v) => {
+          // a 48 × 18 rectangle on squared paper, one square = 6 × 6; each step cuts the largest square
+          const cuts: NonNullable<GridViz['rects']> = [
+            { x: 0, y: 0, w: 3, h: 3, tone: 'info', label: '18' },
+            { x: 3, y: 0, w: 3, h: 3, tone: 'info', label: '18' },
+            { x: 6, y: 1, w: 2, h: 2, tone: 'vio', label: '12' },
+            { x: 6, y: 0, w: 1, h: 1, tone: 'ok', label: '6' },
+            { x: 7, y: 0, w: 1, h: 1, tone: 'ok', label: '6' },
+          ];
+          const rest: NonNullable<GridViz['rects']> = [
+            [{ x: 0, y: 0, w: 8, h: 3, tone: 'warn' }],
+            [{ x: 3, y: 0, w: 5, h: 3, tone: 'warn' }],
+            [{ x: 6, y: 0, w: 2, h: 3, tone: 'warn' }],
+            [{ x: 6, y: 0, w: 2, h: 1, tone: 'warn' }],
+            [{ x: 7, y: 0, w: 1, h: 1, tone: 'warn' }],
+            [],
+          ][v] as NonNullable<GridViz['rects']>;
+          return { t: 'grid', w: 8, h: 3, rects: [...rest, ...cuts.slice(0, v)], note: 'Bir kare: 6 × 6' };
+        },
+        caption: (v) =>
+          [
+            '$48 \\times 18$ dikdörtgen (sarı). Kenarı $18$ olan kare kes.',
+            '$(30, 18)$ kaldı. Bir kare daha kes.',
+            '$(12, 18)$ kaldı. Şimdi kenarı $12$ olan kare kes.',
+            '$(12, 6)$ kaldı. Kenarı $6$ olan kare kes.',
+            '$(6, 6)$ kaldı: kalan parça bir kare.',
+            'Dikdörtgen hiç artmadan karelere bölündü. En küçük kare $6$: EBOB $= 6$.',
+          ][v],
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Döşeme: $240$ cm $\\times$ $180$ cm zemine en büyük kare fayans $60$ cm\'lik olur: EBOB$(240, 180) = 60$.\n- Eşit paketleme: iki ürünü aynı paketlere bölmek.\n- Kesir sadeleştirme: pay ve payda EBOB\'a bölünür.',
+      viz: { t: 'grid', w: 4, h: 3, rects: [{ x: 0, y: 0, w: 4, h: 3, tone: 'acc' }], note: '1 kare: 60 cm' },
     },
     {
       k: 'explain',
@@ -763,17 +1021,45 @@ const ekok: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Ali havuza 4 günde bir, Ece 6 günde bir gidiyor. Bugün havuzda karşılaştılar.\n\nKaç gün sonra yeniden karşılaşırlar? Cevap, ikisinin de gün sayısının katı olan en küçük sayıdır.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 12,
+        labelEvery: 2,
+        marks: [
+          { x: 0, tone: 'ok', label: 'bugün' },
+          { x: 4, tone: 'acc', label: 'Ali' },
+          { x: 6, tone: 'info', label: 'Ece' },
+          { x: 8, tone: 'acc', label: 'Ali' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'İki sayının da katı olan sayıya **ortak kat** denir. Ortak katların en küçüğüne **EKOK** (en küçük ortak kat) denir.\n\n$4$\'ün katları: $4, 8, 12, 16, 20, 24$\n$6$\'nın katları: $6, 12, 18, 24$\n\nEKOK$(4, 6) = 12$: $12$ gün sonra karşılaşırlar.',
       viz: {
-        t: 'table',
-        head: ['Sayı', 'Katları'],
-        rows: [
-          ['$4$', '$4, 8, \\mathbf{12}, 16, 20, \\mathbf{24}$'],
-          ['$6$', '$6, \\mathbf{12}, 18, \\mathbf{24}$'],
-        ],
+        t: 'dyn',
+        param: { label: 'Gün', min: 0, max: 24, value: 24 },
+        view: (v) => ({
+          t: 'numline',
+          min: 0,
+          max: 24,
+          labelEvery: 12,
+          marks: Array.from({ length: v }, (_, i) => i + 1)
+            .filter((k) => k % 4 === 0 || k % 6 === 0)
+            .map((k) => ({ x: k, label: String(k), tone: k % 12 === 0 ? ('ok' as const) : k % 4 === 0 ? ('acc' as const) : ('info' as const) })),
+        }),
+        caption: (v) =>
+          v === 0
+            ? 'Bugün ikisi de havuzda. Oynat: günler geçsin.'
+            : v % 12 === 0
+              ? `**${v}. gün: ikisi birlikte!** ${v === 12 ? 'İlk ortak kat: EKOK$(4, 6) = 12$.' : '$24$ de ortak kat ama en küçüğü değil.'}`
+              : v % 4 === 0
+                ? `${v}. gün: yalnız Ali havuzda (turuncu).`
+                : v % 6 === 0
+                  ? `${v}. gün: yalnız Ece havuzda (mavi).`
+                  : `${v}. gün: ikisi de yok.`,
+        play: true,
       },
       rule: 'EKOK: iki sayının ortak katlarının en küçüğü.',
     },
@@ -803,6 +1089,17 @@ const ekok: Lesson = {
     {
       k: 'example',
       text: '$20$ ve $30$ sayılarının EKOK\'unu birlikte bölme ile bul.',
+      viz: {
+        t: 'table',
+        head: ['Sayı', 'Sayı', 'Bölen'],
+        rows: [
+          ['$20$', '$30$', { s: '$2$', tone: 'vio' }],
+          ['$10$', '$15$', { s: '$2$', tone: 'vio' }],
+          ['$5$', '$15$', { s: '$3$', tone: 'vio' }],
+          ['$5$', '$5$', { s: '$5$', tone: 'vio' }],
+          ['$1$', '$1$', ''],
+        ],
+      },
       lines: [
         '$20, 30$ sayılarını $2$\'ye böl: $10, 15$',
         '$10, 15$: $2$ yalnız $10$\'u böler. $5, 15$',
@@ -814,17 +1111,20 @@ const ekok: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Asal çarpanlarla: hem ortak hem ortak olmayan **bütün** asal çarpanları, **büyük üsle** al.\n\n$12 = 2^2 \\cdot 3$, $18 = 2 \\cdot 3^2$\n\nEKOK $= 2^2 \\cdot 3^2 = 36$. EBOB küçük üsle ortakları, EKOK büyük üsle hepsini alır.',
+      text: 'Asal çarpanlarla: hem ortak hem ortak olmayan **bütün** asal çarpanları, **büyük üsle** al.\n\n$12 = 2^2 \\cdot 3$, $18 = 2 \\cdot 3^2$\n\nEKOK $= 2^2 \\cdot 3^2 = 36$. EBOB küçük üsle ortakları, EKOK büyük üsle hepsini alır. Tahtada EKOK bütün bölgeleri alır.',
+      viz: { t: 'venn', sets: ['12', '18'], regions: { a: '2', ab: '2·3', b: '3' }, shade: ['a', 'ab', 'b'] },
       rule: 'EKOK: bütün asal çarpanları en büyük üsleriyle çarp.',
     },
     {
       k: 'explain',
       text: '$12 = 6 \\cdot 2$ ve $18 = 6 \\cdot 3$; EBOB $= 6$. EKOK $= 6 \\cdot 2 \\cdot 3 = 36$.\n\nİki sayının çarpımı EBOB ile EKOK\'un çarpımına eşittir: $12 \\cdot 18 = 216 = 6 \\cdot 36$.',
+      viz: { t: 'venn', sets: ['12', '18'], regions: { a: '2', ab: '6', b: '3' }, shade: ['ab'] },
       rule: 'İki sayının çarpımı = EBOB $\\cdot$ EKOK.',
     },
     {
       k: 'quiz',
       text: 'İki sayının çarpımı $180$, EBOB\'u $3$ ise EKOK\'u kaçtır?',
+      viz: { t: 'balance', left: '180', right: '3 · ?', tilt: 0 },
       options: ['$3$', '$540$', '$60$', '$177$'],
       answer: 2,
       why: 'Çarpım = EBOB $\\cdot$ EKOK olduğundan EKOK $= 180 \\div 3 = 60$. $540$, çarpımı EBOB ile çarpınca çıkar; yanlış.',
@@ -833,10 +1133,42 @@ const ekok: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'EKOK, sayıların **en büyüğünden küçük olamaz**. Biri diğerinin katıysa EKOK büyük sayıdır: EKOK$(4, 12) = 12$.\n\n"Tekrar buluşma, birlikte başlama" gördüğünde EKOK düşün. "Eşit parçalama" gördüğünde EBOB düşün.',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 24,
+        labelEvery: 4,
+        jumps: [
+          { from: 0, to: 12, label: '+12', tone: 'info' },
+          { from: 12, to: 24, label: '+12', tone: 'info' },
+        ],
+        marks: [
+          { x: 4, tone: 'acc' },
+          { x: 8, tone: 'acc' },
+          { x: 12, tone: 'ok' },
+          { x: 16, tone: 'acc' },
+          { x: 20, tone: 'acc' },
+          { x: 24, tone: 'ok' },
+        ],
+      },
     },
     {
       k: 'input',
       text: 'Bir otobüs durağından A hattı her $18$ dakikada, B hattı her $24$ dakikada bir kalkıyor. İkisi birlikte kalktı. Kaç dakika sonra yeniden birlikte kalkarlar?',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 60,
+        step: 6,
+        labelEvery: 5,
+        marks: [
+          { x: 18, tone: 'acc', label: 'A' },
+          { x: 24, tone: 'info', label: 'B' },
+          { x: 36, tone: 'acc', label: 'A' },
+          { x: 48, tone: 'info', label: 'B' },
+          { x: 54, tone: 'acc', label: 'A' },
+        ],
+      },
       answer: 72,
       unit: 'dakika',
       hints: ['Cevap $18$ ve $24$\'ün ortak katlarından en küçüğü.', '$18 = 2 \\cdot 3^2$, $24 = 2^3 \\cdot 3$. Büyük üsleri al.'],
@@ -853,11 +1185,55 @@ const ekok: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: '- Dişli çarklar: $12$ ve $18$ dişli iki çark, $36$ diş geçince ilk konuma döner.\n- Nöbet ve vardiya çizelgeleri: farklı aralıkların yeniden çakışması.\n- Kesirlerde toplama: paydalar EKOK\'ta eşitlenir (sonraki bölüm).',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Geçen diş', min: 0, max: 36, value: 0 },
+        view: (v) => {
+          // radius ∝ number of teeth; the gears turn in opposite directions
+          const a = (-2 * Math.PI * v) / 12;
+          const b = Math.PI + (2 * Math.PI * v) / 18;
+          return {
+            t: 'geo',
+            pts: { A: [0, 0], B: [5, 0], P: [2 * Math.cos(a), 2 * Math.sin(a)], Q: [5 + 3 * Math.cos(b), 3 * Math.sin(b)], K: [-2.2, -3.6], L: [8.2, 3.2] },
+            circles: [
+              { c: 'A', r: 2, tone: 'acc' },
+              { c: 'B', r: 3, tone: 'info' },
+            ],
+            segs: [
+              { s: 'AP', tone: 'acc' },
+              { s: 'BQ', tone: 'info' },
+            ],
+            ptTone: { P: 'acc', Q: 'info' },
+            noName: ['A', 'B', 'P', 'Q'],
+            hide: ['K', 'L'],
+            texts: [
+              { at: [0, -2.7], s: '12 diş', tone: 'acc' },
+              { at: [5, -3.6], s: '18 diş', tone: 'info' },
+            ],
+          };
+        },
+        caption: (v) =>
+          v === 0
+            ? 'İki işaret değme noktasında. Oynat.'
+            : v === 36
+              ? 'Küçük çark $3$, büyük çark $2$ tur döndü: ikisi de başta. $36 = $ EKOK$(12, 18)$.'
+              : `$${v}$ diş geçti: küçük çark $${turns(v, 12)}$ tur, büyük çark $${turns(v, 18)}$ tur.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- EKOK: ortak katların en küçüğü.\n- Birlikte bölme veya asal çarpanlarla bul: en büyük üsler.\n- EBOB $\\cdot$ EKOK = iki sayının çarpımı.\n\nKarıştırma: EBOB sayıdan küçük, EKOK sayıdan büyük (veya eşit) olur.',
+      viz: {
+        t: 'table',
+        head: ['', 'EBOB', 'EKOK'],
+        rows: [
+          ['Asal çarpanlar', 'ortaklar, küçük üsle', 'hepsi, büyük üsle'],
+          ['$12$ ve $18$', { s: '$6$', tone: 'info' }, { s: '$36$', tone: 'vio' }],
+          ['Büyüklük', 'küçük sayıdan $\\le$', 'büyük sayıdan $\\ge$'],
+        ],
+      },
     },
   ],
   gens: [
