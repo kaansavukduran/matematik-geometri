@@ -166,6 +166,10 @@ export interface Plot {
   tick?: number;
   xLabel?: string;
   yLabel?: string;
+  /** no grid, no axes, no numbers: a picture that is not a graph (a disk, a tiled floor) */
+  bare?: boolean;
+  /** the numbers of this axis are not written (category bars, rows drawn one above the other) */
+  hideNums?: ('x' | 'y')[];
 }
 
 export interface PlotArea {

@@ -110,3 +110,17 @@ describe('grafik: sabit üst sınır', () => {
     expect(a).toMatch(/>10</);
   });
 });
+
+describe('plot: çıplak çizim ve gizli sayılar', () => {
+  const base = { t: 'plot' as const, x: [-2, 2] as [number, number], y: [-2, 2] as [number, number], fns: [{ f: (x: number) => x }] };
+  it('bare: eksen ve sayı yok', () => {
+    const a = vizHtml({ ...base, bare: true });
+    expect(a).not.toMatch(/>1</);
+    clean(a);
+  });
+  it('hideNums: yalnız o eksenin sayıları gizlenir', () => {
+    const a = vizHtml({ ...base, tick: 1, hideNums: ['y'] });
+    const b = vizHtml({ ...base, tick: 1 });
+    expect((a.match(/>1</g) ?? []).length).toBeLessThan((b.match(/>1</g) ?? []).length);
+  });
+});

@@ -30,23 +30,25 @@ export function plot(v: Plot): string {
   const ty = v.tick ?? niceStep(y1 - y0, 7);
   const clip = nextId('pc');
   let s = `<clipPath id="${clip}"><rect x="${r2(X(x0))}" y="${r2(Y(y1))}" width="${r2(X(x1) - X(x0))}" height="${r2(Y(y0) - Y(y1))}"/></clipPath>`;
-  // grid
-  for (let x = Math.ceil(x0 / tx) * tx; x <= x1 + 1e-9; x += tx) s += line(X(x), Y(y0), X(x), Y(y1), { tone: 'dim', w: 0.5, op: 0.4 });
-  for (let y = Math.ceil(y0 / ty) * ty; y <= y1 + 1e-9; y += ty) s += line(X(x0), Y(y), X(x1), Y(y), { tone: 'dim', w: 0.5, op: 0.4 });
-  // axes: at 0 when 0 is in the window, else at the edge
-  const ax = Math.min(Math.max(0, y0), y1);
-  const ay = Math.min(Math.max(0, x0), x1);
-  s += line(X(x0), Y(ax), X(x1) + 8, Y(ax), { w: 1.3 }) + arrowHead(X(x1) + 8, Y(ax), 0, 'fg', 6);
-  s += line(X(ay), Y(y0), X(ay), Y(y1) - 8, { w: 1.3 }) + arrowHead(X(ay), Y(y1) - 8, -Math.PI / 2, 'fg', 6);
-  s += text(X(x1) + 10, Y(ax) - 7, v.xLabel ?? 'x', { size: 11, tone: 'dim', anchor: 'end' });
-  s += text(X(ay) + 8, Y(y1) - 2, v.yLabel ?? 'y', { size: 11, tone: 'dim', anchor: 'start' });
-  for (let x = Math.ceil(x0 / tx) * tx; x <= x1 + 1e-9; x += tx) {
-    if (Math.abs(x) < 1e-9 && ay === 0 && x0 < 0) continue;
-    s += line(X(x), Y(ax) - 3, X(x), Y(ax) + 3, { w: 1 }) + text(X(x), Y(ax) + 14, v.piTicks ? piLabel(x) : num(x), { size: 10, tone: 'dim' });
-  }
-  for (let y = Math.ceil(y0 / ty) * ty; y <= y1 + 1e-9; y += ty) {
-    if (Math.abs(y) < 1e-9) continue;
-    s += line(X(ay) - 3, Y(y), X(ay) + 3, Y(y), { w: 1 }) + text(X(ay) - 6, Y(y) + 3.5, num(y), { size: 10, tone: 'dim', anchor: 'end' });
+  if (!v.bare) {
+    // grid
+    for (let x = Math.ceil(x0 / tx) * tx; x <= x1 + 1e-9; x += tx) s += line(X(x), Y(y0), X(x), Y(y1), { tone: 'dim', w: 0.5, op: 0.4 });
+    for (let y = Math.ceil(y0 / ty) * ty; y <= y1 + 1e-9; y += ty) s += line(X(x0), Y(y), X(x1), Y(y), { tone: 'dim', w: 0.5, op: 0.4 });
+    // axes: at 0 when 0 is in the window, else at the edge
+    const ax = Math.min(Math.max(0, y0), y1);
+    const ay = Math.min(Math.max(0, x0), x1);
+    s += line(X(x0), Y(ax), X(x1) + 8, Y(ax), { w: 1.3 }) + arrowHead(X(x1) + 8, Y(ax), 0, 'fg', 6);
+    s += line(X(ay), Y(y0), X(ay), Y(y1) - 8, { w: 1.3 }) + arrowHead(X(ay), Y(y1) - 8, -Math.PI / 2, 'fg', 6);
+    s += text(X(x1) + 10, Y(ax) - 7, v.xLabel ?? 'x', { size: 11, tone: 'dim', anchor: 'end' });
+    s += text(X(ay) + 8, Y(y1) - 2, v.yLabel ?? 'y', { size: 11, tone: 'dim', anchor: 'start' });
+    for (let x = Math.ceil(x0 / tx) * tx; x <= x1 + 1e-9 && !v.hideNums?.includes('x'); x += tx) {
+      if (Math.abs(x) < 1e-9 && ay === 0 && x0 < 0) continue;
+      s += line(X(x), Y(ax) - 3, X(x), Y(ax) + 3, { w: 1 }) + text(X(x), Y(ax) + 14, v.piTicks ? piLabel(x) : num(x), { size: 10, tone: 'dim' });
+    }
+    for (let y = Math.ceil(y0 / ty) * ty; y <= y1 + 1e-9 && !v.hideNums?.includes('y'); y += ty) {
+      if (Math.abs(y) < 1e-9) continue;
+      s += line(X(ay) - 3, Y(y), X(ay) + 3, Y(y), { w: 1 }) + text(X(ay) - 6, Y(y) + 3.5, num(y), { size: 10, tone: 'dim', anchor: 'end' });
+    }
   }
   // coloured regions: under a graph, or between two graphs
   for (const ar of [...(v.area ? [v.area] : []), ...(v.areas ?? [])]) {

@@ -110,6 +110,8 @@ Zorunlu olanlar (kod denetler):
   field: { f: (x, y) => [-y, x], n?: 11, tone? },        // ok alanı: gradyan, yön alanı, akış (oklar eş boydadır, yalnız yönü gösterir)
   texts: [{ at: [1, 2], s: 'A', tone? }],               // düzlemde serbest yazı (LaTeX yok)
   piTicks?: true,                                        // x ekseni π/2, π, 3π/2 ... ile etiketlenir
+  bare?: true,                                           // ızgara, eksen ve sayı yok (grafik olmayan resim: disk, döşeme)
+  hideNums?: ['x'],                                      // o eksenin sayıları yazılmaz
   equal?: true,                                          // iki eksende bir birim eş uzunlukta (çember yuvarlak kalır)
   vlines: [1], hlines: [2], tick?, xLabel?, yLabel? }
 
