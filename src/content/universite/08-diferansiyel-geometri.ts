@@ -123,8 +123,8 @@ const egrilik: Lesson = {
     // curvature of a circle
     (r, lv) => {
       const R = r.int(2, 12);
-      const a = r.int(-5, 5);
-      const b = r.int(-5, 5);
+      const a = r.nz(-5, 5);
+      const b = r.nz(-5, 5);
       if (lv === 1)
         return fracQ({ text: `Yarıçapı $${R}$ olan bir çemberin her noktasındaki eğriliği kaçtır?`, ans: [1, R], wrong: [[R, 1], [1, R * R], [2, R], [1, 2 * R]], sol: ['Çemberde teğet, $s$ yol boyunca $s/R$ radyan döner.', `$\\kappa = 1/R = ${fr(1, R)}$`] });
       if (lv === 2)
@@ -154,7 +154,7 @@ const egrilik: Lesson = {
         return fracQ({
           text: `$y = ${poly(f)}$ parabolünün tepe noktasındaki eğrilik ${askR ? 'yarıçapı' : ''} kaçtır?`,
           ans: askR ? [1, k] : [k, 1],
-          wrong: askR ? [[k, 1], [1, Math.abs(a)], [Math.abs(a), 1], [1, 2 * k]] : [[1, k], [Math.abs(a), 1], [1, Math.abs(a)], [4 * Math.abs(a), 1]],
+          wrong: askR ? [[k, 1], [1, Math.abs(a)], [1, 2 * k], [1, 3 * k], [2, k]] : [[1, k], [Math.abs(a), 1], [1, Math.abs(a)], [4 * Math.abs(a), 1]],
           sol: ['Tepe noktasında teğet yataydır: $f\' = 0$.', `$f\'\' = ${2 * a}$`, `$\\kappa = |f\'\'| / 1 = ${k}$`, ...(askR ? [`Eğrilik yarıçapı: $1/\\kappa = ${fr(1, k)}$`] : [])],
         });
       }
@@ -340,7 +340,7 @@ const gaussEgriligi: Lesson = {
         text: `$z = ${zt}$ yüzeyinin orijindeki Gauss eğriliği kaçtır?`,
         ans,
         wrong: [4 * a * c + b * b, a * c - b * b, 4 * a * c, a * c - b * b / 4, -ans],
-        sol: ['Orijinde $f_x = f_y = 0$: kritik nokta.', `$f_{xx} = ${2 * a}$${d ? ` (orijinde; $x^3$ teriminin ikinci türevi $6dx$, burada $0$)` : ''}, $f_{yy} = ${2 * c}$, $f_{xy} = ${b}$`, `$K = ${2 * a} \\cdot ${p(2 * c)} - ${p(b)}^2 = ${ans}$`],
+        sol: ['Orijinde $f_x = f_y = 0$: kritik nokta.', `$f_{xx} = ${2 * a}$${d ? ` (orijinde; $x^3$ teriminin $x$\'e göre ikinci türevi $${6 * d}x$, burada $0$)` : ''}, $f_{yy} = ${2 * c}$, $f_{xy} = ${b}$`, `$K = ${2 * a} \\cdot ${p(2 * c)} - ${p(b)}^2 = ${ans}$`],
       });
     },
     // type of point
@@ -552,8 +552,7 @@ const jeodezik: Lesson = {
       return numQ({
         text: `$(${lat(f1)}, ${l1}^\\circ)$ ve $(${lat(f2)}, ${l1 + dl}^\\circ)$ noktaları arasındaki merkez açı kaç derecedir? (Enlem, boylam)`,
         ans: th,
-        unit: '°',
-        wrong: [dl, Math.abs(f1 - f2), 180 - th, Math.round(th / 2), th + 30],
+        wrong: [dl, Math.abs(f1 - f2), 180 - th, Math.round(th / 2), th + 30, th + 15].filter((x) => x > 0 && x !== th),
         sol: ['$\\cos\\theta = \\sin\\varphi_1\\sin\\varphi_2 + \\cos\\varphi_1\\cos\\varphi_2\\cos\\Delta\\lambda$', `$\\Delta\\lambda = ${dl}^\\circ$`, `$\\cos\\theta = ${tex(Math.round(s1 * 100) / 100)} + ${p(Math.round(c1 * 100) / 100)} = ${tex(Math.round((s1 + c1) * 100) / 100)}$`, `$\\theta = ${th}^\\circ$`],
       });
     },
@@ -561,6 +560,9 @@ const jeodezik: Lesson = {
 };
 
 // ---------------------------------------------------------------- Projektif geometri
+/** a x + b y as LaTeX */
+const lin = (a: number, b: number) => `${poly([a, 0])} ${b < 0 ? '-' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}y`;
+
 /** a homogeneous point in lowest terms with a canonical sign */
 function hom(x: number, y: number, z: number): string {
   const g = gcd(gcd(x, y), z) || 1;
@@ -692,10 +694,10 @@ const projektif: Lesson = {
         const m = lv === 3 ? r.pick([2, 3, -2]) : 1;
         const right = hom(-b, a, 0);
         return mcq({
-          text: `$${poly([a, 0]).replace('x', 'x')} ${b < 0 ? '-' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}y = ${c1}$ ve $${m * a}x ${m * b < 0 ? '-' : '+'} ${Math.abs(m * b) === 1 ? '' : Math.abs(m * b)}y = ${m * c2}$ doğrularının projektif düzlemdeki kesişim noktası hangisidir?`,
+          text: `$${lin(a, b)} = ${c1}$ ve $${lin(m * a, m * b)} = ${m * c2}$ doğrularının projektif düzlemdeki kesişim noktası hangisidir?`,
           right,
           wrong: four(right, [hom(a, b, 0), hom(b, a, 0), hom(-b, a, 1), hom(a, -b, 0) === right ? hom(a, b, 1) : hom(a, -b, 0), hom(-b, a, c1 || 1), 'Kesişmezler']),
-          sol: ['Doğrular paralel: normal vektörleri orantılı.', `Homojen biçim: $z$ katsayıları farklı, iki denklemden $z = 0$ çıkar.`, `Kalan: $${a}x ${b < 0 ? '-' : '+'} ${Math.abs(b)}y = 0$, çözüm $(x, y) \\propto (${-b}, ${a})$`, `Kesişim: ${right}`],
+          sol: ['Doğrular paralel: normal vektörleri orantılı.', `Homojen biçim: $z$ katsayıları farklı, iki denklemden $z = 0$ çıkar.`, `Kalan: $${lin(a, b)} = 0$, çözüm $(x, y) = t(${-b}, ${a})$`, `Kesişim: ${right}`],
         });
       }
       // a non-parallel pair through an integer point
@@ -709,7 +711,7 @@ const projektif: Lesson = {
       const e2 = c * x0 + d * y0;
       const right = hom(x0, y0, 1);
       return mcq({
-        text: `$${a}x ${b < 0 ? '-' : '+'} ${Math.abs(b)}y = ${e1}$ ve $${c}x ${d < 0 ? '-' : '+'} ${Math.abs(d)}y = ${e2}$ doğrularının kesişimi homojen koordinatlarla hangisidir?`,
+        text: `$${lin(a, b)} = ${e1}$ ve $${lin(c, d)} = ${e2}$ doğrularının kesişimi homojen koordinatlarla hangisidir?`,
         right,
         wrong: four(right, [hom(y0, x0, 1), hom(x0, y0, 0), hom(-x0, -y0, 1), hom(x0 + 1, y0, 1), hom(x0, y0 + 1, 1), hom(x0, -y0, 1)]),
         sol: ['Doğrular paralel değil: kesişim sonlu bir noktadır.', `Denklemleri çöz: $x = ${x0}$, $y = ${y0}$`, `Homojen: ${right} (her $\\lambda$ katı da aynı nokta)`],

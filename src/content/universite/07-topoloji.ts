@@ -814,7 +814,7 @@ const baglantililik: Lesson = {
           text: `$f(x) = ${poly(coefs)}$. Ara değer teoremi hangi aralıkta $f$\'nin bir kökü olduğunu **garanti eder**?`,
           right: it([u, v]),
           wrong: r.shuffle(no).slice(0, 4).map(it),
-          sol: [`$f$ bir polinom, her yerde sürekli.`, `$f(${u}) = ${f(u)}$ ve $f(${v}) = ${f(v)}$: işaretler zıt.`, `$0$ bu iki değer arasında: $[${u}, ${v}]$\'de bir kök vardır.`, 'Diğer aralıklarda uçlardaki değerler aynı işaretli; teorem bir şey söylemez.'],
+          sol: [`$f$ bir polinom, her yerde sürekli.`, `$f(${u}) = ${f(u)}$ ve $f(${v}) = ${f(v)}$: işaretler zıt.`, `$0$ bu iki değer arasında: $[${u}, ${v}]$ aralığında bir kök vardır.`, 'Diğer aralıklarda uçlardaki değerler aynı işaretli; teorem bir şey söylemez.'],
         });
       }
       throw new Error('no polynomial found');
@@ -830,7 +830,7 @@ const baglantililik: Lesson = {
       const ans = B - A + 1;
       const fx = a === 0 ? 'x^3 + k' : `x^3 + ${a === 1 ? '' : a}x + k`;
       return numQ({
-        text: `$f(x) = ${fx}$ olsun. $f(${m}) \\cdot f(${n}) \\le 0$ koşulunu, yani $[${m}, ${n}]$\'de kökü ara değer teoremiyle garanti eden kaç tam sayı $k$ vardır?`,
+        text: `$f(x) = ${fx}$ olsun. $f(${m}) \\cdot f(${n}) \\le 0$ koşulunu, yani $[${m}, ${n}]$ aralığında kökü ara değer teoremiyle garanti eden kaç tam sayı $k$ vardır?`,
         ans,
         wrong: [B - A, B - A - 1, B + A + 1, B + 1],
         sol: [`$f(${m}) = k ${pm(A)}$ ve $f(${n}) = k ${pm(B)}$`, `$(k ${pm(A)})(k ${pm(B)}) \\le 0$ ise $k$, $${-B}$ ile $${-A}$ arasındadır (uçlar dahil).`, `Tam sayılar: $${-A} - (${-B}) + 1 = ${ans}$ tane.`],
