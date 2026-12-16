@@ -25,8 +25,28 @@ const collatz = (n: number): number[] => {
   return out;
 };
 const PRIME_FIRST = [2, 3, 5, 7, 11, 13];
+/** π(n) for n ≤ 20000, from a sieve (drawings only) */
+const PI_TAB: number[] = (() => {
+  const N = 20000;
+  const comp = new Uint8Array(N + 1);
+  const out = [0, 0];
+  for (let i = 2; i <= N; i++) {
+    if (!comp[i]) for (let j = i * i; j <= N; j += i) comp[j] = 1;
+    out.push(out[i - 1] + (comp[i] ? 0 : 1));
+  }
+  return out;
+})();
+const piTab = (x: number) => PI_TAB[Math.max(0, Math.min(20000, Math.floor(x)))];
+/** a closed curve (circle or axis-aligned ellipse) for plot.curves */
+const oval = (cx: number, cy: number, rx: number, ry: number) => (t: number): [number, number] => [cx + rx * Math.cos(t), cy + ry * Math.sin(t)];
+const TAU = 2 * Math.PI;
+const SUP = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
 
 // ---------------------------------------------------------------- Fermat'nın son teoremi
+// (m, n) pairs for the triple generator drawing; (5, 2) is left out: it is the input step's answer
+const MN: [number, number][] = [[2, 1], [3, 1], [3, 2], [4, 1], [4, 3], [5, 1], [5, 3], [5, 4], [6, 1]];
+// an imagined descent of solutions (z values), for the drawing only
+const DESCENT = [20, 13, 8, 5, 3, 2, 1];
 const fermatSon: Lesson = {
   id: 'ileri-fermat-son',
   goal: 'Fermat\'nın son teoreminin ne söylediğini, Pisagor üçlülerinden farkını ve ispatın neden yalnız $n = 4$ ile tek asal üslere indirgendiğini açıklayabilirsin.',
@@ -35,6 +55,14 @@ const fermatSon: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: '$3^2 + 4^2 = 5^2$: iki karenin toplamı bir kare olabiliyor. Peki iki küpün toplamı bir küp olabilir mi?\n\nDeneyelim: $6^3 + 8^3 = 216 + 512 = 728$. Ve $9^3 = 729$. Yalnız $1$ eksik! Biraz daha arasak bulur muyuz?',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        data: [
+          { label: '6³ + 8³', value: 728, tone: 'acc' },
+          { label: '9³', value: 729, tone: 'info' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -52,7 +80,20 @@ const fermatSon: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Fermat şunu iddia etti: $n > 2$ ise\n\n$$x^n + y^n = z^n$$\n\ndenkleminin **pozitif tam sayı** çözümü yoktur. Küpler, dördüncü kuvvetler ve sonrası için hiçbir çözüm yok.\n\nBu iddia 1995\'ten beri bir **teorem**dir: ispatlanmıştır.',
+      text: 'Fermat şunu iddia etti: $n > 2$ ise\n\n$$x^n + y^n = z^n$$\n\ndenkleminin **pozitif tam sayı** çözümü yoktur. Küpler, dördüncü kuvvetler ve sonrası için hiçbir çözüm yok.\n\nBu iddia 1995\'ten beri bir **teorem**dir: ispatlanmıştır. Tahtada: $z^n$\'ye bölünce bir çözüm, $x^n + y^n = 1$ eğrisinde kesirli bir nokta olur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Üs $n$', min: 2, max: 8, value: 2 },
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 1.15],
+          y: [0, 1.15],
+          curves: [{ p: (t) => [Math.cos(t) ** (2 / n), Math.sin(t) ** (2 / n)], t: [0, Math.PI / 2], tone: 'acc', label: `x${SUP[n]} + y${SUP[n]} = 1` }],
+          pts: n === 2 ? [[3, 4, 5], [5, 12, 13], [8, 15, 17], [20, 21, 29]].flatMap(([a, b, c]) => [{ x: a / c, y: b / c, tone: 'ok' as const }, { x: b / c, y: a / c, tone: 'ok' as const }]) : [],
+          legend: 'bl',
+        }),
+        caption: (n) => (n === 2 ? 'Çember: $(\\frac{3}{5}, \\frac{4}{5})$ gibi sonsuz çok kesirli nokta.' : `$n = ${n}$: eksenler dışında kesirli nokta yok.`),
+      },
       rule: 'Fermat\'nın son teoremi: $n > 2$ için $x^n + y^n = z^n$ denkleminin pozitif tam sayı çözümü yoktur (Wiles, 1995).',
     },
     {
@@ -65,6 +106,31 @@ const fermatSon: Lesson = {
     {
       k: 'example',
       text: 'İspat: $(m^2 - n^2, \\; 2mn, \\; m^2 + n^2)$ her zaman bir Pisagor üçlüsüdür.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çift', min: 1, max: 9, value: 1 },
+        view: (i) => {
+          const [m, n] = MN[i - 1];
+          const a = m * m - n * n;
+          const b = 2 * m * n;
+          return {
+            t: 'geo',
+            pts: { A: [0, 0], B: [a, 0], C: [a, b] },
+            polys: [{ p: 'ABC', fill: 'acc' }],
+            segs: [{ s: 'AB', label: `${a}` }, { s: 'BC', label: `${b}` }, { s: 'AC', label: `${m * m + n * n}`, tone: 'acc' }],
+            rights: ['ABC'],
+            hide: ['A', 'B', 'C'],
+          };
+        },
+        caption: (i) => {
+          const [m, n] = MN[i - 1];
+          const a = m * m - n * n;
+          const b = 2 * m * n;
+          const c = m * m + n * n;
+          return `$m = ${m}, n = ${n}$: $${a}^2 + ${b}^2 = ${tex(a * a + b * b)} = ${c}^2$`;
+        },
+        play: true,
+      },
       lines: [
         'Sol taraf: $(m^2 - n^2)^2 + (2mn)^2$',
         'Aç: $m^4 - 2m^2n^2 + n^4 + 4m^2n^2$',
@@ -77,6 +143,14 @@ const fermatSon: Lesson = {
     {
       k: 'input',
       text: '$m = 5$, $n = 2$ için Pisagor üçlüsü üretecini kullan. $c$ (en büyük sayı) kaçtır?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [21, 0], C: [21, 20] },
+        polys: [{ p: 'ABC', fill: 'acc' }],
+        segs: [{ s: 'AB', label: 'm² − n²' }, { s: 'BC', label: '2mn' }, { s: 'AC', label: 'c = ?', tone: 'warn' }],
+        rights: ['ABC'],
+        hide: ['A', 'B', 'C'],
+      },
       answer: 29,
       hints: ['$c = m^2 + n^2$'],
       solution: '$c = 25 + 4 = 29$. Üçlü: $a = 21$, $b = 20$, $c = 29$. Denetim: $441 + 400 = 841 = 29^2$.',
@@ -84,11 +158,35 @@ const fermatSon: Lesson = {
     {
       k: 'explain',
       text: 'Fermat, $n = 4$ durumunu kendisi ispatladı. Yöntemi **sonsuz iniş**ti: bir çözüm varsa ondan daha küçük pozitif bir çözüm bulunur; ondan da daha küçüğü...\n\nAma pozitif tam sayılar sonsuza kadar küçülemez. Çelişki: hiç çözüm yoktur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'İniş adımı', min: 0, max: 7, value: 0 },
+        view: (k) => ({
+          t: 'numline',
+          min: 0,
+          max: 21,
+          labelEvery: 5,
+          marks: [...DESCENT.slice(0, Math.min(k, 6) + 1).map((z, i) => ({ x: z, tone: i === Math.min(k, 6) ? ('acc' as const) : ('dim' as const) })), ...(k === 7 ? [{ x: 0, label: '?', tone: 'err' as const }] : [])],
+          jumps: DESCENT.slice(1, Math.min(k, 6) + 1).map((z, i) => ({ from: DESCENT[i], to: z, tone: 'acc' as const })),
+        }),
+        caption: (k) => (k < 7 ? `${k + 1}. çözüm: $z = ${DESCENT[k]}$. Ondan daha küçük bir çözüm çıkar. (Sayılar örnektir.)` : '$z = 1$\'den küçük pozitif tam sayı yok: iniş durmak zorunda. Çelişki.'),
+        play: true,
+      },
       rule: 'Sonsuz iniş: her çözümden daha küçük bir pozitif tam sayı çözümü çıkıyorsa, hiç çözüm yoktur.',
     },
     {
       k: 'example',
       text: 'İspat: Teoremi $n = 4$ ve tek asal üsler için bilmek yeter. $n = 12$ için bir çözüm $x^{12} + y^{12} = z^{12}$ olsun.',
+      viz: {
+        t: 'table',
+        head: ['$n$', '$4$ ya da tek asal bölen', 'Yazılış'],
+        rows: [
+          ['$12$', '$3$, $4$', '$x^{12} = (x^4)^3$'],
+          ['$15$', '$3$, $5$', '$x^{15} = (x^5)^3$'],
+          ['$16$', '$4$', '$x^{16} = (x^4)^4$'],
+          ['$18$', '$3$', '$x^{18} = (x^6)^3$'],
+        ],
+      },
       lines: [
         '$12 = 3 \\cdot 4$. Kuvveti böl: $x^{12} = (x^4)^3$',
         'Denklem: $(x^4)^3 + (y^4)^3 = (z^4)^3$',
@@ -101,6 +199,11 @@ const fermatSon: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
+      viz: {
+        t: 'table',
+        head: ['$x, y, z$', '$x^3 + y^3$', '$z^3$', 'Fark'],
+        rows: [[6, 8, 9], [9, 10, 12], [64, 94, 103], [71, 138, 144]].map(([x, y, z]) => [`$${x}, ${y}, ${z}$`, `$${tex(x ** 3 + y ** 3)}$`, `$${tex(z ** 3)}$`, { s: `$${x ** 3 + y ** 3 - z ** 3 > 0 ? '+' : ''}${x ** 3 + y ** 3 - z ** 3}$`, tone: 'err' as const }]),
+      },
       text: 'Fermat, kitabının kenarına "Bunun harika bir ispatını buldum ama kenar boşluğu sığmaz" diye yazdı. Matematikçilerin çoğu, onun doğru bir genel ispatı olmadığını düşünür.\n\n$6^3 + 8^3 = 9^3 - 1$ gibi "kıl payı" örnekler çözüm değildir.',
     },
     {
@@ -120,7 +223,27 @@ const fermatSon: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Wiles\'ın kullandığı **eliptik eğriler** bugün şifrelemenin temelindedir.\n\n- Telefonundaki mesajlaşma uygulamaları anahtar değişiminde eliptik eğri şifrelemesi kullanır.\n- Bitcoin imzaları da bir eliptik eğri üzerinde hesaplanır.',
+      text: 'Wiles\'ın kullandığı **eliptik eğriler** bugün şifrelemenin temelindedir.\n\n- Telefonundaki mesajlaşma uygulamaları anahtar değişiminde eliptik eğri şifrelemesi kullanır.\n- Bitcoin imzaları da bir eliptik eğri üzerinde hesaplanır.\n\nTahtada $y^2 = x^3 - x + 1$: $P$ ve $Q$\'dan geçen doğru eğriyi $R$\'de keser; $R$\'nin yansıması $P + Q$ sayılır.',
+      viz: {
+        t: 'plot',
+        x: [-2, 2.5],
+        y: [-3.2, 3.2],
+        fns: [
+          { f: (x) => Math.sqrt(Math.max(0, x ** 3 - x + 1)), from: -1.3247, to: 2.2, tone: 'acc', label: 'y² = x³ − x + 1' },
+          { f: (x) => -Math.sqrt(Math.max(0, x ** 3 - x + 1)), from: -1.3247, to: 2.2, tone: 'acc' },
+        ],
+        segs: [
+          { a: [-2, 1], b: [2.5, 1], tone: 'info' },
+          { a: [1, 1], b: [1, -1], tone: 'dim', dash: true },
+        ],
+        pts: [
+          { x: -1, y: 1, label: 'P', tone: 'info' },
+          { x: 0, y: 1, label: 'Q', tone: 'info' },
+          { x: 1, y: 1, label: 'R', tone: 'dim' },
+          { x: 1, y: -1, label: 'P + Q', tone: 'ok' },
+        ],
+        legend: 'tl',
+      },
     },
     {
       k: 'explain',
@@ -204,6 +327,34 @@ const poincare: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir topun yüzeyine bir ip ilmeği koy. İlmeği yüzeyden ayırmadan çekerek bir noktaya kadar büzebilirsin.\n\nAynısını simidin deliğinin çevresine dolanan ilmekle dene: büzemezsin, delik engel olur. Bir şekli yalnız ilmeklerle tanıyabilir miyiz?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çekiş', min: 0, max: 10, value: 0 },
+        view: (v) => {
+          const rs = 1.6 * (1 - v / 10) + 0.06;
+          const rt = Math.max(1.4, 2.3 - 0.15 * v);
+          return {
+            t: 'plot',
+            x: [-7, 7],
+            y: [-3.3, 3],
+            bare: true,
+            equal: true,
+            areas: [{ f: (x) => Math.sqrt(Math.max(0, 6.25 - (x + 4) ** 2)), g: (x) => -Math.sqrt(Math.max(0, 6.25 - (x + 4) ** 2)), from: -6.5, to: -1.5, tone: 'info' }],
+            curves: [
+              { p: oval(-4, 0.9, rs, 0.4 * rs), t: [0, TAU], tone: 'acc' },
+              { p: oval(3.6, 0, 3, 1.8), t: [0, TAU], tone: 'info' },
+              { p: oval(3.6, 0, 1.1, 0.45), t: [0, TAU], tone: 'info' },
+              { p: oval(3.6, 0, rt, 0.55 * rt), t: [0, TAU], tone: v >= 6 ? 'err' : 'acc' },
+            ],
+            texts: [
+              { at: [-4, -3], s: 'küre' },
+              { at: [3.6, -3], s: 'simit' },
+            ],
+          };
+        },
+        caption: (v) => (v < 6 ? 'İki ilmeği de çekip büzüyoruz.' : v < 10 ? 'Simitte delik ilmeği durdurdu.' : 'Kürede ilmek noktaya indi; simitte takıldı.'),
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -221,6 +372,26 @@ const poincare: Lesson = {
       k: 'explain',
       text: 'İki boyutta bu soru çözülmüştür: kapalı ve basit bağlantılı her yüzey topolojik olarak küredir.\n\nYani yüzeyin üstünde yaşayan bir karınca, yalnız ilmekleri büzerek kendi dünyasının küre olduğunu anlayabilir.',
       rule: 'Kapalı ve basit bağlantılı her yüzey topolojik olarak küreye denktir.',
+      viz: {
+        t: 'plot',
+        x: [-8.2, 9.2],
+        y: [-2.8, 2],
+        bare: true,
+        equal: true,
+        areas: [{ f: (x) => Math.sqrt(Math.max(0, 2.56 - (x + 6) ** 2)), g: (x) => -Math.sqrt(Math.max(0, 2.56 - (x + 6) ** 2)), from: -7.6, to: -4.4, tone: 'acc' }],
+        curves: [
+          { p: oval(0, 0, 2.4, 1.4), t: [0, TAU], tone: 'info' },
+          { p: oval(0, 0, 0.8, 0.35), t: [0, TAU], tone: 'info' },
+          { p: oval(6.2, 0, 2.9, 1.4), t: [0, TAU], tone: 'info' },
+          { p: oval(5.1, 0, 0.6, 0.3), t: [0, TAU], tone: 'info' },
+          { p: oval(7.3, 0, 0.6, 0.3), t: [0, TAU], tone: 'info' },
+        ],
+        texts: [
+          { at: [-6, -2.4], s: 'küre', tone: 'acc' },
+          { at: [0, -2.4], s: 'simit' },
+          { at: [6.2, -2.4], s: '2 delikli' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -232,6 +403,27 @@ const poincare: Lesson = {
     {
       k: 'explain',
       text: 'Çember düzlemde, küre yüzeyi 3 boyutlu uzayda durur. Bir adım ileri: 4 boyutlu uzayda duran **3 boyutlu küre**.\n\n1904\'te Poincaré sordu: kapalı ve basit bağlantılı her 3 boyutlu uzay, 3 boyutlu küreye denk midir? Bu soru **Poincaré sanısı** oldu.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kesit yüksekliği $h$', min: -0.9, max: 0.9, step: 0.1, value: 0.5 },
+        view: (h) => {
+          const r = Math.sqrt(1 - h * h);
+          return {
+            t: 'plot',
+            x: [-1.3, 4.3],
+            y: [-1.3, 1.3],
+            bare: true,
+            equal: true,
+            curves: [
+              { p: oval(0, 0, 1, 1), t: [0, TAU], tone: 'info' },
+              { p: oval(0, h, r, 0.25 * r), t: [0, TAU], tone: 'acc' },
+              { p: oval(3, 0, r, r), t: [0, TAU], tone: 'acc' },
+            ],
+          };
+        },
+        caption: (h) => `Kürenin kesiti: yarıçapı $\\approx ${tex(Math.round(Math.sqrt(1 - h * h) * 100) / 100)}$ olan çember. 3 boyutlu kürenin kesitleri küredir.`,
+        play: true,
+      },
       rule: 'Poincaré sanısı (bugün teorem): kapalı ve basit bağlantılı her 3 boyutlu uzay, 3 boyutlu küreye topolojik olarak denktir.',
     },
     {
@@ -251,17 +443,59 @@ const poincare: Lesson = {
       text: 'Çember ($1$ boyutlu küre) düzlemde, yani $2$ boyutlu uzayda durur. Küre yüzeyi ($2$ boyutlu küre) $3$ boyutlu uzayda durur. $3$ boyutlu küre kaç boyutlu uzayda durur?',
       answer: 4,
       hints: ['Örüntüye bak: $n$ boyutlu küre kaç boyutlu uzayda?'],
+      viz: {
+        t: 'table',
+        head: ['Küre', 'Kendi boyutu', 'Durduğu uzay'],
+        rows: [
+          ['Çember', '$1$', '$2$'],
+          ['Küre yüzeyi', '$2$', '$3$'],
+          ['3 boyutlu küre', '$3$', { s: '?', tone: 'warn' }],
+        ],
+      },
       solution: '$n$ boyutlu küre $n + 1$ boyutlu uzayda durur. $3 + 1 = 4$.',
     },
     {
       k: 'explain',
       text: 'Grigori Perelman 2002–2003\'te internette yayımladığı makalelerle sanıyı ispatladı. Richard Hamilton\'ın **Ricci akışı** fikrini kullandı: şekil, ısının yayılması gibi kendi kendine düzleşir; sorunlu yerler kesilip onarılır.\n\nUzmanlar ispatı yıllarca denetledi ve doğru buldu.',
       rule: 'Yedi Milenyum probleminden şimdiye kadar yalnız Poincaré sanısı çözüldü.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Akış zamanı $t$', min: 0, max: 10, value: 0 },
+        view: (t) => {
+          const a = 0.35 * Math.exp(-0.18 * t);
+          const b = 0.2 * Math.exp(-0.5 * t);
+          const rad = (th: number) => 1 + a * Math.cos(3 * th) + b * Math.cos(5 * th + 1);
+          return {
+            t: 'plot',
+            x: [-1.7, 1.7],
+            y: [-1.7, 1.7],
+            bare: true,
+            equal: true,
+            curves: [
+              { p: oval(0, 0, 1, 1), t: [0, TAU], tone: 'dim', dash: true },
+              { p: (th) => [rad(th) * Math.cos(th), rad(th) * Math.sin(th)], t: [0, TAU], tone: 'acc' },
+            ],
+          };
+        },
+        caption: (t) => (t < 10 ? `$t = ${t}$: çıkıntılar düzleşiyor (2 boyutlu benzeri).` : 'Şekil yuvarlaklaştı.'),
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Adı hâlâ "sanı" ama artık ispatlı bir **teorem**dir. Adını gelenek korur.\n\nŞaşırtıcı olan şu: aynı sorunun 5 ve daha yüksek boyutlu sürümü 1961\'de, 4 boyutlu sürümü 1982\'de çözüldü. En zoru 3 boyuttu.',
+      viz: {
+        t: 'numline',
+        min: 1950,
+        max: 2010,
+        step: 10,
+        marks: [
+          { x: 1961, label: '5+ boyut', tone: 'info' },
+          { x: 1982, label: '4 boyut', tone: 'info' },
+          { x: 2003, label: '3 boyut', tone: 'acc' },
+        ],
+      },
     },
     {
       k: 'quiz',
@@ -286,6 +520,24 @@ const poincare: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Basit bağlantılı: her ilmek büzülür.\n- Poincaré (1904): kapalı, basit bağlantılı 3 boyutlu uzay 3 boyutlu küredir.\n- Perelman (2002–2003) ispatladı; tek çözülmüş Milenyum problemi.\n\nKarıştırma: **3 boyutlu küre**, içi dolu top değildir; 4 boyutlu bir topun sınırıdır.',
+      viz: {
+        t: 'plot',
+        x: [-7, 7],
+        y: [-3.3, 3],
+        bare: true,
+        equal: true,
+        areas: [{ f: (x) => Math.sqrt(Math.max(0, 6.25 - (x + 4) ** 2)), g: (x) => -Math.sqrt(Math.max(0, 6.25 - (x + 4) ** 2)), from: -6.5, to: -1.5, tone: 'info' }],
+        curves: [
+          { p: oval(-4, 0.9, 0.7, 0.28), t: [0, TAU], tone: 'acc', arrow: true },
+          { p: oval(3.6, 0, 3, 1.8), t: [0, TAU], tone: 'info' },
+          { p: oval(3.6, 0, 1.1, 0.45), t: [0, TAU], tone: 'info' },
+          { p: oval(3.6, 0, 1.45, 0.8), t: [0, TAU], tone: 'err' },
+        ],
+        texts: [
+          { at: [-4, -3], s: 'büzülür', tone: 'acc' },
+          { at: [3.6, -3], s: 'büzülmez', tone: 'err' },
+        ],
+      },
     },
   ],
   gens: [
@@ -365,6 +617,18 @@ const poincare: Lesson = {
 };
 
 // ---------------------------------------------------------------- Goldbach ve ikiz asallar
+/** POLYA[n]: numbers ≤ n with an odd number of prime factors (with repeats) minus those with an even number */
+const POLYA: number[] = (() => {
+  const out = [0];
+  for (let n = 1; n <= 1000; n++) {
+    let m = n;
+    let k = 0;
+    for (let p = 2; p * p <= m; p++) while (m % p === 0) { m /= p; k++; }
+    if (m > 1) k++;
+    out.push(out[n - 1] + (k % 2 ? 1 : -1));
+  }
+  return out;
+})();
 const goldbach: Lesson = {
   id: 'ileri-goldbach-ikiz',
   goal: 'Goldbach ve ikiz asal sanılarını ifade edebilir, bir çift sayıyı iki asalın toplamı olarak yazabilir ve "denendi" ile "ispatlandı" farkını açıklayabilirsin.',
@@ -373,6 +637,27 @@ const goldbach: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir oyun: çift sayıları iki asalın toplamı olarak yaz.\n\n$4 = 2 + 2$, $6 = 3 + 3$, $8 = 3 + 5$, $10 = 5 + 5 = 3 + 7$, $12 = 5 + 7$.\n\nHep olacak mı? Bir gün yazamadığımız bir çift sayı çıkar mı?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çift sayı', min: 4, max: 40, step: 2, value: 20 },
+        view: (N) => {
+          const [p, q] = goldbachPairs(N).slice(-1)[0];
+          return {
+            t: 'numline',
+            min: 0,
+            max: 40,
+            step: 2,
+            labelEvery: 5,
+            marks: [{ x: N, label: `${N}`, tone: 'warn' }],
+            jumps: [
+              { from: 0, to: p, label: `${p}`, tone: 'acc' },
+              { from: p, to: N, label: `${q}`, tone: 'info' },
+            ],
+          };
+        },
+        caption: (N) => `$${N} = ${goldbachPairs(N).map(([p, q]) => `${p} + ${q}`).join(' = ')}$`,
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -386,7 +671,15 @@ const goldbach: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Bilgisayarlar sanıyı yaklaşık $4 \\cdot 10^{18}$\'e kadar her çift sayı için denedi: hiçbir karşı örnek çıkmadı. Ama bu bir ispat değildir.\n\nDaha zayıf bir sürüm ispatlandı: $5$\'ten büyük her tek sayı **üç** asalın toplamıdır (Helfgott, 2013).',
+      text: 'Bilgisayarlar sanıyı yaklaşık $4 \\cdot 10^{18}$\'e kadar her çift sayı için denedi: hiçbir karşı örnek çıkmadı. Ama bu bir ispat değildir. Tahtada $200$\'e kadar her çift sayının kaç biçimde yazıldığı var: hiçbiri $0$ değil.\n\nDaha zayıf bir sürüm ispatlandı: $5$\'ten büyük her tek sayı **üç** asalın toplamıdır (Helfgott, 2013).',
+      viz: {
+        t: 'plot',
+        x: [0, 204],
+        y: [0, 15],
+        pts: Array.from({ length: 99 }, (_, i) => ({ x: 4 + 2 * i, y: goldbachPairs(4 + 2 * i).length, tone: 'acc' as const })),
+        xLabel: 'çift sayı',
+        yLabel: 'yazılış sayısı',
+      },
     },
     {
       k: 'quiz',
@@ -398,6 +691,11 @@ const goldbach: Lesson = {
     {
       k: 'example',
       text: '$30$ kaç farklı biçimde iki asalın toplamıdır? ($p \\le q$ al: $7 + 23$ ile $23 + 7$ aynı sayılır.)',
+      viz: {
+        t: 'table',
+        head: ['$p$', '$30 - p$', 'İkisi de asal mı?'],
+        rows: [2, 3, 5, 7, 11, 13].map((p) => [`$${p}$`, `$${30 - p}$`, isPrime(30 - p) ? { s: 'Evet', tone: 'ok' as const } : 'Hayır']),
+      },
       lines: [
         '$p \\le 15$ olan asalları dene: $2, 3, 5, 7, 11, 13$',
         '$30 - 2 = 28$ (asal değil), $30 - 3 = 27$ (asal değil)',
@@ -410,13 +708,28 @@ const goldbach: Lesson = {
       k: 'input',
       text: '$40$ sayısı kaç farklı biçimde iki asalın toplamı olarak yazılır? ($p \\le q$)',
       answer: 3,
+      viz: {
+        t: 'table',
+        head: ['$p$', '$3$', '$5$', '$7$', '$11$', '$13$', '$17$', '$19$'],
+        rows: [['40−p', '$37$', '$35$', '$33$', '$29$', '$27$', '$23$', '$21$']],
+      },
       hints: ['$p \\le 20$ olan asalları dene ve $40 - p$\'nin asal olup olmadığına bak.', 'Asallar: $3, 5, 7, 11, 13, 17, 19$. Hangilerinde $40 - p$ de asal?'],
       solution: '$3 + 37$, $11 + 29$, $17 + 23$. Ötekiler: $35$, $33$, $27$, $21$ asal değil. Yanıt: $3$.',
     },
     {
       k: 'explain',
-      text: 'Farkı $2$ olan iki asala **ikiz asallar** denir: $(3, 5)$, $(5, 7)$, $(11, 13)$, $(17, 19)$, $(29, 31)$, $(41, 43)$.\n\n**İkiz asal sanısı**: sonsuz çok ikiz asal çifti vardır. Bu da ispatlanmadı.',
+      text: 'Farkı $2$ olan iki asala **ikiz asallar** denir: $(3, 5)$, $(5, 7)$, $(11, 13)$, $(17, 19)$, $(29, 31)$, $(41, 43)$. Tabloda ikizler ayrı renkte.\n\n**İkiz asal sanısı**: sonsuz çok ikiz asal çifti vardır. Bu da ispatlanmadı.',
       rule: 'İkiz asal sanısı (ispatlanmadı): farkı 2 olan sonsuz çok asal çifti vardır.',
+      viz: {
+        t: 'table',
+        rows: [0, 1, 2, 3, 4].map((r) =>
+          Array.from({ length: 10 }, (_, c) => {
+            const n = 10 * r + c + 1;
+            if (!isPrime(n)) return `${n}`;
+            return { s: `${n}`, tone: isPrime(n - 2) || isPrime(n + 2) ? ('acc' as const) : ('info' as const) };
+          }),
+        ),
+      },
     },
     {
       k: 'example',
@@ -433,7 +746,15 @@ const goldbach: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Milyarlarca örnek bile ispat değildir. Pólya\'nın sayılarla ilgili bir sanısı yüz milyonlarca sayıda doğru çıktı; sonra yaklaşık 900 milyonda bir karşı örnek bulundu.\n\nSonsuz çok sayı için yalnız ispat kesinlik verir.',
+      text: 'Milyarlarca örnek bile ispat değildir. Pólya\'nın sayılarla ilgili bir sanısı yüz milyonlarca sayıda doğru çıktı; sonra yaklaşık 900 milyonda bir karşı örnek bulundu. Tahtada: tek sayıda asal çarpanlı sayılar, çift sayıda olanlardan $1000$\'e kadar hiç az kalmıyor.\n\nSonsuz çok sayı için yalnız ispat kesinlik verir.',
+      viz: {
+        t: 'plot',
+        x: [0, 1000],
+        y: [-4, 30],
+        fns: [{ f: (x) => POLYA[Math.max(2, Math.min(1000, Math.floor(x)))], from: 2, to: 1000, label: 'tek − çift (n\'ye kadar)', tone: 'acc' }],
+        hlines: [0],
+        xLabel: 'n',
+      },
     },
     {
       k: 'quiz',
@@ -458,6 +779,15 @@ const goldbach: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Goldbach: $2$\'den büyük her çift sayı iki asalın toplamı mı? Sanı.\n- İkiz asallar sonsuz mu? Sanı. Zhang: farkı $246$\'dan küçük sonsuz çift var (ispat).\n- $(3, 5)$ dışındaki ikizler $6k \\pm 1$ biçimindedir.\n\nKarıştırma: **çok denendi** ile **ispatlandı** aynı şey değildir.',
+      viz: {
+        t: 'table',
+        head: ['$k$', '$6k - 1$', '$6k$', '$6k + 1$'],
+        rows: [1, 2, 3, 4, 5, 6, 7].map((k) => {
+          const twin = isPrime(6 * k - 1) && isPrime(6 * k + 1);
+          const cell = (n: number) => (isPrime(n) ? { s: `$${n}$`, tone: twin ? ('acc' as const) : ('info' as const) } : `$${n}$`);
+          return [`$${k}$`, cell(6 * k - 1), `$${6 * k}$`, cell(6 * k + 1)];
+        }),
+      },
     },
   ],
   gens: [
@@ -512,6 +842,8 @@ const goldbach: Lesson = {
 
 // ---------------------------------------------------------------- Collatz sanısı
 const WALK27 = collatz(27);
+const WALK6 = collatz(6);
+const WALK7 = collatz(7);
 
 const collatzL: Lesson = {
   id: 'ileri-collatz',
@@ -521,6 +853,21 @@ const collatzL: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir sayı seç. Çiftse yarıya böl; tekse $3$ ile çarp, $1$ ekle. Sonuçla aynı şeyi yap.\n\n$6 \\to 3 \\to 10 \\to 5 \\to 16 \\to 8 \\to 4 \\to 2 \\to 1$\n\n$1$\'e vardın. Her sayı $1$\'e varır mı?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 0, max: 8, value: 0 },
+        view: (k) => ({
+          t: 'plot',
+          x: [0, 8.5],
+          y: [0, 18],
+          segs: WALK6.slice(1, k + 1).map((v, i) => ({ a: [i, WALK6[i]] as [number, number], b: [i + 1, v] as [number, number], tone: 'acc' as const })),
+          pts: WALK6.slice(0, k + 1).map((v, i) => ({ x: i, y: v, tone: i === k ? ('warn' as const) : ('acc' as const), label: i === k ? `${v}` : undefined })),
+          xLabel: 'adım',
+          yLabel: 'değer',
+        }),
+        caption: (k) => (k === 0 ? 'Başlangıç: $6$' : `${k}. adım: $${WALK6[k - 1]} \\to ${WALK6[k]}$ (${WALK6[k - 1] % 2 ? 'tek: $3n + 1$' : 'çift: yarıya böl'})`),
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -540,6 +887,27 @@ const collatzL: Lesson = {
       k: 'explain',
       text: '**Collatz sanısı**: hangi pozitif tam sayıdan başlarsan başla, sonunda $1$\'e varırsın.\n\nBilgisayarlar $10^{20}$\'yi aşan bütün başlangıç sayılarını denedi; hepsi $1$\'e vardı. İspat yok.',
       rule: 'Collatz sanısı (ispatlanmadı): her pozitif tam sayı, kural tekrarlanınca sonunda $1$\'e varır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Başlangıç $n$', min: 10, max: 40, value: 27 },
+        view: (n) => {
+          const w = collatz(n);
+          const top = Math.max(...w);
+          return {
+            t: 'plot',
+            x: [0, w.length],
+            y: [0, top * 1.12],
+            segs: w.slice(1).map((v, i) => ({ a: [i, w[i]] as [number, number], b: [i + 1, v] as [number, number], tone: 'acc' as const })),
+            pts: [{ x: w.indexOf(top), y: top, label: `${top}`, tone: 'warn' }],
+            xLabel: 'adım',
+            yLabel: 'değer',
+          };
+        },
+        caption: (n) => {
+          const w = collatz(n);
+          return `$${n}$: $${w.length - 1}$ adımda $1$\'e varır; en büyük değer $${tex(Math.max(...w))}$.`;
+        },
+      },
     },
     {
       k: 'quiz',
@@ -551,6 +919,15 @@ const collatzL: Lesson = {
     {
       k: 'example',
       text: '$7$\'den başla. Adım sayısını ve ulaşılan en büyük değeri bul.',
+      viz: {
+        t: 'plot',
+        x: [0, 16.5],
+        y: [0, 58],
+        segs: WALK7.slice(1).map((v, i) => ({ a: [i, WALK7[i]] as [number, number], b: [i + 1, v] as [number, number], tone: 'acc' as const })),
+        pts: WALK7.map((v, i) => ({ x: i, y: v, tone: v === 52 ? ('warn' as const) : ('acc' as const), label: v === 52 || i === 0 ? `${v}` : undefined })),
+        xLabel: 'adım',
+        yLabel: 'değer',
+      },
       lines: [
         '$7 \\to 22 \\to 11 \\to 34 \\to 17$ (4 adım)',
         '$17 \\to 52 \\to 26 \\to 13 \\to 40$ (8 adım)',
@@ -562,6 +939,26 @@ const collatzL: Lesson = {
     {
       k: 'input',
       text: '$9$\'dan başlayınca kaç adımda $1$\'e varılır? (İpucu: yol bir yerde $7$\'ye uğrar.)',
+      viz: {
+        t: 'plot',
+        x: [0, 6],
+        y: [0, 32],
+        segs: [
+          { a: [0, 9], b: [1, 28], tone: 'acc' },
+          { a: [1, 28], b: [2, 14], tone: 'acc' },
+          { a: [2, 14], b: [3, 7], tone: 'acc' },
+          { a: [3, 7], b: [5.5, 7], tone: 'dim', dash: true },
+        ],
+        pts: [
+          { x: 0, y: 9, label: '9', tone: 'acc' },
+          { x: 1, y: 28, label: '28', tone: 'acc' },
+          { x: 2, y: 14, label: '14', tone: 'acc' },
+          { x: 3, y: 7, label: '7', tone: 'warn' },
+        ],
+        texts: [{ at: [4.4, 11], s: '7\'den sonrası?', tone: 'warn' }],
+        xLabel: 'adım',
+        hideNums: ['y'],
+      },
       answer: 19,
       hints: ['$9 \\to 28 \\to 14 \\to 7$: 3 adım.', '$7$\'den $1$\'e $16$ adım sürdüğünü örnekte bulduk.'],
       solution: '$9 \\to 28 \\to 14 \\to 7$ (3 adım), sonra $7$\'den $16$ adım. Toplam $3 + 16 = 19$.',
@@ -569,6 +966,23 @@ const collatzL: Lesson = {
     {
       k: 'example',
       text: 'Kısmi ispat: $4k + 1$ biçimindeki her sayı ($k \\ge 1$), üç adımda kendinden küçük bir sayıya iner.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$k$', min: 1, max: 20, value: 1 },
+        view: (k) => ({
+          t: 'chart',
+          kind: 'bar',
+          yMax: 250,
+          data: [
+            { label: 'n = 4k + 1', value: 4 * k + 1, tone: 'acc' },
+            { label: '3n + 1', value: 12 * k + 4, tone: 'dim' },
+            { label: 'yarısı', value: 6 * k + 2, tone: 'dim' },
+            { label: 'yine yarısı', value: 3 * k + 1, tone: 'ok' },
+          ],
+        }),
+        caption: (k) => `$k = ${k}$: $${4 * k + 1} \\to ${12 * k + 4} \\to ${6 * k + 2} \\to ${3 * k + 1}$ ve $${3 * k + 1} < ${4 * k + 1}$.`,
+        play: true,
+      },
       lines: [
         '$n = 4k + 1$ tektir: $3n + 1 = 12k + 4$',
         '$12k + 4$ çift: yarısı $6k + 2$',
@@ -581,7 +995,13 @@ const collatzL: Lesson = {
     {
       k: 'explain',
       tag: 'dikkat',
-      text: 'Yol tahmin edilemez: $27$ önce $9232$\'ye çıkar, $28$ ise $18$ adımda biter. Komşu sayıların yolları bambaşka olabilir.\n\n2019\'da Terence Tao "neredeyse bütün" sayıların çok küçük değerlere indiğini ispatladı. "Neredeyse bütün" ile "bütün" arasındaki fark hâlâ açıktır.',
+      text: 'Yol tahmin edilemez: $27$ önce $9232$\'ye çıkar, $28$ ise $18$ adımda biter. Tahtada $20$–$32$ arası sayıların adım sayıları. Komşu sayıların yolları bambaşka olabilir.\n\n2019\'da Terence Tao "neredeyse bütün" sayıların çok küçük değerlere indiğini ispatladı. "Neredeyse bütün" ile "bütün" arasındaki fark hâlâ açıktır.',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        title: 'Adım sayısı',
+        data: Array.from({ length: 13 }, (_, i) => ({ label: `${20 + i}`, value: collatz(20 + i).length - 1, tone: i === 7 ? ('acc' as const) : i === 8 ? ('info' as const) : undefined })),
+      },
     },
     {
       k: 'quiz',
@@ -605,7 +1025,18 @@ const collatzL: Lesson = {
     {
       k: 'explain',
       tag: 'ozet',
-      text: '- Kural: çiftse $n / 2$, tekse $3n + 1$.\n- Sanı: her sayı $1$\'e varır. Çok büyük sınıra kadar denendi, ispat yok.\n- $4k + 1$ biçimindeki sayılar üç adımda küçülür; zorluk $4k + 3$\'tedir.\n\nKarıştırma: **adım sayısı** (ok sayısı) ile **yoldaki sayı adedi** bir farklıdır.',
+      text: '- Kural: çiftse $n / 2$, tekse $3n + 1$.\n- Sanı: her sayı $1$\'e varır. Çok büyük sınıra kadar denendi, ispat yok.\n- $4k + 1$ biçimindeki sayılar üç adımda küçülür; zorluk $4k + 3$\'tedir.\n\nKarıştırma: **adım sayısı** (ok sayısı) ile **yoldaki sayı adedi** bir farklıdır.\n\nTahtada $1$\'e varan sayıların ağacından bir parça.',
+      viz: {
+        t: 'tree',
+        root: {
+          label: '1',
+          tone: 'acc',
+          kids: [{ label: '16', edge: '8, 4, 2', kids: [
+            { label: '5', kids: [{ label: '10', kids: [{ label: '3' }, { label: '20' }] }] },
+            { label: '32', kids: [{ label: '64' }] },
+          ] }],
+        },
+      },
     },
   ],
   gens: [
@@ -659,6 +1090,10 @@ const collatzL: Lesson = {
 
 // ---------------------------------------------------------------- Asal sayılar teoremi
 const piCount = (x: number) => primesUpTo(Math.floor(x)).length;
+const FACT = [1, 1, 2, 6, 24, 120, 720, 5040];
+/** π(10^k) for k = 1 … 10 */
+const PI_POW = [4, 25, 168, 1229, 9592, 78498, 664579, 5761455, 50847534, 455052511];
+const piRatio = (k: number) => PI_POW[k - 1] / (10 ** k / Math.log(10 ** k));
 
 const asalSayma: Lesson = {
   id: 'ileri-asal-sayma',
@@ -671,8 +1106,8 @@ const asalSayma: Lesson = {
       viz: {
         t: 'chart',
         kind: 'bar',
-        title: 'Her yüzlük dilimde asal sayısı',
-        data: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((h) => ({ label: `${(h - 1) * 100 + 1}–${h * 100}`, value: piCount(h * 100) - piCount((h - 1) * 100) })),
+        title: 'Yüzlük dilimlerde asal sayısı (dilimin sonu)',
+        data: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((h) => ({ label: `${h * 100}`, value: piCount(h * 100) - piCount((h - 1) * 100) })),
       },
     },
     {
@@ -688,6 +1123,22 @@ const asalSayma: Lesson = {
     {
       k: 'explain',
       text: '**Asal sayılar teoremi**: $x$ büyüdükçe $\\pi(x)$, $\\frac{x}{\\ln x}$\'e oranca yaklaşır ($\\ln$: $e$ tabanlı logaritma):\n\n$$\\frac{\\pi(x)}{x / \\ln x} \\to 1$$\n\nYani $x$ yakınında yaklaşık her $\\ln x$ sayıdan biri asaldır.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$x = 10^k$, $k$', min: 1, max: 10, value: 6 },
+        view: (k) => ({
+          t: 'plot',
+          x: [0.5, 10.5],
+          y: [0.85, 1.2],
+          hlines: [1],
+          segs: Array.from({ length: k - 1 }, (_, i) => ({ a: [i + 1, piRatio(i + 1)] as [number, number], b: [i + 2, piRatio(i + 2)] as [number, number], tone: 'acc' as const })),
+          pts: Array.from({ length: k }, (_, i) => ({ x: i + 1, y: piRatio(i + 1), tone: i === k - 1 ? ('warn' as const) : ('acc' as const) })),
+          xLabel: 'k',
+          yLabel: 'oran',
+        }),
+        caption: (k) => `$x = 10^{${k}}$: $\\pi(x) = ${tex(PI_POW[k - 1])}$, oran $\\approx ${tex(Math.round(piRatio(k) * 1000) / 1000)}$`,
+        play: true,
+      },
       rule: 'Asal sayılar teoremi: $\\pi(x) \\approx \\frac{x}{\\ln x}$; oranları $x$ büyüdükçe $1$\'e yaklaşır.',
     },
     {
@@ -700,6 +1151,22 @@ const asalSayma: Lesson = {
     {
       k: 'example',
       text: 'İspat: asallar arasında istediğin kadar uzun boşluk vardır. $n = 5$ için art arda 4 asal olmayan sayı bul.',
+      viz: {
+        t: 'dyn',
+        param: { label: '$n$', min: 3, max: 7, value: 5 },
+        view: (n) => {
+          const f = FACT[n];
+          return {
+            t: 'numline',
+            min: f,
+            max: f + n + 1,
+            labelEvery: 1,
+            marks: Array.from({ length: n - 1 }, (_, i) => ({ x: f + i + 2, label: `÷${i + 2}`, tone: 'err' as const })),
+            ranges: [{ from: f + 2, to: f + n, tone: 'err' }],
+          };
+        },
+        caption: (n) => `$${n}! = ${tex(FACT[n])}$. $${tex(FACT[n] + 2)}$ ile $${tex(FACT[n] + n)}$ arasındaki $${n - 1}$ sayının hiçbiri asal değil.`,
+      },
       lines: [
         '$5! = 120$. Şu sayılara bak: $122, 123, 124, 125$',
         '$122 = 5! + 2$: $2$ hem $5!$\'i hem $2$\'yi böler, demek ki $122$\'yi böler.',
@@ -713,6 +1180,13 @@ const asalSayma: Lesson = {
       text: '$\\pi(30)$ kaçtır?',
       answer: 10,
       hints: ['$\\pi(20) = 8$ olduğunu biliyorsun.', '$21$ ile $30$ arasındaki asallar hangileri?'],
+      viz: {
+        t: 'table',
+        rows: [0, 1, 2].map((r) => Array.from({ length: 10 }, (_, c) => {
+          const n = 10 * r + c + 1;
+          return n <= 20 && isPrime(n) ? { s: `${n}`, tone: 'ok' as const } : `${n}`;
+        })),
+      },
       solution: '$20$\'ye kadar $8$ asal var. $21$–$30$ arasında $23$ ve $29$ asaldır. $\\pi(30) = 10$.',
     },
     {
@@ -732,6 +1206,11 @@ const asalSayma: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Teorem oranın $1$\'e gittiğini söyler, farkın $0$\'a gittiğini değil. $\\pi(x) - \\frac{x}{\\ln x}$ farkı büyüyebilir; yalnız $\\pi(x)$\'e göre küçük kalır.\n\nFarkın ne kadar büyüyebileceği sorusu, Riemann hipoteziyle bağlantılıdır.',
+      viz: {
+        t: 'table',
+        head: ['$x$', '$\\pi(x) - \\frac{x}{\\ln x}$', 'Oran'],
+        rows: [2, 4, 6, 8, 10].map((k) => [`$10^{${k}}$`, { s: `$\\approx ${tex(Math.round(PI_POW[k - 1] - 10 ** k / Math.log(10 ** k)))}$`, tone: 'err' as const }, { s: `$\\approx ${tex(Math.round(piRatio(k) * 1000) / 1000)}$`, tone: 'ok' as const }]),
+      },
     },
     {
       k: 'quiz',
@@ -745,7 +1224,16 @@ const asalSayma: Lesson = {
       tag: 'tarih',
       when: '1896',
       who: 'Jacques Hadamard ve Charles de la Vallée Poussin',
-      text: 'Gauss gençliğinde asal tabloları inceleyip $x$ yakınında asal yoğunluğunun yaklaşık $\\frac{1}{\\ln x}$ olduğunu tahmin etti. Legendre de benzer bir formül önerdi.\n\nİspatı 1896\'da Hadamard ve de la Vallée Poussin birbirinden habersiz yaptı. İkisi de Riemann\'ın zeta fonksiyonunu kullandı.',
+      text: 'Gauss gençliğinde asal tabloları inceleyip $x$ yakınında asal yoğunluğunun yaklaşık $\\frac{1}{\\ln x}$ olduğunu tahmin etti. Legendre de benzer bir formül önerdi.\n\nİspatı 1896\'da Hadamard ve de la Vallée Poussin birbirinden habersiz yaptı. İkisi de Riemann\'ın zeta fonksiyonunu kullandı.\n\nTahtada: bin sayılık dilimlerde asal oranı ve $\\frac{1}{\\ln x}$.',
+      viz: {
+        t: 'plot',
+        x: [0, 20],
+        y: [0, 0.2],
+        fns: [{ f: (t) => 1 / Math.log(1000 * t), from: 0.4, to: 20, label: '1 / ln x', tone: 'info' }],
+        pts: Array.from({ length: 20 }, (_, j) => ({ x: j + 0.5, y: (piTab(1000 * (j + 1)) - piTab(1000 * j)) / 1000, tone: 'acc' as const })),
+        xLabel: 'x (bin)',
+        legend: 'tr',
+      },
     },
     {
       k: 'explain',
@@ -826,6 +1314,16 @@ const asalSayma: Lesson = {
 // ---------------------------------------------------------------- Riemann hipotezi
 // imaginary parts of the first nontrivial zeros (rounded)
 const ZEROS = [14.13, 21.02, 25.01, 30.42, 32.94];
+// imaginary parts of the first ten nontrivial zeros
+const ZEROS10 = [14.1347, 21.022, 25.0109, 30.4249, 32.9351, 37.5862, 40.9187, 43.3271, 48.0052, 49.7738];
+const zetaPart = (s: number, n: number) => {
+  let t = 0;
+  for (let i = 1; i <= n; i++) t += 1 / i ** s;
+  return t;
+};
+const EULER_P = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
+const eulerPart = (k: number) => EULER_P.slice(0, k).reduce((m, p) => m / (1 - p ** -2), 1);
+const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
 const riemann: Lesson = {
   id: 'ileri-riemann',
@@ -834,11 +1332,42 @@ const riemann: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Asal sayılar teoremi $\\pi(x) \\approx \\frac{x}{\\ln x}$ der. Ama bu yaklaşım ne kadar hatalı? Hata hangi hızla büyüyor?\n\n1859\'da Riemann bu sorunun anahtarının bir fonksiyonun **sıfırlarında** (değerini $0$ yapan girdilerde) saklı olduğunu gösterdi.',
+      text: 'Asal sayılar teoremi $\\pi(x) \\approx \\frac{x}{\\ln x}$ der. Ama bu yaklaşım ne kadar hatalı? Hata hangi hızla büyüyor?\n\n1859\'da Riemann bu sorunun anahtarının bir fonksiyonun **sıfırlarında** (değerini $0$ yapan girdilerde) saklı olduğunu gösterdi. Tahtada boyalı şerit bu hatadır.',
+      viz: {
+        t: 'plot',
+        x: [0, 1000],
+        y: [0, 180],
+        fns: [
+          { f: (x) => piTab(x), label: 'π(x)', tone: 'acc' },
+          { f: (x) => x / Math.log(x), from: 3, to: 1000, label: 'x / ln x', tone: 'info', dash: true },
+        ],
+        area: { f: (x) => piTab(x), g: (x) => x / Math.log(x), from: 3, to: 1000, tone: 'err' },
+      },
     },
     {
       k: 'explain',
       text: '**Zeta fonksiyonu**: $s > 1$ için\n\n$$\\zeta(s) = 1 + \\frac{1}{2^s} + \\frac{1}{3^s} + \\frac{1}{4^s} + \\dots$$\n\n$\\zeta$ "zeta" diye okunur. Basel problemini hatırla: $\\zeta(2) = \\frac{\\pi^2}{6}$. $s \\le 1$ için bu toplam sonsuza gider.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Terim sayısı $n$', min: 1, max: 40, value: 40 },
+        view: (n) => ({
+          t: 'plot',
+          x: [0, 41],
+          y: [0, 4.6],
+          hlines: [Math.PI ** 2 / 6],
+          pts: [
+            ...Array.from({ length: n }, (_, i) => ({ x: i + 1, y: zetaPart(2, i + 1), tone: 'acc' as const })),
+            ...Array.from({ length: n }, (_, i) => ({ x: i + 1, y: zetaPart(1, i + 1), tone: 'err' as const })),
+          ],
+          texts: [
+            { at: [34, 1.3], s: 's = 2', tone: 'acc' },
+            { at: [34, 4.3], s: 's = 1', tone: 'err' },
+          ],
+          xLabel: 'n',
+        }),
+        caption: (n) => `$${n}$ terim: $s = 2$ için $\\approx ${tex(round3(zetaPart(2, n)))}$, $s = 1$ için $\\approx ${tex(round3(zetaPart(1, n)))}$`,
+        play: true,
+      },
       rule: 'Zeta fonksiyonu: $\\zeta(s) = \\sum_{n=1}^{\\infty} \\frac{1}{n^s}$ ($s > 1$).',
     },
     {
@@ -851,6 +1380,20 @@ const riemann: Lesson = {
     {
       k: 'example',
       text: 'İspat fikri (Euler çarpımı): $\\zeta(s) = \\frac{1}{1 - 2^{-s}} \\cdot \\frac{1}{1 - 3^{-s}} \\cdot \\frac{1}{1 - 5^{-s}} \\cdots$ (her asal için bir çarpan).',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Asal sayısı', min: 1, max: 10, value: 10 },
+        view: (k) => ({
+          t: 'plot',
+          x: [0, 10.5],
+          y: [1.2, 1.7],
+          hlines: [Math.PI ** 2 / 6],
+          pts: Array.from({ length: k }, (_, i) => ({ x: i + 1, y: eulerPart(i + 1), tone: i === k - 1 ? ('warn' as const) : ('acc' as const), label: i === k - 1 ? `${EULER_P[i]}` : undefined })),
+          xLabel: 'çarpan sayısı',
+        }),
+        caption: (k) => `$s = 2$, $${EULER_P[k - 1]}$\'${['ye', 'e', 'e', 'ye', 'e', 'e', 'ye', 'a', 'e', 'a'][k - 1]} kadar asallar: çarpım $\\approx ${tex(round3(eulerPart(k)))}$; kesikli çizgi $\\zeta(2)$.`,
+        play: true,
+      },
       lines: [
         'Geometrik seri: $\\frac{1}{1 - 2^{-s}} = 1 + \\frac{1}{2^s} + \\frac{1}{4^s} + \\frac{1}{8^s} + \\dots$',
         'Aynısı $3$ için: $1 + \\frac{1}{3^s} + \\frac{1}{9^s} + \\dots$',
@@ -862,6 +1405,19 @@ const riemann: Lesson = {
     {
       k: 'explain',
       text: 'Toplam formülü yalnız $s > 1$\'de çalışır. Ama zeta, karmaşık sayılara (gerçel kısım ve $i$\'li kısım) tek bir biçimde uzatılabilir.\n\nBenzeri: $1 + x + x^2 + \\dots = \\frac{1}{1 - x}$ yalnız $|x| < 1$\'de doğrudur. Sağ taraf ise $x = 2$\'de de anlamlıdır: $-1$.',
+      viz: {
+        t: 'plot',
+        x: [-2, 3],
+        y: [-4, 7],
+        vlines: [-1, 1],
+        fns: [
+          { f: (x) => 1 / (1 - x), from: -2, to: 0.86, tone: 'acc', label: '1 / (1 − x)' },
+          { f: (x) => 1 / (1 - x), from: 1.25, to: 3, tone: 'acc' },
+          { f: (x) => (1 - x ** 7) / (1 - x), from: -1.25, to: 1.05, tone: 'info', dash: true, label: '1 + x + … + x⁶' },
+        ],
+        pts: [{ x: 2, y: -1, label: '(2, −1)', tone: 'warn' }],
+        legend: 'bl',
+      },
       rule: 'Zeta fonksiyonu, toplamın anlamsız olduğu yerlerde de tek bir biçimde tanımlanabilir (analitik devam).',
     },
     {
@@ -869,6 +1425,13 @@ const riemann: Lesson = {
       text: 'Uzatılmış zeta, $s = -2, -4, -6, \\dots$ noktalarında $0$ olur. Bunlara **aşikâr sıfırlar** denir. Beşinci aşikâr sıfır kaçtır?',
       answer: -10,
       hints: ['Aşikâr sıfırlar negatif çift sayılardır.'],
+      viz: {
+        t: 'numline',
+        min: -12,
+        max: 1,
+        labelEvery: 2,
+        marks: [-2, -4, -6].map((x) => ({ x, tone: 'info' as const })),
+      },
       solution: '$-2, -4, -6, -8, -10$. Beşincisi $-10$.',
     },
     {
@@ -895,6 +1458,22 @@ const riemann: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Hipotez aşikâr sıfırlarla ilgili değildir; onlar zaten bilinir.\n\nİlk on trilyonlarca aşikâr olmayan sıfırın doğru üzerinde olduğu bilgisayarla denetlendi. Sonsuz çok sıfır var; bu yüzden deneme ispat değildir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sıfır sayısı', min: 1, max: 10, value: 10 },
+        view: (n) => ({
+          t: 'plot',
+          x: [-1, 2],
+          y: [0, 56],
+          vlines: [0.5],
+          area: { f: () => 56, g: () => 0, from: 0, to: 1, tone: 'info' },
+          pts: ZEROS10.slice(0, n).map((t, i) => ({ x: 0.5, y: t, tone: i === n - 1 ? ('warn' as const) : ('acc' as const), label: i === n - 1 ? `½ + ${tr(Math.round(t * 100) / 100)}i` : undefined })),
+          xLabel: 'gerçel kısım',
+          yLabel: 'sanal kısım',
+        }),
+        caption: (n) => `İlk $${n}$ sıfır: hepsi $\\frac{1}{2}$ doğrusunda. Ama sonsuz çok sıfır var.`,
+        play: true,
+      },
     },
     {
       k: 'quiz',
@@ -919,6 +1498,22 @@ const riemann: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- $\\zeta(s) = \\sum \\frac{1}{n^s}$; Euler çarpımı onu asallara bağlar.\n- Aşikâr sıfırlar: $-2, -4, -6, \\dots$\n- Hipotez: öteki bütün sıfırların gerçel kısmı $\\frac{1}{2}$. İspatlanmadı.\n\nKarıştırma: **kritik şerit** (gerçel kısım $0$–$1$ arası) bilinir; **kritik doğru** (tam $\\frac{1}{2}$) iddiadır.',
+      viz: {
+        t: 'plot',
+        x: [-7, 3],
+        y: [-35, 35],
+        hideNums: ['y'],
+        area: { f: () => 35, g: () => -35, from: 0, to: 1, tone: 'info' },
+        vlines: [0.5],
+        pts: [
+          ...[-2, -4, -6].map((x) => ({ x, y: 0, tone: 'info' as const })),
+          ...ZEROS.flatMap((t) => [{ x: 0.5, y: t, tone: 'acc' as const }, { x: 0.5, y: -t, tone: 'acc' as const }]),
+        ],
+        texts: [
+          { at: [-4, 12], s: 'aşikâr sıfırlar', tone: 'info' },
+          { at: [1.9, -20], s: 'şerit', tone: 'info' },
+        ],
+      },
     },
   ],
   gens: [
@@ -1024,6 +1619,17 @@ const runTime = (n: number) => {
   return `yaklaşık ${tr(Math.round(secs / 31557600))} yıl`;
 };
 
+// a solved 4 × 4 sudoku and its 12 checks (4 rows, 4 columns, 4 boxes)
+const SUDOKU = [
+  [1, 2, 3, 4],
+  [3, 4, 1, 2],
+  [2, 1, 4, 3],
+  [4, 3, 2, 1],
+];
+const sudokuCheck = (k: number) => (r: number, c: number) =>
+  k <= 4 ? r === k - 1 : k <= 8 ? c === k - 5 : Math.floor(r / 2) * 2 + Math.floor(c / 2) === k - 9;
+const sudokuName = (k: number) => (k <= 4 ? `${k}. satır` : k <= 8 ? `${k - 4}. sütun` : `${k - 8}. kutu`);
+
 const pnp: Lesson = {
   id: 'ileri-p-np',
   goal: 'P ve NP sınıflarını ayırt edebilir, bir çözümü denetlemenin bulmaktan neden kolay olabileceğini gösterebilir ve P = NP sorusunun şifrelemeye etkisini açıklayabilirsin.',
@@ -1032,10 +1638,31 @@ const pnp: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Arkadaşın dolu bir sudoku getiriyor: "Çözdüm." Doğru mu? Satırlara, sütunlara, kutulara bakarsın; birkaç dakikada denetlersin.\n\nAma boş sudokuyu çözmek saatler sürebilir. Denetlemesi kolay olan her problemi çözmek de kolay mıdır?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Denetim', min: 1, max: 12, value: 1 },
+        view: (k) => ({
+          t: 'table',
+          rows: SUDOKU.map((row, r) => row.map((v, c) => (sudokuCheck(k)(r, c) ? { s: `${v}`, tone: 'ok' as const } : `${v}`))),
+        }),
+        caption: (k) => `${k}. denetim, ${sudokuName(k)}: $1, 2, 3, 4$ hepsi var.${k === 12 ? ' On iki bakışta denetim bitti.' : ''}`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Girdinin büyüklüğü $n$ olsun. Adım sayısı $n^2$, $n^3$ gibi bir **polinomla** sınırlı olan algoritmalara hızlı deriz.\n\nHızlı bir algoritmayla **çözülebilen** problemlerin sınıfına **P** denir. Sıralama ve en kısa yol P\'dedir.',
+      viz: {
+        t: 'plot',
+        x: [0, 12],
+        y: [0, 990],
+        fns: [
+          { f: (n) => n * n, label: 'n²', tone: 'acc' },
+          { f: (n) => n ** 3, label: 'n³', tone: 'info' },
+          { f: (n) => 2 ** n, label: '2ⁿ (üstel)', tone: 'err', dash: true },
+        ],
+        xLabel: 'n',
+      },
       rule: 'P: polinom zamanda (adım sayısı $n^k$ ile sınırlı) çözülebilen problemler.',
     },
     {
@@ -1084,6 +1711,18 @@ const pnp: Lesson = {
       k: 'explain',
       text: '1971\'de Cook şunu gösterdi: bazı NP problemleri "en zor"dur. Biri hızlı çözülürse **bütün** NP problemleri hızlı çözülür. Bunlara **NP-tam** denir.\n\nÖrnekler: büyük sudokular, harita boyama (3 renk), gezgin satıcı problemi (karar sürümü).',
       rule: 'NP-tam bir problem için hızlı algoritma bulunursa $P = NP$ olur.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [2, 0], C: [4, 0], D: [6, 0], E: [0, 4], F: [2, 4], G: [4, 4], H: [6, 4], I: [2, 2], J: [4, 2] },
+        polys: [
+          { p: 'ABIFE', fill: 'acc' },
+          { p: 'IJGF', fill: 'info' },
+          { p: 'BCJI', fill: 'ok' },
+          { p: 'CDHGJ', fill: 'acc' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
+        note: 'Harita boyama: komşu ülkeler farklı renk. 3 renk yetti.',
+      },
     },
     {
       k: 'explain',
@@ -1097,12 +1736,32 @@ const pnp: Lesson = {
           rows: [[`$${n}$`, `$${tex(n ** 3)}$`, n <= 40 ? `$${tex(2 ** n)}$` : `$\\approx ${tex(Math.round((2 ** n / 10 ** Math.floor(Math.log10(2 ** n))) * 100) / 100)} \\cdot 10^{${Math.floor(Math.log10(2 ** n))}}$`]],
         }),
         caption: (n) => `$2^{${n}}$ işlem: ${runTime(n)}. $${n}^3$ işlem: 1 saniyeden az.`,
+        play: true,
       },
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'NP, "polinom olmayan" demek değildir. Ad, İngilizce *nondeterministic polynomial* sözünden gelir.\n\nÇarpanlara ayırmanın NP-tam olduğu da bilinmiyor. Zor görünür ama "en zorlardan" olduğu gösterilmedi.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], P: [-2.1, 0], T: [2.3, 0], X: [0.1, -1] },
+        ellipses: [
+          { c: 'O', rx: 4.2, ry: 2.4, fill: 'info' },
+          { c: 'P', rx: 1.4, ry: 1.2, fill: 'ok' },
+          { c: 'T', rx: 1.3, ry: 1.2, fill: 'err' },
+        ],
+        texts: [
+          { at: [0, 1.9], s: 'NP' },
+          { at: [-2.1, 0], s: 'P' },
+          { at: [2.3, 0], s: 'NP-tam' },
+          { at: [0.1, -1.5], s: 'çarpanlara ayırma?', tone: 'warn' },
+        ],
+        ptTone: { X: 'warn' },
+        hide: ['O', 'P', 'T'],
+        noName: ['X'],
+        note: 'P ≠ NP olsaydı böyle olurdu. Çarpanlara ayırmanın yeri bilinmiyor.',
+      },
     },
     {
       k: 'quiz',
@@ -1121,12 +1780,29 @@ const pnp: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: '- İnternet bankacılığı, bazı problemlerin çözmesinin zor, denetlemesinin kolay olmasına güvenir.\n- Kargo şirketlerinin rota planı ve okulların ders programı NP-tam problemlere dayanır; bu yüzden "yeterince iyi" yaklaşık çözümler kullanılır.',
+      text: '- İnternet bankacılığı, bazı problemlerin çözmesinin zor, denetlemesinin kolay olmasına güvenir.\n- Kargo şirketlerinin rota planı ve okulların ders programı NP-tam problemlere dayanır; bu yüzden "yeterince iyi" yaklaşık çözümler kullanılır.\n\nTahtada ders programı: bağlı iki ders (ortak öğrenci) aynı saate (renge) konamaz.',
+      viz: {
+        t: 'geo',
+        pts: { M: [0, 2], F: [1.73, 1], K: [1.73, -1], T: [0, -2], E: [-1.73, -1], B: [-1.73, 1] },
+        segs: ['MF', 'FK', 'KT', 'TE', 'EB', 'BM', 'FB', 'KE'],
+        ptTone: { M: 'acc', T: 'acc', F: 'info', E: 'info', K: 'ok', B: 'ok' },
+        note: 'M: matematik, F: fizik, K: kimya, T: tarih, E: edebiyat, B: biyoloji. 3 saat yetiyor.',
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- P: hızlı çözülebilen; NP: çözümü hızlı denetlenebilen problemler.\n- $P \\subseteq NP$. $P = NP$ mi? Bilinmiyor (Milenyum problemi).\n- NP-tam: biri hızlı çözülürse hepsi çözülür.\n\nKarıştırma: **denetlemek** ile **çözmek** farklı işlerdir.',
+      viz: {
+        t: 'plot',
+        x: [0, 12],
+        y: [0, 400],
+        fns: [
+          { f: (d) => d * d + d, label: 'denetim: d² + d', tone: 'ok' },
+          { f: (d) => 10 ** (d / 2), label: 'bulma: 10^(d/2)', tone: 'err' },
+        ],
+        xLabel: 'd (basamak)',
+      },
     },
   ],
   gens: [
@@ -1191,6 +1867,13 @@ const pnp: Lesson = {
 const godelNum = (seq: number[]) => seq.reduce((s, e, i) => s * PRIME_FIRST[i] ** e, 1);
 const powTex = (seq: number[]) => seq.map((e, i) => `${PRIME_FIRST[i]}^{${e}}`).join(' \\cdot ');
 
+const HALT = [
+  ['✓', '∞', '✓', '✓'],
+  ['∞', '∞', '✓', '∞'],
+  ['✓', '✓', '✓', '∞'],
+  ['∞', '✓', '∞', '∞'],
+];
+
 const godel: Lesson = {
   id: 'ileri-godel',
   goal: 'Hilbert\'in programını, Gödel\'in eksiklik teoremini ve Turing\'in durma problemini doğru ifade edebilir, Gödel numaralamasını kullanabilirsin.',
@@ -1199,15 +1882,62 @@ const godel: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Şu cümleye bak: "Bu cümle yanlıştır."\n\nDoğruysa, söylediği gibi yanlıştır. Yanlışsa, söylediği yanlıştır, yani doğrudur. İkisi de olmuyor. Matematik böyle bir tuzağa düşebilir mi?',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Tur', min: 0, max: 9, value: 0 },
+        view: (v) => ({
+          t: 'geo',
+          pts: { D: [-2.5, 0], Y: [2.5, 0], A: [-1.9, 0.5], B: [1.9, 0.5], C: [1.9, -0.5], E: [-1.9, -0.5] },
+          segs: [
+            { s: 'AB', arrow: true, tone: v % 2 === 0 ? 'acc' : 'dim' },
+            { s: 'CE', arrow: true, tone: v % 2 === 1 ? 'acc' : 'dim' },
+          ],
+          ptTone: { D: v % 2 === 0 ? 'acc' : 'dim', Y: v % 2 === 1 ? 'acc' : 'dim' },
+          texts: [
+            { at: [-2.5, -1], s: 'doğru' },
+            { at: [2.5, -1], s: 'yanlış' },
+          ],
+          hide: ['A', 'B', 'C', 'E'],
+          noName: ['D', 'Y'],
+        }),
+        caption: (v) => (v % 2 === 0 ? 'Cümle doğru olsun. O zaman söylediği olur: yanlıştır.' : 'Cümle yanlış olsun. O zaman söylediğinin tersi olur: doğrudur.'),
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Hilbert 1920\'lerde şunu istedi: bütün matematik sonlu sayıda aksiyomdan türetilsin. Sistem\n\n- **çelişkisiz** olsun: hem bir önerme hem değili ispatlanamasın,\n- **tam** olsun: her doğru önerme ispatlanabilsin.\n\nBu plana **Hilbert\'in programı** denir.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0] },
+        ellipses: [{ c: 'O', rx: 3.4, ry: 1.8, fill: 'ok' }],
+        texts: [
+          { at: [0, 0.4], s: 'doğru önermeler' },
+          { at: [0, -0.4], s: '= ispatlanabilir olanlar' },
+        ],
+        hide: ['O'],
+        note: 'Hilbert\'in umudu: iki küme aynı olsun.',
+      },
       rule: 'Çelişkisiz sistem: bir önerme ve değili birlikte ispatlanamaz. Tam sistem: her doğru önerme ispatlanabilir.',
     },
     {
       k: 'explain',
       text: '**Gödel\'in eksiklik teoremi** (1931): doğal sayılarla aritmetik yapabilecek kadar güçlü ve çelişkisiz her sistemde, doğru olduğu hâlde o sistemde **ispatlanamayan** önermeler vardır.\n\nYani böyle bir sistem hem çelişkisiz hem tam olamaz.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], P: [-0.9, 0], G: [2.3, 0] },
+        ellipses: [
+          { c: 'O', rx: 3.6, ry: 2, fill: 'info' },
+          { c: 'P', rx: 2.2, ry: 1.4, fill: 'ok' },
+        ],
+        texts: [
+          { at: [0, 1.6], s: 'doğru' },
+          { at: [-0.9, 0], s: 'ispatlanabilir' },
+        ],
+        ptTone: { G: 'warn' },
+        hide: ['O', 'P'],
+        note: 'G: doğru ama ispatlanamayan bir önerme.',
+      },
       rule: 'Gödel (1931): aritmetiği içeren çelişkisiz her aksiyom sisteminde, sistemin içinde ispatlanamayan doğru önermeler vardır.',
     },
     {
@@ -1220,6 +1950,20 @@ const godel: Lesson = {
     {
       k: 'example',
       text: 'Gödel\'in ilk fikri: her formüle bir sayı ver. Sembollere kod koy, sonra kodları asal kuvvetlerine yaz. $(1, 2, 3)$ kod dizisi:',
+      viz: {
+        t: 'tree',
+        root: {
+          label: '2250',
+          tone: 'acc',
+          kids: [
+            { label: '2', tone: 'ok' },
+            { label: '1125', kids: [
+              { label: '9', kids: [{ label: '3', tone: 'ok' }, { label: '3', tone: 'ok' }] },
+              { label: '125', kids: [{ label: '5', tone: 'ok' }, { label: '25', kids: [{ label: '5', tone: 'ok' }, { label: '5', tone: 'ok' }] }] },
+            ] },
+          ],
+        },
+      },
       lines: [
         'Sırayla ilk asallar: $2, 3, 5$',
         'Kodları üs yap: $2^1 \\cdot 3^2 \\cdot 5^3$',
@@ -1233,6 +1977,15 @@ const godel: Lesson = {
       text: '$(3, 1, 2)$ kod dizisinin Gödel sayısı $2^3 \\cdot 3^1 \\cdot 5^2$ kaçtır?',
       answer: 600,
       hints: ['$2^3 = 8$, $5^2 = 25$'],
+      viz: {
+        t: 'table',
+        head: ['Asal', 'Üs (kod)', 'Kuvvet'],
+        rows: [
+          ['$2$', '$3$', { s: '?', tone: 'warn' }],
+          ['$3$', '$1$', { s: '?', tone: 'warn' }],
+          ['$5$', '$2$', { s: '?', tone: 'warn' }],
+        ],
+      },
       solution: '$8 \\cdot 3 \\cdot 25 = 600$',
     },
     {
@@ -1249,13 +2002,40 @@ const godel: Lesson = {
     },
     {
       k: 'explain',
-      text: '1936\'da Turing benzer bir sınırı bilgisayarlar için buldu: **durma problemi**. Her program ve girdi için "bu program bir gün durur mu, sonsuza kadar mı çalışır?" sorusunu doğru yanıtlayan bir program **yoktur**.\n\nİspatı da kendi hakkında konuşan bir program kurmaya dayanır.',
+      text: '1936\'da Turing benzer bir sınırı bilgisayarlar için buldu: **durma problemi**. Her program ve girdi için "bu program bir gün durur mu, sonsuza kadar mı çalışır?" sorusunu doğru yanıtlayan bir program **yoktur**.\n\nİspatı da kendi hakkında konuşan bir program kurmaya dayanır. Tahtada $D$, köşegenin (✓ durur, ∞ döner) tersini yapar.',
+      viz: {
+        t: 'table',
+        head: ['', '$P_1$', '$P_2$', '$P_3$', '$P_4$'],
+        rows: [
+          ...HALT.map((row, i) => [`$P_${i + 1}$`, ...row.map((s, j) => (i === j ? { s, tone: 'warn' as const } : s))]),
+          ['$D$', ...HALT.map((row, i) => ({ s: row[i] === '✓' ? '∞' : '✓', tone: 'err' as const }))],
+        ],
+      },
       rule: 'Durma problemi (Turing, 1936): her program için durup durmayacağını bilen genel bir algoritma yoktur.',
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Gödel "matematik güvenilmez" demedi. İspatlanan teoremler yine kesindir.\n\nİspatlanamazlık sisteme göredir: $G$\'yi yeni aksiyom olarak eklersen yeni sistemde yeni bir $G\'$ çıkar. Aritmetiği içermeyen bazı sistemler (örneğin Tarski\'nin temel geometri sistemi) ise tamdır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Eklenen aksiyom', min: 0, max: 8, value: 0 },
+        view: (k) => {
+          const rx = 3.2 - 1.6 / (k + 1);
+          return {
+            t: 'geo',
+            pts: { O: [0, 0], P: [-(3.6 - rx), 0], G: [-(3.6 - rx) + rx + 0.25, 0] },
+            ellipses: [
+              { c: 'O', rx: 3.6, ry: 2, fill: 'info' },
+              { c: 'P', rx, ry: 1.75 * (rx / 3.2), fill: 'ok' },
+            ],
+            ptTone: { G: 'warn' },
+            hide: ['O', 'P'],
+          };
+        },
+        caption: (k) => (k === 0 ? 'Başlangıç sistemi: $G$ dışarıda.' : `$${k}$ yeni aksiyom: ispatlanabilirler büyüdü, ama yine yeni bir $G$ dışarıda kaldı.`),
+        play: true,
+      },
     },
     {
       k: 'quiz',
@@ -1270,6 +2050,16 @@ const godel: Lesson = {
       when: '1931',
       who: 'Kurt Gödel',
       text: 'Hilbert 1900\'de Paris\'te 23 problemlik listesini sundu; ikincisi aritmetiğin çelişkisizliğinin ispatıydı. 1930\'da "Bilmeliyiz, bileceğiz" dedi.\n\nViyana\'da 25 yaşındaki Gödel, 1931\'de bu umudun tam gerçekleşemeyeceğini ispatladı.',
+      viz: {
+        t: 'table',
+        head: ['Yıl', 'Olay'],
+        rows: [
+          ['1900', 'Hilbert\'in 23 problemi'],
+          ['1930', 'Hilbert: "Bilmeliyiz, bileceğiz"'],
+          [{ s: '1931', tone: 'acc' }, { s: 'Gödel: eksiklik teoremi', tone: 'acc' }],
+          ['1936', 'Turing: durma problemi'],
+        ],
+      },
     },
     {
       k: 'explain',
