@@ -114,7 +114,7 @@ Zorunlu olanlar (kod denetler):
   hideNums?: ['x'],                                      // o eksenin sayıları yazılmaz
   legend?: 'br',                                         // açıklamanın köşesi: tl (varsayılan), tr, bl, br; pencere dışındaki pts çizilmez
   equal?: true,                                          // iki eksende bir birim eş uzunlukta (çember yuvarlak kalır)
-  vlines: [1], hlines: [2], tick?, xLabel?, yLabel? }
+  vlines: [1], hlines: [2], tick?, yTick?, xLabel?, yLabel? }   // yTick: yalnız y ekseni adımı; eksene sığmayan tick kendiliğinden uygun adıma döner
 
 // Geometri çizimi. Koordinatlar matematikteki gibi: x sağa, y yukarı. Çizim kendiliğinden ölçeklenir.
 { t: 'geo',

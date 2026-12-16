@@ -164,6 +164,8 @@ export interface Plot {
   hlines?: number[];
   /** distance between the numbers on the axes (default: chosen so that they fit) */
   tick?: number;
+  /** the distance between the numbers on the y axis only (default: `tick`, or a nice step) */
+  yTick?: number;
   xLabel?: string;
   yLabel?: string;
   /** no grid, no axes, no numbers: a picture that is not a graph (a disk, a tiled floor) */

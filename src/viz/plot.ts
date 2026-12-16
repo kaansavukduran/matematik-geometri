@@ -12,7 +12,9 @@ export function plot(v: Plot): string {
   const pb = 22;
   const [x0, x1] = v.x;
   const [y0, y1] = v.y;
-  const ty = v.tick ?? niceStep(y1 - y0, 7);
+  // a tick too large for an axis (fewer than 2 numbers on it) gives way to a nice step
+  const fit = (t: number | undefined, span: number, want: number) => (t && span / t >= 2 ? t : niceStep(span, want));
+  const ty = v.yTick ?? fit(v.tick, y1 - y0, 7);
   // the left margin: room for the widest number on the y axis when the axis is at the left edge (1000 would be cut)
   let wide = 0;
   if (!v.bare && !v.hideNums?.includes('y') && x0 >= 0)
@@ -31,7 +33,7 @@ export function plot(v: Plot): string {
   }
   const X = (x: number) => pl + ox + (x - x0) * kx;
   const Y = (y: number) => pt + oy + (y1 - y) * ky;
-  const tx = v.piTicks ? (x1 - x0 > 5 * Math.PI ? Math.PI : Math.PI / 2) : (v.tick ?? niceStep(x1 - x0, 8));
+  const tx = v.piTicks ? (x1 - x0 > 5 * Math.PI ? Math.PI : Math.PI / 2) : fit(v.tick, x1 - x0, 8);
   const clip = nextId('pc');
   let s = `<clipPath id="${clip}"><rect x="${r2(X(x0))}" y="${r2(Y(y1))}" width="${r2(X(x1) - X(x0))}" height="${r2(Y(y0) - Y(y1))}"/></clipPath>`;
   if (!v.bare) {

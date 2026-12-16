@@ -192,3 +192,13 @@ describe('kesir şeridi', () => {
     expect((h.match(/<rect/g) ?? []).length).toBeLessThan(10);
   });
 });
+
+describe('koordinat: eksen adımı', () => {
+  const ys = (h: string) => [...h.matchAll(/text-anchor="end"[^>]*>([^<]+)</g)].map((m) => m[1]);
+  it('x için büyük tick, kısa y ekseninde sayıları silmez', () => {
+    expect(ys(vizHtml({ t: 'plot', x: [0, 120], y: [0, 5], tick: 20 })).length).toBeGreaterThan(2);
+  });
+  it('yTick yalnız y eksenini ayarlar', () => {
+    expect(ys(vizHtml({ t: 'plot', x: [0, 120], y: [0, 6], tick: 20, yTick: 2 }))).toEqual(expect.arrayContaining(['2', '4', '6']));
+  });
+});
