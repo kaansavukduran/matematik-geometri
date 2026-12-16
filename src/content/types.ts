@@ -74,8 +74,8 @@ export interface GridViz {
   w: number;
   h: number;
   rects?: { x: number; y: number; w: number; h: number; tone?: Tone; label?: string }[];
-  /** single coloured cells [x, y] (x from the left, y from the bottom, the first cell is 0) */
-  cells?: [number, number][];
+  /** single coloured cells [x, y] or [x, y, tone] (x from the left, y from the bottom, the first cell is 0; default tone acc) */
+  cells?: ([number, number] | [number, number, Tone])[];
   note?: string;
 }
 

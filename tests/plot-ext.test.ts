@@ -202,3 +202,16 @@ describe('koordinat: eksen adımı', () => {
     expect(ys(vizHtml({ t: 'plot', x: [0, 120], y: [0, 6], tick: 20, yTick: 2 }))).toEqual(expect.arrayContaining(['2', '4', '6']));
   });
 });
+
+describe('kareli kâğıt', () => {
+  it('küçük ızgara en az 220 birim geniş çizilir; not sığar', () => {
+    const h = vizHtml({ t: 'grid', w: 4, h: 3, note: 'Her kare 1 birim; boyalı alan kaç birim?' });
+    const w = Number(/viewBox="0 0 ([\d.]+)/.exec(h)![1]);
+    expect(w).toBeGreaterThanOrEqual('Her kare 1 birim; boyalı alan kaç birim?'.length * 7);
+  });
+  it('tek kareye ton verilir', () => {
+    const h = vizHtml({ t: 'grid', w: 3, h: 1, cells: [[0, 0, 'ok'], [1, 0]] });
+    clean(h);
+    expect(h).toContain('--tone-ok');
+  });
+});

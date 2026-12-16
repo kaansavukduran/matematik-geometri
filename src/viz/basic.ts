@@ -225,12 +225,14 @@ export function array(v: ArrayViz): string {
 
 export function grid(v: GridViz): string {
   const c = Math.min(30, 310 / v.w, 210 / v.h);
-  const W = v.w * c + 16;
+  // a small grid sits in a wider picture, so that its texts keep their size on the board and the note is not cut
+  const inner = v.w * c + 16;
+  const W = Math.max(inner, 220, v.note ? v.note.length * 7 + 16 : 0);
   const H = v.h * c + 16 + (v.note ? 20 : 0);
   let s = '';
-  const X = (x: number) => 8 + x * c;
+  const X = (x: number) => (W - inner) / 2 + 8 + x * c;
   const Y = (y: number) => 8 + (v.h - y) * c;
-  for (const [x, y] of v.cells ?? []) s += rect(X(x), Y(y + 1), c, c, { tone: 'acc', fill: col('acc'), op: 0.55, w: 0 });
+  for (const [x, y, tone] of v.cells ?? []) s += rect(X(x), Y(y + 1), c, c, { tone: tone ?? 'acc', fill: col(tone ?? 'acc'), op: 0.55, w: 0 });
   for (const q of v.rects ?? []) {
     s += rect(X(q.x), Y(q.y + q.h), q.w * c, q.h * c, { tone: q.tone ?? 'acc', fill: col(q.tone ?? 'acc'), op: 0.38, w: 2 });
   }

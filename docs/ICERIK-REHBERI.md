@@ -85,7 +85,7 @@ Zorunlu olanlar (kod denetler):
 { t: 'blocks', n: 365, hideCount?: true }               // onluk taban blokları (en çok 999 civarı); hideCount: altta döküm yazmaz (soru için)
 { t: 'dots', groups: [6, 5], perRow?: 5, strike?: 2, labels?: ['6', '5'], tones?: ['acc', 'dim'] }   // pullar; strike: son n pul çizilir; tones: grup başına renk
 { t: 'array', rows: 3, cols: 5, markRows?: 1, hideCount?: true }  // satır × sütun (çarpma, bölme); hideCount: alt yazı yok (soruda yanıtı vermesin)
-{ t: 'grid', w: 8, h: 5, rects: [{ x: 1, y: 1, w: 4, h: 3, label: '12', tone? }], cells?: [[0, 0]], note? }  // kareli kâğıt
+{ t: 'grid', w: 8, h: 5, rects: [{ x: 1, y: 1, w: 4, h: 3, label: '12', tone? }], cells?: [[0, 0], [1, 0, 'ok']], note? }  // kareli kâğıt; küçük ızgara en az 220 geniş çizilir, not kesilmez; hücreye ton verilebilir
 { t: 'ruler', max: 12, from?: 2, to: 9, unit?: 'cm' }
 { t: 'clock', h: 3, m: 30 }
 { t: 'balance', left: 'x + 3', right: '7', tilt?: -1 | 0 | 1 }   // terazi: denklem resmi (düz metin, LaTeX değil)
