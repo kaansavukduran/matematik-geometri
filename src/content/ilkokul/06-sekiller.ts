@@ -11,6 +11,47 @@ const loc = (n: number): string => `$${n}$'${sfx(n)}`;
 /** ablative: $7$'den, $6$'dan, $5$'ten */
 const abl = (n: number): string => `$${n}$'${{ da: 'dan', de: 'den', te: 'ten' }[sfx(n) as 'da' | 'de' | 'te']}`;
 
+/** a rope from A to B that sags by `sag` in the middle (drawn as 8 short segments) */
+function ropeViz(sag: number): Geo {
+  const pts: Record<string, [number, number]> = { Y: [0, -2.2], Z: [0, 0.6] };
+  const ids = ['A', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'B'];
+  ids.forEach((id, i) => {
+    const x = -4 + i;
+    pts[id] = [x, -sag * (1 - (x / 4) ** 2)];
+  });
+  return {
+    t: 'geo',
+    pts,
+    segs: ids.slice(1).map((id, i) => ({ s: ids[i] + id, tone: 'acc' as const })),
+    hide: ['Y', 'Z', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'],
+    ptTone: { A: 'info', B: 'info' },
+  };
+}
+
+/** a regular polygon with n corners, its bottom side horizontal; corners are coloured dots */
+function regPoly(n: number, rad = 3): Geo {
+  const pts: Record<string, [number, number]> = {};
+  const ids: string[] = [];
+  const start = -Math.PI / 2 - Math.PI / n;
+  for (let i = 0; i < n; i++) {
+    const id = `K${i}`;
+    ids.push(id);
+    const t = start + (2 * Math.PI * i) / n;
+    pts[id] = [rad * Math.cos(t), rad * Math.sin(t)];
+  }
+  // fixed frame so the drawing keeps its size while n changes
+  pts.Y = [0, -rad - 0.2];
+  pts.Z = [0, rad + 0.2];
+  return {
+    t: 'geo',
+    pts,
+    polys: [{ p: ids.join(''), fill: 'info' }],
+    ptTone: Object.fromEntries(ids.map((id) => [id, 'acc' as const])),
+    noName: ids,
+    hide: ['Y', 'Z'],
+  };
+}
+
 // ---------------------------------------------------------------- Nokta, doğru, doğru parçası, ışın
 const noktaDogru: Lesson = {
   id: 'ilk-nokta-dogru',
@@ -20,11 +61,18 @@ const noktaDogru: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir ipi iki ucundan çekersen ip düzleşir. Düz bir yol, cetvelin kenarı, gerili bir tel: hepsi düz çizgidir.\n\nŞekilleri anlamak için önce bu düz çizgilerin adlarını öğrenelim.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Çekme', min: 0, max: 10, value: 0 },
+        view: (v) => ropeViz((2 * (10 - v)) / 10),
+        caption: (v) => (v === 10 ? 'İp gerildi: düz bir çizgi oldu.' : v === 0 ? 'İp gevşek, aşağı sarkıyor.' : 'İpi çektikçe sarkma azalıyor.'),
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Kalemin ucunu kâğıda dokundur. Küçük bir iz kalır. Bu iz bir **nokta**dır.\n\nNoktaya büyük bir harfle ad veririz: $A$, $B$, $C$.',
-      viz: { t: 'geo', pts: { A: [0, 0] }, hide: [] },
+      viz: { t: 'geo', pts: { A: [0, 0], B: [3, 1.2], C: [5, -0.6] }, ptTone: { A: 'acc', B: 'acc', C: 'acc' } },
       rule: 'Nokta, bir yeri gösterir. Büyük harfle adlandırılır: $A$.',
     },
     {
@@ -41,6 +89,12 @@ const noktaDogru: Lesson = {
     {
       k: 'quiz',
       text: 'Hangisinin uzunluğunu cetvelle ölçebiliriz?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 2.4], B: [4, 2.4], C: [0, 1.2], D: [4, 1.2], E: [0, 0], F: [4, 0] },
+        segs: ['AB'],
+        lines: ['CD', { l: 'EF', ray: true }],
+      },
       options: ['Doğru parçasının', 'Doğrunun', 'Işının', 'Hiçbirinin'],
       answer: 0,
       why: 'Yalnız doğru parçasının iki ucu vardır. Doğru ve ışın bir yönde sonsuza gider. Onları sonuna kadar ölçemeyiz.',
@@ -66,7 +120,17 @@ const noktaDogru: Lesson = {
     {
       k: 'explain',
       text: 'İki doğru birbirine göre üç durumda olabilir:\n\n- **Paralel**: hiç kesişmez. Tren rayları gibi.\n- **Kesişen**: bir noktada buluşur.\n- **Dik**: kesişirken dik açı yapar.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [0, 2], D: [4, 2] }, lines: ['AB', 'CD'] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Durum', min: 1, max: 3, value: 1 },
+        view: (v): Geo =>
+          v === 1
+            ? { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [0, 2], D: [4, 2] }, lines: ['AB', { l: 'CD', tone: 'info' }] }
+            : v === 2
+              ? { t: 'geo', pts: { A: [0, 0.5], B: [4, 0.5], C: [0.5, 2], D: [3.5, -0.5] }, lines: ['AB', { l: 'CD', tone: 'info' }] }
+              : { t: 'geo', pts: { A: [0.01, -0.15], B: [3.99, 2.15], C: [1.25, 2.3], D: [2.75, -0.3], E: [2, 1] }, lines: ['AB', { l: 'CD', tone: 'info' }], rights: ['BEC'], hide: ['E'] },
+        caption: (v) => (v === 1 ? 'Paralel: aralarındaki uzaklık hep aynı, hiç kesişmez.' : v === 2 ? 'Kesişen: bir noktada buluşur.' : 'Dik: kesişir ve dik açı yapar.'),
+      },
       rule: 'Paralel doğrular kesişmez. Dik doğrular kesişirken dik açı yapar.',
     },
     {
@@ -91,17 +155,34 @@ const noktaDogru: Lesson = {
       tag: 'tarih',
       when: 'MÖ 300 dolayı',
       who: 'Öklid',
-      text: 'Öklid, İskenderiye\'de yaşadı. Nokta, doğru ve doğru parçası gibi kavramlarla başlayan bir geometri kitabı yazdı: **Elementler**.\n\nOkuldaki geometri bugün hâlâ onun düzenini izler.',
+      text: 'Öklid, İskenderiye\'de yaşadı. Nokta, doğru ve doğru parçası gibi kavramlarla başlayan bir geometri kitabı yazdı: **Elementler**.\n\nOkuldaki geometri bugün hâlâ onun düzenini izler. Tahtada kitabın ilk kuralı: iki noktadan bir doğru geçer.',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 1.5] }, lines: [{ l: 'AB', tone: 'acc' }], ptTone: { A: 'info', B: 'info' } },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Tren rayları paralel doğrulara benzer. Cetvelin kenarı doğru parçasıdır. Fenerin ışığı ışın gibi bir yönde gider.\n\nHaritada iki şehri birleştiren çizgi de bir doğru parçasıdır.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [8, 0], C: [0, 2], D: [8, 2], E: [1, -0.4], F: [1, 2.4], G: [3, -0.4], H: [3, 2.4], I: [5, -0.4], J: [5, 2.4], K: [7, -0.4], L: [7, 2.4] },
+        segs: [{ s: 'AB', tone: 'info' }, { s: 'CD', tone: 'info' }, { s: 'EF', tone: 'dim' }, { s: 'GH', tone: 'dim' }, { s: 'IJ', tone: 'dim' }, { s: 'KL', tone: 'dim' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'],
+        note: 'Tren rayları: iki paralel çizgi.',
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Nokta bir yeri gösterir.\n- Doğru parçasının iki ucu, ışının bir ucu vardır. Doğrunun ucu yoktur.\n- Paralel doğrular kesişmez. Dik doğrular dik açıyla kesişir.\n\nKarıştırma: **doğru parçası** ölçülür, **doğru** ölçülmez.',
+      viz: {
+        t: 'table',
+        head: ['Şekil', 'Yazılış', 'Uç', 'Ölçülür'],
+        rows: [
+          ['Doğru parçası', '$[AB]$', '$2$', { s: 'Evet', tone: 'ok' }],
+          ['Işın', '$[AB$', '$1$', 'Hayır'],
+          ['Doğru', '$(AB)$', '$0$', 'Hayır'],
+        ],
+      },
     },
   ],
   gens: [
@@ -213,6 +294,22 @@ function angleViz(deg: number, label?: string): Geo {
   };
 }
 
+/** one arm fixed (BA), the other arm (BC) turned by `deg` degrees; the turn is drawn as an arc */
+function turnViz(deg: number): Geo {
+  const t = (Math.min(deg, 359.5) * Math.PI) / 180;
+  return {
+    t: 'geo',
+    pts: { B: [0, 0], A: [4, 0], C: [4 * Math.cos(t), 4 * Math.sin(t)], R: [1.4, 0] },
+    segs: [
+      { s: 'BA', tone: 'fg' },
+      { s: 'BC', tone: 'acc' },
+    ],
+    arcs: [{ c: 'B', from: 'R', to: 'C', tone: 'warn', label: `${deg}°` }],
+    hide: ['R'],
+    noName: ['A', 'B', 'C'],
+  };
+}
+
 const aci: Lesson = {
   id: 'ilk-aci',
   goal: 'Açının ne olduğunu söyleyebilir, açıları dar, dik, geniş ve doğru açı diye sınıflayabilirsin.',
@@ -220,7 +317,20 @@ const aci: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir kapıyı azıcık aralarsın, sonra biraz daha açarsın, sonra sonuna kadar açarsın. Her seferinde kapı ile duvar arasında farklı bir boşluk kalır.\n\nBu boşluğu ölçmenin bir yolu var.',
+      text: 'Bir kapıyı azıcık aralarsın, sonra biraz daha açarsın, sonra sonuna kadar açarsın. Her seferinde kapı ile duvar arasında farklı bir boşluk kalır.\n\nBu boşluğu ölçmenin bir yolu var. Tahtada kapıyı yukarıdan görüyorsun.',
+      viz: {
+        t: 'geo',
+        pts: { B: [0, 0], A: [4, 0], P: [3.76, 1.37], Q: [2, 3.46], S: [-1.37, 3.76], W: [-1, 0] },
+        segs: [
+          { s: 'WA', tone: 'fg' },
+          { s: 'BP', tone: 'dim' },
+          { s: 'BQ', tone: 'info' },
+          { s: 'BS', tone: 'acc' },
+        ],
+        texts: [{ at: [1.2, -0.6], s: 'duvar', tone: 'dim' }],
+        hide: ['W', 'A', 'P', 'Q', 'S'],
+        noName: ['B'],
+      },
     },
     {
       k: 'explain',
@@ -231,11 +341,22 @@ const aci: Lesson = {
     {
       k: 'explain',
       text: 'Açıyı şöyle düşün: bir kolu sabit tut, diğer kolu köşe etrafında döndür. Döndürdükçe açı büyür.\n\nAçının büyüklüğü, dönme miktarıdır. Birimi **derece**dir: $1^\\circ$. Bir tam tur $360^\\circ$ eder.',
+      viz: turnViz(360),
       rule: 'Açı, dönme miktarıdır. Birimi derecedir. Bir tam tur $360^\\circ$ eder.',
     },
     {
       k: 'quiz',
       text: 'Bir kolu tam yarım tur döndürürsen kaç derece döndürmüş olursun?',
+      viz: {
+        t: 'geo',
+        pts: { B: [0, 0], A: [3, 0], C: [-3, 0], R: [1.2, 0] },
+        circles: [{ c: 'B', r: 3, tone: 'dim', dash: true }],
+        segs: [{ s: 'BA' }, { s: 'BC', tone: 'acc' }],
+        arcs: [{ c: 'B', from: 'R', to: 'C', tone: 'warn', label: '?' }],
+        texts: [{ at: [0, -2.2], s: 'tam tur: 360°', tone: 'ok' }],
+        hide: ['R'],
+        noName: ['A', 'B', 'C'],
+      },
       options: ['$90^\\circ$', '$180^\\circ$', '$270^\\circ$', '$360^\\circ$'],
       answer: 1,
       why: 'Tam tur $360^\\circ$. Yarısı $360 \\div 2 = 180$ derece eder.',
@@ -251,9 +372,10 @@ const aci: Lesson = {
       text: 'Dik açıdan küçük açı **dar açı**dır. Dik açıdan büyük, yarım turdan küçük açı **geniş açı**dır.\n\nSürgüyü oynat ve açının adını gör.',
       viz: {
         t: 'dyn',
-        param: { label: 'Açı', min: 10, max: 170, step: 10, value: 50, unit: '°' },
+        param: { label: 'Açı', min: 10, max: 170, step: 20, value: 50, unit: '°' },
         view: (v) => angleViz(v, `${v}°`),
         caption: (v) => (v < 90 ? `$${v}^\\circ$: dar açı` : v === 90 ? `$${v}^\\circ$: dik açı` : `$${v}^\\circ$: geniş açı`),
+        play: true,
       },
       rule: 'Dar açı $90^\\circ$\'den küçüktür. Geniş açı $90^\\circ$\'den büyük, $180^\\circ$\'den küçüktür.',
     },
@@ -297,16 +419,46 @@ const aci: Lesson = {
       when: 'MÖ 3000 dolayı',
       who: 'Sümerler ve Babilliler, Mezopotamya',
       text: 'Mezopotamya\'da insanlar $60$\'ar $60$\'ar sayardı. Bir tam turu $360$ parçaya böldüler. Her parça bir derece oldu.\n\nSaatin $60$ dakikası da aynı sayı sisteminden kalmıştır.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [3, 0], B: [1.5, 2.6], C: [-1.5, 2.6], D: [-3, 0], E: [-1.5, -2.6], F: [1.5, -2.6] },
+        circles: [{ c: 'O', r: 3 }],
+        segs: ['OA', 'OB', 'OC', 'OD', 'OE', 'OF'],
+        arcs: [{ c: 'O', from: 'A', to: 'B', tone: 'acc', label: '60°', sector: true }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F'],
+        noName: ['O'],
+        note: '6 parça × 60° = 360°',
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Kapının açıklığı, makasın ağzı, kitabın köşesi, pizza dilimi: hepsi birer açıdır.\n\nPergel, cetvel ve iletki ile açı çizilir. İletki, açıyı derece cinsinden ölçer.',
+      viz: {
+        t: 'geo',
+        pts: { O: [0, 0], A: [3, 0], B: [2.12, 2.12], C: [0, 3], D: [-2.12, 2.12], E: [-3, 0], F: [-2.12, -2.12], G: [0, -3], H: [2.12, -2.12] },
+        circles: [{ c: 'O', r: 3 }],
+        segs: ['OA', 'OB', 'OC', 'OD', 'OE', 'OF', 'OG', 'OH'],
+        angles: [{ a: 'AOB', label: '45°', tone: 'acc' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+        noName: ['O'],
+        note: 'Pizza 8 eş dilim: 360° ÷ 8 = 45°',
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Açı, dönme miktarıdır. Birimi derecedir.\n- Dar: $90^\\circ$\'den küçük. Dik: $90^\\circ$. Geniş: $90^\\circ$ ile $180^\\circ$ arası. Doğru açı: $180^\\circ$.\n\nKarıştırma: **dar açı** küçüktür, **geniş açı** büyüktür.',
+      viz: {
+        t: 'table',
+        head: ['Açı', 'Ölçü'],
+        rows: [
+          ['Dar', '$90^\\circ$\'den küçük'],
+          ['Dik', '$90^\\circ$'],
+          ['Geniş', '$90^\\circ$ ile $180^\\circ$ arası'],
+          ['Doğru', '$180^\\circ$'],
+        ],
+      },
     },
   ],
   gens: [
@@ -389,6 +541,18 @@ const aci: Lesson = {
 };
 
 // ---------------------------------------------------------------- Üçgen, kare, dikdörtgen, çember
+const polyName: Record<number, string> = { 3: 'üçgen', 4: 'kare', 5: 'beşgen', 6: 'altıgen', 7: 'yedigen', 8: 'sekizgen', 9: 'dokuzgen', 10: 'ongen' };
+
+/** a circle of radius 3 with a radius (up) and a diameter (across); the diameter's length is written below it */
+const circRD = (rLab: string, dLab: string): Geo => ({
+  t: 'geo',
+  pts: { O: [0, 0], A: [3, 0], B: [-3, 0], C: [0, 3] },
+  circles: [{ c: 'O', through: 'A' }],
+  segs: [{ s: 'OC', label: rLab }, { s: 'BA', tone: /[?]/.test(dLab) ? 'warn' : 'info' }],
+  texts: [{ at: [-1.5, -0.6], s: dLab, tone: /[?]/.test(dLab) ? 'warn' : 'ok' }],
+  noName: ['O', 'A', 'B', 'C'],
+});
+
 const sekiller: Lesson = {
   id: 'ilk-sekiller',
   goal: 'Üçgen, kare, dikdörtgen, çember ve daireyi tanıyabilir; çemberin merkez, yarıçap ve çapını söyleyebilirsin.',
@@ -397,22 +561,41 @@ const sekiller: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Pencere, tabak, mendil, çatı. Etrafında her gün şekiller görürsün.\n\nŞekillere ad vermek, onları anlatmayı kolaylaştırır. "Köşeli, dört kenarlı bir şey" demek yerine "kare" dersin.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kenar sayısı', min: 3, max: 10, value: 3 },
+        view: (v) => regPoly(v),
+        caption: (v) => `$${v}$ kenarlı düzgün şeklin adı: **${polyName[v]}**.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: 'Şeklin düz çizgilerine **kenar** denir. İki kenarın birleştiği noktaya **köşe** denir.\n\n**Üçgen**in 3 kenarı ve 3 köşesi vardır.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [5, 0], C: [2, 3.5] }, polys: ['ABC'] },
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [5, 0], C: [2, 3.5] },
+        polys: ['ABC'],
+        segs: [{ s: 'AB', tone: 'info' }, { s: 'BC', tone: 'info' }, { s: 'CA', tone: 'info' }],
+        ptTone: { A: 'acc', B: 'acc', C: 'acc' },
+      },
       rule: 'Üçgenin 3 kenarı ve 3 köşesi vardır.',
     },
     {
       k: 'explain',
       text: '**Kare**nin 4 kenarı ve 4 köşesi vardır. Dört kenarı da eşit uzunluktadır. Dört köşesi dik açıdır.\n\nEşit kenarları aynı sayıda çizgiyle işaretleriz.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3] }, polys: ['ABCD'], segs: [{ s: 'AB', tick: 1 }, { s: 'BC', tick: 1 }, { s: 'CD', tick: 1 }, { s: 'DA', tick: 1 }], rights: ['DAB', 'ABC', 'BCD', 'CDA'] },
+      viz: { t: 'geo', pts: { A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3] }, polys: ['ABCD'], segs: [{ s: 'AB', tick: 1 }, { s: 'BC', tick: 1 }, { s: 'CD', tick: 1 }, { s: 'DA', tick: 1 }], rights: ['DAB', 'ABC', 'BCD', 'CDA'], ptTone: { A: 'acc', B: 'acc', C: 'acc', D: 'acc' } },
       rule: 'Karenin 4 kenarı eşittir ve 4 köşesi dik açıdır.',
     },
     {
       k: 'quiz',
       text: 'Hangi şeklin köşe sayısı kenar sayısına eşittir?',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [3, 0], C: [1.5, 2.6], D: [4.5, 0], E: [7, 0], F: [7, 2.5], G: [4.5, 2.5] },
+        polys: ['ABC', 'DEFG'],
+        noName: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+      },
       options: ['Yalnız üçgen', 'Yalnız kare', 'Üçgen ve kare', 'Hiçbiri'],
       answer: 2,
       why: 'Üçgenin 3 kenarı ve 3 köşesi, karenin 4 kenarı ve 4 köşesi vardır. İkisinde de kenar ve köşe sayıları eşittir.',
@@ -420,24 +603,56 @@ const sekiller: Lesson = {
     {
       k: 'explain',
       text: '**Dikdörtgen**in de 4 kenarı ve 4 dik açılı köşesi vardır. Ama karşılıklı kenarları eşittir. Yan yana duran kenarları farklı olabilir.\n\nKapı ve defter kâğıdı dikdörtgendir.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [5, 0], C: [5, 3], D: [0, 3] }, polys: ['ABCD'], segs: [{ s: 'AB', tick: 1 }, { s: 'CD', tick: 1 }, { s: 'BC', tick: 2 }, { s: 'DA', tick: 2 }], rights: ['DAB', 'ABC', 'BCD', 'CDA'] },
+      viz: { t: 'geo', pts: { A: [0, 0], B: [5, 0], C: [5, 3], D: [0, 3] }, polys: ['ABCD'], segs: [{ s: 'AB', tick: 1 }, { s: 'CD', tick: 1 }, { s: 'BC', tick: 2 }, { s: 'DA', tick: 2 }], rights: ['DAB', 'ABC', 'BCD', 'CDA'], ptTone: { A: 'acc', B: 'acc', C: 'acc', D: 'acc' } },
       rule: 'Dikdörtgenin karşılıklı kenarları eşittir. 4 köşesi dik açıdır.',
     },
     {
       k: 'explain',
       text: 'Bir **çember**, merkez denen bir noktadan aynı uzaklıktaki noktalardan oluşur. Çember bir çizgidir. İçi boştur ve köşesi yoktur.\n\nÇemberin çizgisi ile içini birlikte alırsan **daire** olur.',
-      viz: { t: 'geo', pts: { O: [0, 0], A: [3, 0] }, circles: [{ c: 'O', through: 'A', fill: 'info' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Nokta', min: 15, max: 360, step: 15, value: 90, unit: '°' },
+        view: (v): Geo => {
+          const t = (v * Math.PI) / 180;
+          return {
+            t: 'geo',
+            pts: { O: [0, 0], A: [3, 0], P: [3 * Math.cos(t), 3 * Math.sin(t)], Y: [-3, -3], Z: [3, 3] },
+            circles: v === 360 ? [{ c: 'O', through: 'A', fill: 'info' }] : [],
+            arcs: v === 360 ? [] : [{ c: 'O', from: 'A', to: 'P', tone: 'acc' }],
+            segs: [{ s: 'OP', tone: 'ok' }],
+            hide: ['Y', 'Z', 'A'],
+            ptTone: { P: 'acc' },
+            noName: ['P'],
+          };
+        },
+        caption: (v) => (v === 360 ? 'Çember kapandı. Çizgi ve içi birlikte: **daire**.' : '$P$ yürüyor. Merkeze uzaklığı hep aynı.'),
+        play: true,
+      },
       rule: 'Çember bir çizgidir. Çember ve içi birlikte daireyi oluşturur.',
     },
     {
       k: 'explain',
       text: 'Merkezden çemberin üzerindeki bir noktaya olan uzaklığa **yarıçap** denir. Çemberi iki noktada kesen ve merkezden geçen doğru parçasına **çap** denir.\n\nÇap, iki yarıçap uzunluğundadır.',
-      viz: { t: 'geo', pts: { O: [0, 0], A: [3, 0], B: [-3, 0], C: [0, 3] }, circles: [{ c: 'O', through: 'A' }], segs: [{ s: 'OC', label: 'yarıçap', tone: 'ok' }, { s: 'AB', label: 'çap', tone: 'info' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yarıçap', min: 2, max: 4, value: 4, unit: 'cm' },
+        view: (v): Geo => ({
+          t: 'geo',
+          pts: { O: [0, 0], A: [v, 0], B: [-v, 0], C: [0, v], Y: [-4.1, -4.9], Z: [4.1, 4.1] },
+          circles: [{ c: 'O', through: 'A' }],
+          segs: [{ s: 'OC', label: `${v} cm`, tone: 'ok' }, { s: 'BA', tone: 'info' }],
+          texts: [{ at: [0, -v - 0.6], s: `çap ${2 * v} cm`, tone: 'info' }],
+          hide: ['Y', 'Z'],
+          noName: ['O', 'A', 'B', 'C'],
+        }),
+        caption: (v) => `Yarıçap $${v}$ cm, çap $2 \\times ${v} = ${2 * v}$ cm.`,
+      },
       rule: 'Çap, yarıçapın iki katıdır: çap $= 2 \\times$ yarıçap.',
     },
     {
       k: 'quiz',
       text: 'Bir çemberin yarıçapı $5$ cm\'dir. Çapı kaç cm\'dir?',
+      viz: circRD('5 cm', '?'),
       options: ['$5$ cm', '$10$ cm', '$15$ cm', '$25$ cm'],
       answer: 1,
       why: 'Çap, yarıçapın iki katıdır: $2 \\times 5 = 10$. $5$ cm yanıtı yarıçapın kendisidir.',
@@ -445,11 +660,13 @@ const sekiller: Lesson = {
     {
       k: 'example',
       text: 'Çapı $12$ cm olan bir çemberin yarıçapı kaç cm\'dir?',
+      viz: circRD('?', '12 cm'),
       lines: ['Çap, yarıçapın $2$ katıdır.', 'Yarıçapı bulmak için çapı $2$\'ye böl.', '$12 \\div 2 = 6$', 'Yarıçap $6$ cm.'],
     },
     {
       k: 'input',
       text: 'Çapı $18$ cm olan çemberin yarıçapı kaç cm\'dir?',
+      viz: circRD('?', '18 cm'),
       answer: 9,
       unit: 'cm',
       hints: ['Çap yarıçapın kaç katıdır?', 'Çapı $2$\'ye böl.'],
@@ -461,17 +678,37 @@ const sekiller: Lesson = {
       when: '1937',
       who: 'Mustafa Kemal Atatürk',
       text: 'Atatürk, 1937\'de basılan "Geometri" kitabını yazdı. Arapça terimlerin yerine Türkçe karşılıklar önerdi.\n\n"Müselles" **üçgen**, "zaviye" **açı**, "dılı" **kenar** oldu.',
+      viz: { t: 'table', head: ['Eski terim', 'Türkçe'], rows: [['Müselles', 'üçgen'], ['Zaviye', 'açı'], ['Dılı', 'kenar']] },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Tekerlek bir çemberdir. Pizza bir dairedir. Kapı ve defter dikdörtgendir. Çatının ucu üçgendir.\n\nUsta bir kapı çerçevesi yaparken dik açıları kontrol eder.',
+      viz: {
+        t: 'geo',
+        pts: { P: [0, 0], Q: [4, 0], R: [4, 3], S: [0, 3], T: [2, 5], D: [0.6, 0], E: [1.8, 0], F: [1.8, 2], G: [0.6, 2], W: [3, 1.9] },
+        polys: ['PQRS', { p: 'SRT', fill: 'acc' }, { p: 'DEFG', fill: 'info' }],
+        circles: [{ c: 'W', r: 0.6, fill: 'ok' }],
+        hide: ['P', 'Q', 'R', 'S', 'T', 'D', 'E', 'F', 'G', 'W'],
+        note: 'Çatı üçgen, kapı dikdörtgen, pencere daire.',
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Üçgen: 3 kenar, 3 köşe. Kare ve dikdörtgen: 4 kenar, 4 köşe, 4 dik açı.\n- Çap $= 2 \\times$ yarıçap.\n\nKarıştırma: **çember** yalnız çizgidir, **daire** çizgi ve içidir.',
+      viz: {
+        t: 'table',
+        head: ['Şekil', 'Kenar', 'Köşe'],
+        rows: [
+          ['Üçgen', '$3$', '$3$'],
+          ['Kare', '$4$', '$4$'],
+          ['Dikdörtgen', '$4$', '$4$'],
+          ['Çember', '$0$', '$0$'],
+        ],
+      },
     },
+
   ],
   gens: [
     // count edges and corners
@@ -569,6 +806,16 @@ const sekiller: Lesson = {
 // ---------------------------------------------------------------- Simetri
 /** coloured cells on a grid of width w: left half [x, y] cells and, optionally, their mirror image */
 const cellRects = (cells: [number, number][], tone: 'info' | 'ok') => cells.map(([x, y]) => ({ x, y, w: 1, h: 1, tone }));
+/** the symmetry line of a squared paper: a rectangle of width 0 is drawn as a vertical line */
+const axisRect = (x: number, h: number) => ({ x: x - 0.04, y: 0, w: 0.08, h, tone: 'warn' as const });
+
+/** a flag on a pole; `dir` 1 points right, -1 points left; the pole stands at x */
+const flag = (x: number, dir: 1 | -1, n: string): Record<string, [number, number]> => ({
+  [`${n}1`]: [x, 0],
+  [`${n}2`]: [x, 3],
+  [`${n}3`]: [x + 1.5 * dir, 2.4],
+  [`${n}4`]: [x, 1.8],
+});
 
 const simetri: Lesson = {
   id: 'ilk-simetri',
@@ -578,16 +825,41 @@ const simetri: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Bir kelebeğin sol kanadı ile sağ kanadı birbirinin aynısıdır. Yaprakların da çoğu böyledir.\n\nBir kâğıdı ortadan katlarsan iki yarı üst üste oturursa şekil simetriktir.',
+      viz: {
+        t: 'geo',
+        pts: {
+          M: [0, 0.3], L: [0, -0.2], T: [0, 3.3], Q: [0, -2.9],
+          U1: [1.5, 2.8], U2: [3.2, 2.4], U3: [2.6, 0.6], D1: [2.4, -0.4], D2: [2.2, -2.2], D3: [0.8, -2.4],
+          V1: [-1.5, 2.8], V2: [-3.2, 2.4], V3: [-2.6, 0.6], E1: [-2.4, -0.4], E2: [-2.2, -2.2], E3: [-0.8, -2.4],
+        },
+        polys: [{ p: 'MU1U2U3', fill: 'info' }, { p: 'LD1D2D3', fill: 'info' }, { p: 'MV1V2V3', fill: 'info' }, { p: 'LE1E2E3', fill: 'info' }],
+        segs: [{ s: 'TQ', dash: true, tone: 'warn' }],
+        hide: ['M', 'L', 'T', 'Q', 'U1', 'U2', 'U3', 'D1', 'D2', 'D3', 'V1', 'V2', 'V3', 'E1', 'E2', 'E3'],
+      },
     },
     {
       k: 'explain',
       text: 'Bir şekli bir çizgi boyunca katla. İki yarı tam üst üste oturuyorsa bu çizgiye **simetri doğrusu** denir.\n\nŞekilde kesikli çizgi simetri doğrusudur.',
-      viz: { t: 'geo', pts: { A: [0, 0], B: [4, 0], C: [2, 3], M: [2, 0] }, polys: ['ABC'], segs: [{ s: 'CM', dash: true, tone: 'warn' }], hide: ['M'] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Katlama', min: 0, max: 180, step: 10, value: 0, unit: '°' },
+        view: (v): Geo => ({
+          t: 'geo',
+          pts: { A: [0, 0], M: [2, 0], C: [2, 3], P: [2 + 2 * Math.cos((v * Math.PI) / 180), 0], Z: [4, 0] },
+          polys: [{ p: 'AMC', fill: 'info' }, { p: 'MPC', fill: 'ok' }],
+          segs: [{ s: 'CM', dash: true, tone: 'warn' }],
+          hide: ['M', 'Z'],
+          noName: ['A', 'C', 'P'],
+        }),
+        caption: (v) => (v === 180 ? 'Sağ yarı, sol yarının tam üstüne oturdu.' : v === 0 ? 'Sağ yarıyı kesikli çizgiden katlayacağız.' : 'Sağ yarı kesikli çizgi boyunca katlanıyor.'),
+        play: true,
+      },
       rule: 'Simetri doğrusu, şekli katlayınca iki yarının tam üst üste oturduğu çizgidir.',
     },
     {
       k: 'quiz',
       text: 'Kare olmayan bir dikdörtgeni köşegeni (karşılıklı iki köşeyi birleştiren çizgi) boyunca katlarsan iki yarı üst üste oturur mu?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [7, 0], C: [7, 2.4], D: [0, 2.4] }, polys: ['ABCD'], segs: [{ s: 'AC', dash: true, tone: 'warn' }], noName: ['A', 'B', 'C', 'D'] },
       options: ['Evet, oturur', 'Hayır, oturmaz', 'Yalnız kâğıt ince ise', 'Yalnız kenarlar $5$ cm ise'],
       answer: 1,
       why: 'Köşegenden katlayınca köşeler üst üste gelmez. Dikdörtgenin simetri doğruları, karşılıklı kenarların orta noktalarını birleştirir.',
@@ -615,6 +887,7 @@ const simetri: Lesson = {
     {
       k: 'quiz',
       text: 'Kare olmayan bir dikdörtgenin kaç simetri doğrusu vardır?',
+      viz: { t: 'geo', pts: { A: [0, 0], B: [6, 0], C: [6, 2.5], D: [0, 2.5] }, polys: [{ p: 'ABCD', fill: 'info' }], noName: ['A', 'B', 'C', 'D'] },
       options: ['$1$', '$2$', '$3$', '$4$'],
       answer: 1,
       why: 'Karşılıklı kenarların orta noktalarını birleştiren 2 çizgi vardır. $4$ yanıtı karenin simetri doğrusu sayısıdır.',
@@ -622,24 +895,41 @@ const simetri: Lesson = {
     {
       k: 'explain',
       text: 'Kareli kâğıtta simetri doğrusunun bir yanındaki kareye karşı, öbür yanda **ayna simetriği** vardır. Doğruya aynı uzaklıktadır.\n\nKare doğrunun 2 kare solundaysa, simetriği 2 kare sağındadır.',
-      viz: { t: 'grid', w: 8, h: 3, rects: [...cellRects([[0, 1], [1, 1], [2, 0]], 'info'), ...cellRects([[7, 1], [6, 1], [5, 0]], 'ok')], note: 'Simetri doğrusu: ortadaki dikey çizgi.' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Uzaklık', min: 1, max: 4, value: 2 },
+        view: (v) => ({ t: 'grid', w: 8, h: 1, rects: [{ x: 4 - v, y: 0, w: 1, h: 1, tone: 'info' }, { x: 3 + v, y: 0, w: 1, h: 1, tone: 'ok' }, axisRect(4, 1)], note: 'Sarı çizgi: simetri doğrusu.' }),
+        caption: (v) => `Mavi kare doğrunun $${v}$ kare solunda. Simetriği $${v}$ kare sağında.`,
+      },
       rule: 'Ayna simetriğinde her nokta, simetri doğrusunun öbür yanında aynı uzaklıktadır.',
     },
     {
       k: 'example',
       text: 'Simetri doğrusu 8 karelik şeridin ortasında. Doğrunun solundaki boyalı kare soldan 2. sütunda. Simetriği soldan kaçıncı sütundadır?',
-      viz: { t: 'grid', w: 8, h: 2, rects: [{ x: 1, y: 0, w: 1, h: 1, tone: 'info' }, { x: 6, y: 0, w: 1, h: 1, tone: 'ok' }], note: 'Simetri doğrusu ortada.' },
+      viz: { t: 'grid', w: 8, h: 2, rects: [{ x: 1, y: 0, w: 1, h: 1, tone: 'info' }, { x: 6, y: 0, w: 1, h: 1, tone: 'ok' }, axisRect(4, 2)], note: 'Sarı çizgi: simetri doğrusu.' },
       lines: ['Şerit 8 karedir. Doğru, 4. ve 5. sütunun arasında.', 'Boyalı kare soldan 2. sütun. Doğruya kadar 2 kare daha var.', 'Simetrisi doğrunun sağında, aynı uzaklıkta.', 'Sağ uçtan 2. sütun: soldan $9 - 2 = 7$. Yanıt: $7$.'],
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: 'Ayna simetriğinde şeklin yönü ters döner. Solda sağa bakan şekil, karşıda sola bakar.\n\nŞekli sadece öteleyip kaydırmak simetri değildir.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Hareket', min: 1, max: 2, value: 1 },
+        view: (v): Geo => ({
+          t: 'geo',
+          pts: { ...flag(-3, 1, 'F'), ...(v === 1 ? flag(3, -1, 'G') : flag(3, 1, 'G')), T: [0, 3.4], Q: [0, -0.4], Y: [4.6, 0] },
+          segs: [{ s: 'F1F2' }, { s: 'G1G2' }, { s: 'TQ', dash: true, tone: 'warn' }],
+          polys: [{ p: 'F2F3F4', fill: 'info' }, { p: 'G2G3G4', fill: v === 1 ? 'ok' : 'err' }],
+          hide: ['F1', 'F2', 'F3', 'F4', 'G1', 'G2', 'G3', 'G4', 'T', 'Q', 'Y'],
+        }),
+        caption: (v) => (v === 1 ? 'Ayna simetriği: bayrak artık sola bakıyor.' : 'Yalnız kaydırdık: bayrak hâlâ sağa bakıyor. Bu simetri değil.'),
+      },
     },
     {
       k: 'input',
       text: 'Solda 5 boyalı kare var. Şekli simetri doğrusuna göre tamamlarsan toplam kaç kare boyalı olur?',
-      viz: { t: 'grid', w: 8, h: 3, rects: cellRects([[3, 2], [3, 1], [3, 0], [2, 1], [1, 1]], 'info'), note: 'Simetri doğrusu: ortadaki dikey çizgi.' },
+      viz: { t: 'grid', w: 8, h: 3, rects: [...cellRects([[3, 2], [3, 1], [3, 0], [2, 1], [1, 1]], 'info'), axisRect(4, 3)], note: 'Sarı çizgi: simetri doğrusu.' },
       answer: 10,
       hints: ['Her boyalı kareye karşılık, öbür tarafta bir boyalı kare gelir.', 'Sol tarafta $5$, sağ tarafta da $5$ kare olur.'],
       solution: 'Sağ yanda da $5$ boyalı kare olur. Toplam: $5 + 5 = 10$.',
@@ -650,16 +940,49 @@ const simetri: Lesson = {
       when: '1872',
       who: 'Felix Klein, Erlangen',
       text: 'Klein geometriyi yeniden tanımladı. Bir şekli taşıyınca, döndürünce veya yansıtınca değişmeyen özellikleri inceledi.\n\nYansıtmak, ayna simetriğini almaktır. Uzunluk ve açı değişmez.',
+      viz: {
+        t: 'geo',
+        pts: { A: [-4, 0], B: [-1, 0], C: [-3, 2.5], "A'": [4, 0], "B'": [1, 0], "C'": [3, 2.5], T: [0, 3], Q: [0, -0.5] },
+        polys: [{ p: 'ABC', fill: 'info' }, { p: "A'B'C'", fill: 'ok' }],
+        segs: [{ s: 'AB', tick: 1 }, { s: "A'B'", tick: 1 }, { s: 'BC', tick: 2 }, { s: "B'C'", tick: 2 }, { s: 'CA', tick: 3 }, { s: "C'A'", tick: 3 }, { s: 'TQ', dash: true, tone: 'warn' }],
+        hide: ['T', 'Q'],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '**A**, **H**, **M** harfleri ortadan katlanınca üst üste oturur. Kelebek, yaprak ve araba ön yüzü de simetriktir.\n\nAmbulansın önündeki yazı ters yazılır. Dikiz aynasında doğru okunur.',
+      viz: {
+        t: 'geo',
+        pts: {
+          P1: [-5, 0], P2: [-4, 3], P3: [-3, 0], P4: [-4.6, 1.2], P5: [-3.4, 1.2],
+          H1: [-1, 0], H2: [-1, 3], H3: [1, 0], H4: [1, 3], H5: [-1, 1.5], H6: [1, 1.5],
+          M1: [3, 0], M2: [3, 3], M3: [4, 1.2], M4: [5, 3], M5: [5, 0],
+          X1: [-4, -0.4], X2: [-4, 3.4], Y1: [0, -0.4], Y2: [0, 3.4], Z1: [4, -0.4], Z2: [4, 3.4],
+        },
+        segs: [
+          { s: 'P1P2', tone: 'info' }, { s: 'P2P3', tone: 'info' }, { s: 'P4P5', tone: 'info' },
+          { s: 'H1H2', tone: 'info' }, { s: 'H3H4', tone: 'info' }, { s: 'H5H6', tone: 'info' },
+          { s: 'M1M2', tone: 'info' }, { s: 'M2M3', tone: 'info' }, { s: 'M3M4', tone: 'info' }, { s: 'M4M5', tone: 'info' },
+          { s: 'X1X2', dash: true, tone: 'warn' }, { s: 'Y1Y2', dash: true, tone: 'warn' }, { s: 'Z1Z2', dash: true, tone: 'warn' },
+        ],
+        hide: ['P1', 'P2', 'P3', 'P4', 'P5', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'M1', 'M2', 'M3', 'M4', 'M5', 'X1', 'X2', 'Y1', 'Y2', 'Z1', 'Z2'],
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Simetri doğrusu, şekli iki aynı yarıya böler.\n- Kare 4, dikdörtgen 2 simetri doğrusuna sahiptir.\n- Ayna simetriği, doğruya aynı uzaklıktadır.\n\nKarıştırma: dikdörtgenin **köşegeni** simetri doğrusu değildir.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [5, 0], C: [5, 3], D: [0, 3], E: [2.5, 0], F: [5, 1.5], G: [2.5, 3], H: [0, 1.5] },
+        polys: ['ABCD'],
+        segs: [{ s: 'EG', dash: true, tone: 'warn' }, { s: 'FH', dash: true, tone: 'warn' }, { s: 'AC', dash: true, tone: 'err' }],
+        hide: ['E', 'F', 'G', 'H'],
+        noName: ['A', 'B', 'C', 'D'],
+        note: 'Sarı: simetri doğrusu. Kırmızı köşegen değil.',
+      },
+
     },
   ],
   gens: [
@@ -745,6 +1068,10 @@ const oruntu: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Haftanın günleri hep aynı sırayla döner: pazartesi, salı, çarşamba... Yer döşemesindeki karolar bir kırmızı, bir mavi diye sıralanır.\n\nBu düzenin bir kuralı var. Kuralı bulursan sonrasını bilirsin.',
+      viz: {
+        t: 'table',
+        rows: [[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ s: `$${i}$`, tone: i % 2 ? ('err' as const) : ('info' as const) }))],
+      },
     },
     {
       k: 'explain',
@@ -755,6 +1082,7 @@ const oruntu: Lesson = {
     {
       k: 'quiz',
       text: 'Örüntü ● ■ ■ ● ■ ■ ... şeklinde sürüyor. 10. şekil hangisidir?',
+      viz: { t: 'table', head: ['1.', '2.', '3.', '4.', '5.', '6.', '…', '10.'], rows: [['●', '■', '■', '●', '■', '■', '…', { s: '?', tone: 'warn' }]] },
       options: ['●', '■', '▲', 'Bilinemez'],
       answer: 0,
       why: 'Birim 3 şekildir. 3., 6., 9. şekil birimin sonudur (■). 10. şekil yeni birimin başıdır: ●.',
@@ -768,18 +1096,39 @@ const oruntu: Lesson = {
     {
       k: 'explain',
       text: 'Kural çarpma da olabilir. $1, 2, 4, 8, 16, \\dots$ sayılarında her sayı öncekinin $2$ katıdır.\n\nÇarpan örüntüler çok hızlı büyür.',
-      viz: { t: 'table', head: ['Sıra', '1', '2', '3', '4', '5', '6'], rows: [['Sayı', '$1$', '$2$', '$4$', '$8$', '$16$', '$32$']] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sıra', min: 1, max: 8, value: 5 },
+        view: (v) => ({ t: 'chart', kind: 'bar', data: Array.from({ length: v }, (_, i) => ({ label: `${i + 1}.`, value: 2 ** i, tone: i === v - 1 ? ('acc' as const) : ('info' as const) })), yMax: 128 }),
+        caption: (v) => (v === 1 ? '1. sayı: $1$.' : `${v}. sayı: $${2 ** (v - 2)} \\times 2 = ${2 ** (v - 1)}$.`),
+        play: true,
+      },
       rule: 'Kural çarpma olabilir: $1, 2, 4, 8, \\dots$ örüntüsünde her sayı öncekinin $2$ katıdır.',
     },
     {
       k: 'explain',
       text: 'Şekiller de büyüyerek örüntü yapar. Her adımda pullar artar: $1$, $3$, $5$.\n\nKural: her adımda $2$ pul ekle. Sonraki adımda $7$ pul olur.',
-      viz: { t: 'dots', groups: [1, 3, 5], perRow: 5, labels: ['1. adım', '2. adım', '3. adım'] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım', min: 1, max: 5, value: 3 },
+        view: (v) => ({ t: 'dots', groups: Array.from({ length: v }, (_, i) => 2 * i + 1), perRow: 5, labels: Array.from({ length: v }, (_, i) => `${i + 1}.`) }),
+        caption: (v) => (v === 1 ? '1. adımda $1$ pul.' : `${v}. adımda $${2 * v - 3} + 2 = ${2 * v - 1}$ pul.`),
+        play: true,
+      },
       rule: 'Genişleyen şekil örüntüsünde her adımda eklenen miktar sabittir.',
     },
     {
       k: 'quiz',
       text: '$2, 6, 18, 54, \\dots$ örüntüsünün kuralı nedir?',
+      viz: {
+        t: 'numline',
+        min: 0,
+        max: 60,
+        step: 2,
+        labelEvery: 5,
+        marks: [{ x: 2 }, { x: 6 }, { x: 18 }, { x: 54 }],
+        jumps: [{ from: 2, to: 6, label: '?' }, { from: 6, to: 18, label: '?' }, { from: 18, to: 54, label: '?' }],
+      },
       options: ['Her seferinde $4$ ekle', 'Her seferinde $3$ ile çarp', 'Her seferinde $2$ ile çarp', 'Her seferinde $3$ ekle'],
       answer: 1,
       why: '$2 \\times 3 = 6$, $6 \\times 3 = 18$, $18 \\times 3 = 54$. Her sayı öncekinin $3$ katıdır. Toplama kuralı tüm sayılara uymaz.',
@@ -787,16 +1136,33 @@ const oruntu: Lesson = {
     {
       k: 'example',
       text: '$4, 7, 10, 13, \\dots$ örüntüsünde sonraki sayı kaçtır?',
+      viz: {
+        t: 'table',
+        head: ['Sıra', '1', '2', '3', '4', '5'],
+        rows: [
+          ['Sayı', '$4$', '$7$', '$10$', '$13$', { s: '$16$', tone: 'ok' }],
+          ['Fark', '', '$+3$', '$+3$', '$+3$', '$+3$'],
+        ],
+      },
       lines: ['Sayılar artıyor. Farklara bak.', '$7 - 4 = 3$, $10 - 7 = 3$, $13 - 10 = 3$', 'Her seferinde $3$ ekleniyor.', 'Sonraki sayı: $13 + 3 = 16$'],
     },
     {
       k: 'explain',
       tag: 'dikkat',
       text: '$2, 4, 8$ için hemen kural söyleme. $2 \\to 4$ geçişi hem "+2" hem "$\\times 2$" olabilir.\n\n$4 \\to 8$ geçişine de bak. Orada $+4$ var. Yani kural "$\\times 2$". Kuralı tüm geçişlerde dene.',
+      viz: {
+        t: 'table',
+        head: ['Kural', '1.', '2.', '3.'],
+        rows: [
+          ['$+2$', '$2$', '$4$', { s: '$6$', tone: 'err' }],
+          ['$\\times 2$', '$2$', '$4$', { s: '$8$', tone: 'ok' }],
+        ],
+      },
     },
     {
       k: 'input',
-      text: 'Sırayı tamamla:\n\n$$5, \; 9, \; 13, \; 17, \; \\square$$',
+      text: 'Sırayı tamamla:\n\n$$5, \\; 9, \\; 13, \\; 17, \\; \\square$$',
+      viz: { t: 'numline', min: 0, max: 24, step: 1, labelEvery: 4, marks: [{ x: 5 }, { x: 9 }, { x: 13 }, { x: 17 }], jumps: [{ from: 5, to: 9 }, { from: 9, to: 13 }, { from: 13, to: 17 }] },
       answer: 21,
       hints: ['Komşu sayılar arasındaki farka bak.', 'Her seferinde $4$ ekleniyor.'],
       solution: '$9 - 5 = 4$, $13 - 9 = 4$. Her seferinde $4$ ekleniyor. $17 + 4 = 21$.',
@@ -807,16 +1173,39 @@ const oruntu: Lesson = {
       when: '1202',
       who: 'Pisalı Leonardo (Fibonacci)',
       text: 'Fibonacci, tavşanların çoğalmasını anlatan bir problem sordu. Cevap ünlü bir örüntü oldu:\n\n$$1, 1, 2, 3, 5, 8, 13, \\dots$$\n\nHer sayı, kendinden önceki iki sayının toplamıdır.',
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [1, 0], C: [1, 1], D: [0, 1], E: [2, 0], F: [2, 1], G: [2, 3], H: [0, 3], I: [-3, 3], J: [-3, 0], K: [-3, -5], L: [2, -5], M: [10, -5], N: [10, 3] },
+        polys: [{ p: 'ABCD', fill: 'acc' }, { p: 'BEFC', fill: 'acc' }, { p: 'DFGH', fill: 'info' }, { p: 'JAHI', fill: 'ok' }, { p: 'KLEJ', fill: 'vio' }, { p: 'LMNG', fill: 'dim' }],
+        texts: [{ at: [0.5, 0.5], s: '1' }, { at: [1.5, 0.5], s: '1' }, { at: [1, 2], s: '2' }, { at: [-1.5, 1.5], s: '3' }, { at: [-0.5, -2.5], s: '5' }, { at: [6, -1], s: '8' }],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'],
+        note: 'Kenarları 1, 1, 2, 3, 5, 8 olan kareler',
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Takvim, otobüs saatleri ve müzik ritmi tekrarlayan örüntülerdir. Duvar kâğıdı ve halı desenleri de öyledir.\n\nTaksi ücreti her kilometrede aynı miktarda artar. Bu da bir sayı örüntüsüdür.',
+      viz: {
+        t: 'table',
+        head: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
+        rows: [0, 7, 14].map((w) => [1, 2, 3, 4, 5, 6, 7].map((d) => (d === 1 ? { s: `$${w + d}$`, tone: 'info' as const } : `$${w + d}$`))),
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Tekrarlayan örüntüde bir birim tekrar eder.\n- Sayı örüntüsünde kural toplama veya çarpma olur.\n- Kuralı bulmak için komşu terimlere bak ve her geçişi dene.\n\nKarıştırma: **+3** ile **$\\times 3$** farklı örüntülerdir.',
+      viz: {
+        t: 'table',
+        head: ['Kural', 'Örnek'],
+        rows: [
+          ['Birim tekrar', '● ■ ■ ● ■ ■'],
+          ['$+3$', '$1, 4, 7, 10$'],
+          ['$\\times 3$', '$1, 3, 9, 27$'],
+        ],
+      },
+
     },
   ],
   gens: [
@@ -826,7 +1215,7 @@ const oruntu: Lesson = {
         const a = r.int(1, 10);
         const d = r.int(2, 5);
         return numQ({
-          text: `Sırayı tamamla:\n\n$$${[0, 1, 2, 3].map((i) => a + i * d).join(', \; ')}, \; \\square$$`,
+          text: `Sırayı tamamla:\n\n$$${[0, 1, 2, 3].map((i) => a + i * d).join(', \\; ')}, \\; \\square$$`,
           ans: a + 4 * d,
           wrong: [a + 3 * d + 1, a + 5 * d, a + 4 * d + 1, a + 4 * d - 1],
           sol: [`Fark: $${a + d} - ${a} = ${d}$. Her seferinde $${d}$ ekleniyor.`, `$${a + 3 * d} + ${d} = ${a + 4 * d}$`],
@@ -841,7 +1230,7 @@ const oruntu: Lesson = {
         const hole = r.int(1, 3);
         const row = terms.map((t, i) => (i === hole ? '\\square' : String(t)));
         return numQ({
-          text: `Kutuya hangi sayı gelir?\n\n$$${row.join(', \; ')}$$`,
+          text: `Kutuya hangi sayı gelir?\n\n$$${row.join(', \\; ')}$$`,
           ans: terms[hole],
           wrong: [terms[hole] + d, terms[hole] - d, terms[hole] + 1, terms[hole] - 1],
           sol: [`Komşu sayıların farkı $${d}$. ${down ? 'Sayılar azalıyor.' : 'Sayılar artıyor.'}`, `Kutudan önceki sayı $${terms[hole - 1]}$. ${down ? 'Çıkar' : 'Ekle'}: $${terms[hole - 1]} ${down ? '-' : '+'} ${d} = ${terms[hole]}$`],
@@ -862,7 +1251,7 @@ const oruntu: Lesson = {
       if (lv === 1) {
         const a = r.int(1, 3);
         return numQ({
-          text: `Her sayı öncekinin $2$ katıdır. Sırayı tamamla:\n\n$$${[0, 1, 2].map((i) => a * 2 ** i).join(', \; ')}, \; \\square$$`,
+          text: `Her sayı öncekinin $2$ katıdır. Sırayı tamamla:\n\n$$${[0, 1, 2].map((i) => a * 2 ** i).join(', \\; ')}, \\; \\square$$`,
           ans: a * 8,
           wrong: [a * 4 + 2, a * 6, a * 8 + 2, a * 4 + 4],
           sol: [`Her sayıyı $2$ ile çarp.`, `$${a * 4} \\times 2 = ${a * 8}$`],
@@ -875,7 +1264,7 @@ const oruntu: Lesson = {
         const hole = r.int(1, 3);
         const row = terms.map((t, i) => (i === hole ? '\\square' : String(t)));
         return numQ({
-          text: `Örüntünün kuralı çarpmadır. Kutuya hangi sayı gelir?\n\n$$${row.join(', \; ')}$$`,
+          text: `Örüntünün kuralı çarpmadır. Kutuya hangi sayı gelir?\n\n$$${row.join(', \\; ')}$$`,
           ans: terms[hole],
           wrong: [terms[hole - 1] + k, terms[hole] + k, terms[hole] * 2, terms[hole] - 1],
           sol: [`Kural: her sayıyı $${k}$ ile çarp.`, `Kutudan önceki sayı $${terms[hole - 1]}$. $${terms[hole - 1]} \\times ${k} = ${terms[hole]}$`],
@@ -911,6 +1300,25 @@ const oruntu: Lesson = {
 };
 
 // ---------------------------------------------------------------- Cisimler
+/** a cube drawn in oblique view: front face ABCD, back face EFGH; E is the hidden back corner.
+ *  mode 1: one face coloured, 2: the edges coloured, 3: the corners as coloured dots */
+function cubeGeo(mode: 0 | 1 | 2 | 3): Geo {
+  const tone = mode === 2 ? ('info' as const) : ('fg' as const);
+  const all = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  return {
+    t: 'geo',
+    pts: { A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3], E: [1.3, 1], F: [4.3, 1], G: [4.3, 4], H: [1.3, 4] },
+    polys: mode === 1 ? [{ p: 'ABCD', fill: 'acc' }] : [],
+    segs: [
+      ...['AB', 'BC', 'CD', 'DA', 'BF', 'FG', 'GC', 'DH', 'HG'].map((s) => ({ s, tone })),
+      ...['AE', 'EF', 'EH'].map((s) => ({ s, tone: mode === 2 ? ('info' as const) : ('dim' as const), dash: true })),
+    ],
+    ptTone: mode === 3 ? Object.fromEntries(all.map((n) => [n, 'acc' as const])) : undefined,
+    hide: mode === 3 ? [] : all,
+    noName: all,
+  };
+}
+
 const cisimler: Lesson = {
   id: 'ilk-cisimler',
   goal: 'Küp, dikdörtgenler prizması, silindir, koni ve küreyi tanıyabilir; yüz, ayrıt ve köşe sayılarını söyleyebilirsin.',
@@ -919,11 +1327,24 @@ const cisimler: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Zar, kibrit kutusu, konserve, dondurma külahı, top. Hepsi üç boyutludur. Elinle tutabilirsin.\n\nKâğıda çizilen şekiller düzdür. Bunlar ise **cisim**dir.',
+      viz: {
+        t: 'geo',
+        pts: { P: [-5, 0], Q: [-2, 0], R: [-2, 3], S: [-5, 3], A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3], E: [1.3, 1], F: [4.3, 1], G: [4.3, 4], H: [1.3, 4] },
+        polys: [{ p: 'PQRS', fill: 'info' }, { p: 'ABCD', fill: 'info' }, { p: 'DCGH', fill: 'info' }, { p: 'BFGC', fill: 'info' }],
+        segs: [{ s: 'AE', dash: true, tone: 'dim' }, { s: 'EF', dash: true, tone: 'dim' }, { s: 'EH', dash: true, tone: 'dim' }],
+        texts: [{ at: [-3.5, -0.8], s: 'kare: düz' }, { at: [2, -0.8], s: 'küp: cisim' }],
+        hide: ['P', 'Q', 'R', 'S', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+      },
     },
     {
       k: 'explain',
       text: '**Küp**, zar gibi bir cisimdir. 6 düz **yüzü** vardır, hepsi karedir. İki yüzün buluştuğu çizgiye **ayrıt** denir: 12 ayrıtı var. Ayrıtların buluştuğu uca **köşe** denir: 8 köşesi var.',
-      viz: { t: 'solid', kind: 'cube' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Göster', min: 1, max: 3, value: 1 },
+        view: (v) => cubeGeo(v as 1 | 2 | 3),
+        caption: (v) => (v === 1 ? '**Yüz**: boyalı kare bir yüz. Küpün $6$ yüzü var.' : v === 2 ? '**Ayrıt**: mavi çizgiler. Üstte $4$, altta $4$, yanlarda $4$: $12$ ayrıt.' : '**Köşe**: turuncu noktalar. $8$ köşe.'),
+      },
       rule: 'Küpün 6 yüzü, 12 ayrıtı ve 8 köşesi vardır.',
     },
     {
@@ -935,6 +1356,7 @@ const cisimler: Lesson = {
     {
       k: 'quiz',
       text: 'Bir küpün kaç ayrıtı vardır?',
+      viz: { t: 'solid', kind: 'cube' },
       options: ['$6$', '$8$', '$10$', '$12$'],
       answer: 3,
       why: 'Küpün 12 ayrıtı vardır: üstte 4, altta 4, yanlarda 4. $6$ yüz sayısı, $8$ köşe sayısıdır.',
@@ -960,6 +1382,21 @@ const cisimler: Lesson = {
     {
       k: 'quiz',
       text: 'Hangi cisim her yönüne yuvarlanabilir?',
+      viz: {
+        t: 'geo',
+        pts: {
+          a: [0, 0], b: [2, 0], c: [2, 2], d: [0, 2], e: [0.8, 2.6], f: [2.8, 2.6], g: [2.8, 0.6],
+          K: [4.4, 0], L: [4.4, 2], k1: [3.4, 0], k2: [3.4, 2], k3: [5.4, 0], k4: [5.4, 2],
+          N: [7.6, 0], T: [7.6, 2.4], n1: [6.6, 0], n2: [8.6, 0],
+          O: [10.6, 1.1],
+        },
+        polys: [{ p: 'abcd', fill: 'info' }, { p: 'dcfe', fill: 'info' }, { p: 'bgfc', fill: 'info' }],
+        ellipses: [{ c: 'L', rx: 1, ry: 0.3, fill: 'info' }, { c: 'K', rx: 1, ry: 0.3 }, { c: 'N', rx: 1, ry: 0.3, fill: 'info' }, { c: 'O', rx: 1.1, ry: 0.3, dash: true, tone: 'dim' }],
+        circles: [{ c: 'O', r: 1.1, fill: 'info' }],
+        segs: ['k1k2', 'k3k4', 'Tn1', 'Tn2'],
+        texts: [{ at: [1.2, -0.8], s: 'Küp' }, { at: [4.4, -0.8], s: 'Silindir' }, { at: [7.6, -0.8], s: 'Koni' }, { at: [10.6, -0.8], s: 'Küre' }],
+        hide: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'K', 'L', 'k1', 'k2', 'k3', 'k4', 'N', 'T', 'n1', 'n2', 'O'],
+      },
       options: ['Küp', 'Silindir', 'Koni', 'Küre'],
       answer: 3,
       why: 'Küre her yönüyle aynıdır, her yöne yuvarlanır. Silindir yalnız yan yatınca, koni ise dairesel bir yolda yuvarlanır. Küp yuvarlanmaz.',
@@ -984,16 +1421,43 @@ const cisimler: Lesson = {
       when: 'MÖ 2600 dolayı',
       who: 'Eski Mısırlılar, Giza',
       text: 'Mısır\'da Giza\'daki Büyük Piramit, yaklaşık 4500 yıl önce yapıldı. Tabanı karedir. Dört yan yüzü üçgendir.\n\nYapıcılar kenarları ve eğimleri ölçmek için geometri kullandı.',
+      viz: { t: 'solid', kind: 'pyramid' },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: 'Zar küptür. Süt kutusu ve kibrit kutusu prizmadır. Konserve silindirdir. Dondurma külahı konidir. Futbol topu küredir.\n\nPaket yaparken açınım düşünülür: kutu önce düz kartondan kesilir.',
+      viz: {
+        t: 'grid',
+        w: 6,
+        h: 5,
+        rects: [
+          { x: 0, y: 0, w: 2, h: 1, tone: 'info' },
+          { x: 0, y: 1, w: 2, h: 3, tone: 'acc' },
+          { x: 2, y: 1, w: 1, h: 3, tone: 'ok' },
+          { x: 3, y: 1, w: 2, h: 3, tone: 'acc' },
+          { x: 5, y: 1, w: 1, h: 3, tone: 'ok' },
+          { x: 0, y: 4, w: 2, h: 1, tone: 'info' },
+        ],
+        note: 'Kutunun açınımı: eş renkli yüzler karşılıklıdır.',
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Küp ve prizma: 6 yüz, 12 ayrıt, 8 köşe.\n- Silindir: 2 düz, 1 eğri yüz. Koni: 1 düz, 1 eğri yüz. Küre: düz yüz yok.\n\nKarıştırma: **kare** düz bir şekildir, **küp** bir cisimdir.',
+      viz: {
+        t: 'table',
+        head: ['Cisim', 'Düz yüz', 'Eğri yüz'],
+        rows: [
+          ['Küp', '$6$', '$0$'],
+          ['Prizma', '$6$', '$0$'],
+          ['Silindir', '$2$', '$1$'],
+          ['Koni', '$1$', '$1$'],
+          ['Küre', '$0$', '$1$'],
+        ],
+      },
+
     },
   ],
   gens: [
