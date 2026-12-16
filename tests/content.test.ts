@@ -37,7 +37,7 @@ describe('ders dosyaları', () => {
             l.gens.forEach((g, gi) => {
               for (let n = 0; n < 3; n++) {
                 const q = g(rng(31 + n * 101 + gi), (n + 1) as 1 | 2 | 3);
-                console.log(`[${l.id} üreteç ${gi + 1} sv${n + 1}] ${plain(q.text)}\n   doğru: ${plain(q.right)} | yanlış: ${q.wrong.map(plain).join(' ; ')}\n   çözüm: ${q.sol.map(plain).join(' → ')}`);
+                console.log(`[${l.id} üreteç ${gi + 1} sv${n + 1}] ${plain(q.text)}\n   doğru: ${plain(q.right)} | yanlış: ${q.wrong.map((x) => plain(x)).join(' ; ')}\n   çözüm: ${q.sol.map((x) => plain(x)).join(' → ')}`);
               }
             });
         expect(problems.map((p) => `${p.lesson} · ${p.where}: ${p.msg}`)).toEqual([]);
