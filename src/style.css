@@ -467,7 +467,10 @@ dialog.modal::backdrop { background: rgba(0,0,0,.6); }
   .viz-dyn { gap: 4px; }
   .viz-cap { font-size: 14px; }
   .work.no-viz .stage { display: none; }
-  .zoom-btn { display: grid; place-items: center; position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: rgba(255,255,255,.75); cursor: pointer; }
+  /* a small dark chip in the corner: it hides little of the drawing; the 44 px touch area is the invisible ::before */
+  .zoom-btn { display: grid; place-items: center; position: absolute; right: 4px; top: 4px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: rgba(0,0,0,.55); color: rgba(255,255,255,.8); cursor: pointer; }
+  .zoom-btn::before { content: ''; position: absolute; inset: -9px; }
+  .zoom-btn .ico { width: 14px; height: 14px; }
   .work.typing .stage { min-height: 88px; }
   .p-body { order: 2; flex: 0 1 auto; padding: 10px 12px; }
   .work.no-viz .p-body { flex: 1 1 auto; }
