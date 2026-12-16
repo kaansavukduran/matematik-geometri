@@ -379,20 +379,20 @@ const cauchyRiemann: Lesson = {
       const q = r.nz(-5, 5);
       if (lv === 1)
         return numQ({
-          text: `$u(x, y) = ${pp}x^2 + a y^2 ${q < 0 ? '-' : '+'} ${Math.abs(q)}x$ hangi $a$ için harmoniktir?`,
+          text: `$u(x, y) = ${pp === 1 ? '' : pp === -1 ? '-' : pp}x^2 + a y^2 ${q < 0 ? '-' : '+'} ${Math.abs(q)}x$ hangi $a$ için harmoniktir?`,
           ans: -pp,
           wrong: [pp, 0, -2 * pp, pp + q],
           sol: [`$u_{xx} = ${2 * pp}$, $u_{yy} = 2a$`, `$${2 * pp} + 2a = 0$ $\\implies$ $a = ${-pp}$`],
         });
       if (lv === 2)
         return numQ({
-          text: `$u(x, y) = ${pp}x^3 + a x y^2$ hangi $a$ için harmoniktir?`,
+          text: `$u(x, y) = ${pp === 1 ? '' : pp === -1 ? '-' : pp}x^3 + a x y^2$ hangi $a$ için harmoniktir?`,
           ans: -3 * pp,
           wrong: [-pp, 3 * pp, -6 * pp, pp],
           sol: [`$u_{xx} = ${6 * pp}x$, $u_{yy} = 2ax$`, `$${6 * pp}x + 2ax = 0$ her $x$ için: $a = ${-3 * pp}$`],
         });
       return fq({
-        text: `$u(x, y) = ${pp}x^2y + a y^3$ hangi $a$ için harmoniktir?`,
+        text: `$u(x, y) = ${pp === 1 ? '' : pp === -1 ? '-' : pp}x^2y + a y^3$ hangi $a$ için harmoniktir?`,
         ans: [-pp, 3],
         wrong: [[-pp, 1], [pp, 3], [-pp, 6], [-2 * pp, 3], [-3 * pp, 1]],
         sol: [`$u_{xx} = ${2 * pp}y$, $u_{yy} = 6ay$`, `$${2 * pp}y + 6ay = 0$ $\\implies$ $a = ${fr(-pp, 3)}$`],
@@ -409,7 +409,7 @@ const cauchyRiemann: Lesson = {
         const vx = 2 * y0;
         const ans = askRe ? ux : vx;
         return numQ({
-          text: `$f = u + iv$, $u = x^2 - y^2 ${b < 0 ? '-' : '+'} ${Math.abs(b)}x$, $v = 2xy ${b < 0 ? '-' : '+'} ${Math.abs(b)}y$. $f\'(${ctex([x0, y0])})$ sayısının ${askRe ? 'gerçel' : 'sanal'} kısmı kaçtır?`,
+          text: `$f = u + iv$, $u = x^2 - y^2 ${b < 0 ? '-' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}x$, $v = 2xy ${b < 0 ? '-' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}y$. $f\'(${ctex([x0, y0])})$ sayısının ${askRe ? 'gerçel' : 'sanal'} kısmı kaçtır?`,
           ans,
           wrong: [askRe ? vx : ux, -2 * y0, askRe ? x0 * x0 - y0 * y0 + b * x0 : 2 * x0 * y0 + b * y0, -ans, ans + b],
           sol: ['CR sağlanıyor; $f\' = u_x + i v_x$.', `$u_x = 2x ${b < 0 ? '-' : '+'} ${Math.abs(b)}$, $v_x = 2y$`, `$(${x0}, ${y0})$\'da: $f\' = ${ctex([ux, vx])}$`, `Yanıt: $${ans}$`],
@@ -561,7 +561,7 @@ const kontur: Lesson = {
       const [num, den] = val;
       const ans: [number, number] = askRe ? [num[0], den] : [num[1], den];
       return fq({
-        text: `$\\int_\\gamma (${ftex})\\,dz$ integralini $${ctex(z1)}$\'dan $${ctex(z2)}$\'ye giden düz yolda hesapla. Sonucun **${askRe ? 'gerçel' : 'sanal'} kısmı** kaçtır?`,
+        text: `$\\int_\\gamma (${ftex})\\,dz$ integralini $z_1 = ${ctex(z1)}$ noktasından $z_2 = ${ctex(z2)}$ noktasına giden düz yolda hesapla. Sonucun **${askRe ? 'gerçel' : 'sanal'} kısmı** kaçtır?`,
         ans,
         wrong: [askRe ? [num[1], den] : [num[0], den], [-ans[0], ans[1]], [ans[0], 1], [ans[0] + den, den], [2 * ans[0] + 1, den]],
         sol: [`İlkel: $${Ftex}$. Sonuç yoldan bağımsız.`, `$F(${ctex(z2)}) - F(${ctex(z1)}) = ${fr(num[0], den)} ${num[1] < 0 ? '-' : '+'} ${fr(Math.abs(num[1]), den)}i$`, `Yanıt: $${fr(ans[0], ans[1])}$`],
@@ -601,7 +601,7 @@ const kontur: Lesson = {
         });
       if (lv === 2)
         return numQ({
-          text: `$\\gamma$: $|z| = ${R}$ çemberinin üst yarısı, $${R}$\'den $${-R}$\'ye (saat yönünün tersine). $\\int_\\gamma \\bar z\\,dz = k\\pi i$ ise $k$ kaçtır?`,
+          text: `$\\gamma$: $|z| = ${R}$ çemberinin üst yarısı, $${R}$ noktasından $${-R}$ noktasına (saat yönünün tersine). $\\int_\\gamma \\bar z\\,dz = k\\pi i$ ise $k$ kaçtır?`,
           ans: R * R,
           wrong: [2 * R * R, R, 0, (R * R) / 2],
           sol: [`$\\gamma = ${R}e^{it}$, $0 \\le t \\le \\pi$`, `İntegrand: $\\bar\\gamma\\gamma\' = ${R * R}i$`, `$\\int_0^{\\pi} ${R * R}i\\,dt = ${R * R}\\pi i$`],
@@ -609,7 +609,7 @@ const kontur: Lesson = {
       const a = r.nz(-4, 4);
       const b = r.nz(-4, 4);
       return fq({
-        text: `$\\int_\\gamma \\bar z\\,dz$, $\\gamma$: $0$\'dan $${ctex([a, b])}$\'ye düz yol. Sonuç kaçtır?`,
+        text: `$\\int_\\gamma \\bar z\\,dz$, $\\gamma$: $0$ noktasından $${ctex([a, b])}$ noktasına düz yol. Sonuç kaçtır?`,
         ans: [a * a + b * b, 2],
         wrong: [[a * a + b * b, 1], [a * a - b * b, 2], [Math.abs(a * b), 1], [a * a + b * b, 4]],
         sol: [`$\\gamma = (${ctex([a, b])})t$, $\\bar\\gamma = (${ctex([a, -b])})t$`, `$\\bar\\gamma\\gamma\' = |${ctex([a, b])}|^2 t = ${a * a + b * b}t$`, `$\\int_0^1 ${a * a + b * b}t\\,dt = ${fr(a * a + b * b, 2)}$`],
@@ -960,11 +960,16 @@ const rezidu: Lesson = {
     // residue theorem on a circle
     (r, lv) => {
       const R = r.int(2, 5);
-      const a = r.int(-R + 1, R - 1);
+      let a = r.int(-R + 1, R - 1);
+      if (lv === 3 && a === 0) a = 1;
       let b: number;
       if (lv === 1) b = r.pick([R + 1, R + 2, -R - 1, -R - 2]);
       else if (lv === 2) b = r.bool() ? r.pick([R + 1, -R - 1]) : a === R - 1 ? a - 1 : a + 1;
-      else b = a === R - 1 ? a - 1 : a + 1;
+      else {
+        b = a === R - 1 ? a - 1 : a + 1;
+        if (b === 0) b = a > 0 ? a + 1 : a - 1;
+        if (Math.abs(b) >= R) b = -a;
+      }
       const withZ = lv === 3;
       const ins = (x: number) => Math.abs(x) < R;
       const res = (x: number, y: number) => (withZ ? [x, x - y] : [1, x - y]);
