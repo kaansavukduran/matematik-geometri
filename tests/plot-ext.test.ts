@@ -45,3 +45,11 @@ describe('plot: ek özellikler', () => {
     expect(xs[0][0] + xs[0][1]).toBeCloseTo(xs[1][0], 1);
   });
 });
+
+describe('chart: çubuk rengi', () => {
+  it('tek çubuk kendi rengini alır', () => {
+    const s = vizHtml({ t: 'chart', kind: 'bar', data: [{ label: 'a', value: 2 }, { label: 'b', value: 3, tone: 'err' }] });
+    const fills = [...s.matchAll(/<rect[^>]*fill="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(fills).size).toBeGreaterThan(1);
+  });
+});

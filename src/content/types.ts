@@ -171,7 +171,8 @@ export interface Chart {
   t: 'chart';
   /** `hist`: bars without gaps (histogram) */
   kind: 'bar' | 'line' | 'pie' | 'hist';
-  data: { label: string; value: number }[];
+  /** `tone`: colour of one bar or point (to mark the pair being compared, for example) */
+  data: { label: string; value: number; tone?: Tone }[];
   unit?: string;
   title?: string;
 }

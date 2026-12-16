@@ -214,7 +214,7 @@ export function chart(v: Chart): string {
     data.forEach((d, i) => {
       const bw = v.kind === 'hist' ? slot : Math.min(40, slot * 0.62);
       const x = pl + slot * i + (slot - bw) / 2;
-      s += rect(x, Y(d.value), bw, Y(0) - Y(d.value), { tone: 'acc', fill: col('acc'), op: 0.75, rx: 2, w: 1.2 });
+      s += rect(x, Y(d.value), bw, Y(0) - Y(d.value), { tone: d.tone ?? 'acc', fill: col(d.tone ?? 'acc'), op: 0.75, rx: 2, w: 1.2 });
       s += text(x + bw / 2, Y(d.value) - 5, num(d.value), { size: 11, bold: true });
       s += text(x + bw / 2, H - 12, d.label, { size: data.length > 6 ? 9.5 : 11 });
     });
@@ -227,7 +227,7 @@ export function chart(v: Chart): string {
     s += path(d, { tone: 'acc', w: 2.2 });
     data.forEach((p, i) => {
       const x = pl + slot * (i + 0.5);
-      s += circle(x, Y(p.value), 3.6, { tone: 'acc', fill: col('acc') });
+      s += circle(x, Y(p.value), 3.6, { tone: p.tone ?? 'acc', fill: col(p.tone ?? 'acc') });
       s += text(x, Y(p.value) - 8, num(p.value), { size: 11, bold: true, halo: true });
       s += text(x, H - 12, p.label, { size: data.length > 6 ? 9.5 : 11 });
     });
