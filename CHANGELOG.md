@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 0.6.0 · 2026-12-16
+- Menü: sağ üstte üç çizgili menü; içinde Ayarlar ve İlerlemeyi sıfırla. "Kaydı sil" düğmesinin adı "İlerlemeyi sıfırla" oldu.
+- Kademe seçici: her kademenin rengi, simgesi ve ilerleme çubuğu var; telefonda tek düğme ve seçim penceresi.
+- Görsel anlatım: 16 dosyada çizimli adımlar arttı; her derste en az bir sürgü, çoğunda oynat düğmesi. Çizimli adım oranı: İlkokul %70, İleri %45, Üniversite %37 (önce %41, %20, %12).
+- Her dosyayı ayrı bir denetçi yeniden hesapladı: soru çizimleri yanıtı göstermez, sürgü alt yazıları sonraki sorunun yanıtını söylemez.
+- Çizim motoru: parametrik eğri, ok alanı, iki eğri arası alan, eşit eksen, π çentikleri, histogram, sürgüde oynat, formül ve tabloyu sığdırma, renkli çubuk, renkli nokta, adsız nokta, pul grubu rengi, tablo hücre rengi.
+- Telefon: çizime az yer kalınca adım metni küçülür.
+
 ## 0.5.0 · 2026-12-16
 - 410 dersin hepsi yazıldı: İlkokul, Ortaokul, Lise I, Lise II, Geometri, İleri matematik ve Üniversite matematiği.
 - Düzeltme: karşılama ekranındaki Başla düğmesi ikinci ekranı açmıyordu.
