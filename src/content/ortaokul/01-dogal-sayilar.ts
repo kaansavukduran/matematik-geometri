@@ -1,5 +1,5 @@
 // Ortaokul · Doğal sayılar ve işlemler
-import type { Lesson, Rng } from '../types';
+import type { Lesson, Rng, TreeNode } from '../types';
 import { mcq, numQ } from '../../core/q';
 import { tex } from '../../core/num';
 
@@ -27,6 +27,20 @@ function say(parts: { milyar?: number; milyon?: number; bin?: number; birler?: n
 
 const pick3 = (r: Rng, zeroChance = 0): number => (r.bool(zeroChance) ? 0 : r.int(1, 999));
 
+/** a whole number split into groups of three (bölükler) for a table row, padded on the left with empty cells */
+function boluk(n: number, cols = 4): string[] {
+  const s = String(n);
+  const g: string[] = [];
+  for (let i = s.length; i > 0; i -= 3) g.unshift(s.slice(Math.max(0, i - 3), i));
+  while (g.length < cols) g.unshift('');
+  return g;
+}
+
+/** plain-text number with a space between the groups: 2 468 000 */
+const sp = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+const EIGHT = ['sekiz', 'seksen', 'sekiz yüz', 'sekiz bin', 'seksen bin', 'sekiz yüz bin', 'sekiz milyon', 'seksen milyon', 'sekiz yüz milyon', 'sekiz milyar'];
+
 const buyukSayilar: Lesson = {
   id: 'ort-buyuk-sayilar',
   goal: 'Milyonlu ve milyarlı sayıları bölüklerine ayırarak okuyabilir, yazabilir, basamak değerini söyleyebilir ve yuvarlayabilirsin.',
@@ -35,6 +49,17 @@ const buyukSayilar: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Dünyada yaklaşık 8 milyar insan yaşıyor. Türkiye\'nin nüfusu yaklaşık 85 milyon.\n\n$8\\,000\\,000\\,000$ yazarken bir sıfırı yanlış yazarsan sayı 10 kat değişir. Büyük sayıları okumanın ve yazmanın düzenli bir yolu var.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sıfır sayısı', min: 0, max: 9, value: 9 },
+        view: (v) => ({
+          t: 'table',
+          head: ['Milyarlar', 'Milyonlar', 'Binler', 'Birler'],
+          rows: [boluk(8 * 10 ** v).map((c) => (c.startsWith('8') ? { s: `$${c}$`, tone: 'acc' as const } : c ? `$${c}$` : ''))],
+        }),
+        caption: (v) => `$8$ ve yanında $${v}$ sıfır: $${tex(8 * 10 ** v)}$, ${EIGHT[v]}.` + (v > 0 ? ' Bir sıfır daha: $10$ kat.' : ''),
+        play: true,
+      },
     },
     {
       k: 'explain',
@@ -59,6 +84,7 @@ const buyukSayilar: Lesson = {
     {
       k: 'quiz',
       text: '$1$ milyar kaç milyondur?',
+      viz: { t: 'table', head: ['Milyarlar', 'Milyonlar', 'Binler', 'Birler'], rows: [[{ s: '$1$', tone: 'acc' }, { s: '$000$', tone: 'info' }, '$000$', '$000$']] },
       options: ['$10$', '$100$', '$1000$', '$10\\,000$'],
       answer: 2,
       why: 'Her bölük sağındakinin $1000$ katıdır. Milyarlar bölüğü, milyonlar bölüğünün $1000$ katıdır. Yani $1$ milyar $= 1000$ milyon.',
@@ -72,6 +98,7 @@ const buyukSayilar: Lesson = {
     {
       k: 'example',
       text: 'Yedi milyon iki bin üç yüz yirmi sayısını rakamla yaz.',
+      viz: { t: 'table', head: ['Milyonlar', 'Binler', 'Birler'], rows: [['yedi', 'iki', 'üç yüz yirmi'], [{ s: '$7$', tone: 'acc' }, { s: '$002$', tone: 'warn' }, { s: '$320$', tone: 'ok' }]] },
       lines: [
         'Bölükleri ayır: yedi milyon | iki bin | üç yüz yirmi',
         'Milyonlar bölüğü: $7$. Binler bölüğü: iki bin, yani $002$. Birler bölüğü: $320$.',
@@ -82,6 +109,7 @@ const buyukSayilar: Lesson = {
     {
       k: 'input',
       text: '$6\\,207\\,130$ sayısında $2$ rakamının basamak değeri kaçtır?',
+      viz: { t: 'table', head: ['Milyonlar', 'Binler', 'Birler'], rows: [['$6$', '$207$', '$130$']] },
       answer: 200000,
       hints: ['Sağdan say: birler, onlar, yüzler, binler, onbinler, yüzbinler.', '$2$ yüz binler basamağındadır.'],
       solution: '$2$ rakamı yüz binler basamağındadır. Basamak değeri: $2 \\cdot 100\\,000 = 200\\,000$.',
@@ -90,16 +118,58 @@ const buyukSayilar: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Boş bölüğün adı okunmaz. $3\\,000\\,400$ sayısı "üç milyon dört yüz" diye okunur. "Üç milyon sıfır bin dört yüz" denmez.\n\nBin için "bir bin" de denmez: $1\\,200$ "bin iki yüz" diye okunur.',
+      viz: {
+        t: 'table',
+        head: ['Milyonlar', 'Binler', 'Birler'],
+        rows: [
+          ['$3$', { s: '$000$ (okunmaz)', tone: 'dim' }, '$400$'],
+          ['üç milyon', '—', 'dört yüz'],
+          ['', '$1$', '$200$'],
+          ['', 'bin', 'iki yüz'],
+        ],
+      },
     },
     {
       k: 'explain',
-      text: 'Çok büyük sayılarda tam değer gerekmez. **Yuvarlama**, sayıyı belli bir basamağa en yakın sayıya getirmektir.\n\nYuvarlanacak basamağın sağındaki rakama bak: $5$ veya büyükse bir artır. $5$\'ten küçükse aynı bırak. Sağdaki basamakları $0$ yap.',
-      viz: { t: 'numline', min: 2400000, max: 2500000, step: 10000, labelEvery: 5, marks: [{ x: 2468000, label: '2 468 000', tone: 'warn' }] },
+      text: 'Çok büyük sayılarda tam değer gerekmez. **Yuvarlama**, sayıyı belli bir basamağa en yakın sayıya getirmektir.\n\nYuvarlanacak basamağın sağındaki rakama bak: $5$ veya büyükse bir artır. $5$\'ten küçükse aynı bırak. Sağdaki basamakları $0$ yap. Sürgüyü oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Sayı', min: 2400000, max: 2500000, step: 10000, value: 2460000 },
+        view: (n) => {
+          const up = n >= 2450000;
+          const to = up ? 2500000 : 2400000;
+          return {
+            t: 'numline',
+            min: 2350000,
+            max: 2550000,
+            step: 10000,
+            labelEvery: 5,
+            tickText: [2350000, 2400000, 2450000, 2500000, 2550000].map((x) => ({ x, s: x % 100000 === 50000 && x !== 2450000 ? '' : sp(x) })),
+            marks: [{ x: n, label: sp(n), tone: 'warn' }, ...(n !== to ? [{ x: to, tone: 'acc' as const }] : [])],
+            jumps: n !== to ? [{ from: n, to, tone: 'acc' }] : [],
+          };
+        },
+        caption: (n) => {
+          const d = Math.floor(n / 10000) % 10;
+          const to = n >= 2450000 ? 2500000 : 2400000;
+          return `Yüz binlere: sağdaki rakam $${d}$, ${d >= 5 ? '$5$ veya büyük, artır' : '$5$\'ten küçük, aynı kalır'}. $${tex(n)} \\approx ${tex(to)}$`;
+        },
+        play: true,
+      },
       rule: 'Yuvarlarken sağdaki rakam $5$ veya büyükse yuvarlanan basamağı bir artır, küçükse aynı bırak. Sağdakileri $0$ yap.',
     },
     {
       k: 'quiz',
       text: '$7\\,351\\,000$ sayısını milyonlara yuvarla.',
+      viz: {
+        t: 'numline',
+        min: 6500000,
+        max: 8500000,
+        step: 100000,
+        labelEvery: 5,
+        tickText: [6500000, 7000000, 7500000, 8000000, 8500000].map((x) => ({ x, s: x === 6500000 || x === 8500000 ? '' : sp(x) })),
+        marks: [{ x: 7351000, label: '7 351 000', tone: 'warn' }],
+      },
       options: ['$7\\,400\\,000$', '$8\\,000\\,000$', '$7\\,350\\,000$', '$7\\,000\\,000$'],
       answer: 3,
       why: 'Milyonlar basamağı $7$. Sağındaki rakam $3$, yani $5$\'ten küçük. $7$ aynı kalır, geri kalanı $0$ olur: $7\\,000\\,000$.',
@@ -115,6 +185,14 @@ const buyukSayilar: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: 'Güneş ile Dünya arasındaki uzaklık yaklaşık $150$ milyon km\'dir. Bir telefonun deposu onlarca milyar baytlıktır. Bir ülkenin bütçesi milyarlarca liradır.\n\nHaberlerde bu sayılar hep bölüklerle okunur.',
+      viz: {
+        t: 'table',
+        head: ['', 'Milyar', 'Milyon', 'Bin', 'Bir'],
+        rows: [
+          ['Güneş (km)', '', { s: '$150$', tone: 'acc' }, '$000$', '$000$'],
+          ['Telefon (bayt)', { s: '$64$', tone: 'info' }, '$000$', '$000$', '$000$'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -301,6 +379,21 @@ function expr(r: Rng, lv: 1 | 2 | 3, needDiff: boolean) {
   return { toks, value: 23, lines: solve(toks, true)!.lines, ignored: 35 };
 }
 
+/** an expression tree for the drawings: a number, or an operation with its place `o` in the order of work */
+type ExT = number | { op: string; a: ExT; b: ExT; o: number };
+const exVal = (e: ExT): number => {
+  if (typeof e === 'number') return e;
+  const a = exVal(e.a);
+  const b = exVal(e.b);
+  return e.op === '+' ? a + b : e.op === '−' ? a - b : e.op === '·' ? a * b : a / b;
+};
+/** the tree after k operations: finished operations become their value (green), the next one is yellow */
+const exTree = (e: ExT, k: number): TreeNode =>
+  typeof e === 'number' ? { label: String(e) } : e.o <= k ? { label: String(exVal(e)), tone: 'ok' } : { label: e.op, tone: e.o === k + 1 ? 'warn' : 'acc', kids: [exTree(e.a, k), exTree(e.b, k)] };
+// 3 + 2 · (8 − 5) · 4 − 10 ÷ 5
+const EX1: ExT = { op: '−', o: 6, a: { op: '+', o: 5, a: 3, b: { op: '·', o: 3, a: { op: '·', o: 2, a: 2, b: { op: '−', o: 1, a: 8, b: 5 } }, b: 4 } }, b: { op: '÷', o: 4, a: 10, b: 5 } };
+const EX1_CAP = ['Ağaçta önce aşağıdaki işlem yapılır. Sıradaki: parantez, $8 - 5$.', '$8 - 5 = 3$. Sıradaki: $2 \\cdot 3$.', '$2 \\cdot 3 = 6$. Sıradaki: $6 \\cdot 4$.', '$6 \\cdot 4 = 24$. Sıradaki: $10 \\div 5$.', '$10 \\div 5 = 2$. Sıradaki: $3 + 24$.', '$3 + 24 = 27$. Sıradaki: $27 - 2$.', '$27 - 2 = 25$. Sonuç $25$.'];
+
 const islemOnceligi: Lesson = {
   id: 'ort-islem-onceligi',
   goal: 'Parantezli ve parantezsiz işlemleri doğru sırayla yaparak tek bir sonuca ulaşabilirsin.',
@@ -309,7 +402,15 @@ const islemOnceligi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Ali ve Ece $2 + 3 \\cdot 4$ işlemini yaptı. Ali soldan sağa gitti: $2 + 3 = 5$, $5 \\cdot 4 = 20$. Ece önce $3 \\cdot 4 = 12$ yaptı, sonra $2 + 12 = 14$.\n\nAynı işlem iki sonuç verdi. Kim haklı?',
-      viz: { t: 'formula', tex: '2 + 3 \\cdot 4 = \\; ?', note: '20 mi, 14 mü?' },
+      viz: {
+        t: 'table',
+        head: ['Ali: soldan sağa', 'Ece: önce çarpma'],
+        rows: [
+          ['$2 + 3 = 5$', '$3 \\cdot 4 = 12$'],
+          ['$5 \\cdot 4 = 20$', '$2 + 12 = 14$'],
+          [{ s: '$20$', tone: 'info' }, { s: '$14$', tone: 'vio' }],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -335,6 +436,7 @@ const islemOnceligi: Lesson = {
     {
       k: 'quiz',
       text: '$5 + 2 \\cdot 3$ işleminin sonucu kaçtır?',
+      viz: { t: 'tree', root: { label: '+', tone: 'acc', kids: [{ label: '5' }, { label: '·', tone: 'acc', kids: [{ label: '2' }, { label: '3' }] }] } },
       options: ['$21$', '$11$', '$16$', '$30$'],
       answer: 1,
       why: 'Önce çarpma: $2 \\cdot 3 = 6$. Sonra toplama: $5 + 6 = 11$. $21$ yanıtı soldan sağa giderek bulunur ve yanlıştır.',
@@ -342,12 +444,28 @@ const islemOnceligi: Lesson = {
     {
       k: 'explain',
       text: 'Toplamayı önce yapmak istiyorsan **parantez** kullan. Parantez "bunu önce yap" demektir.\n\n$(2 + 3) \\cdot 4$: önce parantezin içi, $5$. Sonra $5 \\cdot 4 = 20$.',
-      viz: { t: 'formula', tex: '(2 + 3) \\cdot 4 = 5 \\cdot 4 = 20' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Parantez (0: yok, 1: var)', min: 0, max: 1, value: 1 },
+        view: (v) =>
+          v === 1
+            ? { t: 'tree', root: { label: '5 · 4 = 20', tone: 'acc', kids: [{ label: '2 + 3 = 5', tone: 'warn', kids: [{ label: '2' }, { label: '3' }] }, { label: '4' }] } }
+            : { t: 'tree', root: { label: '2 + 12 = 14', tone: 'acc', kids: [{ label: '2' }, { label: '3 · 4 = 12', tone: 'warn', kids: [{ label: '3' }, { label: '4' }] }] } },
+        caption: (v) => (v === 1 ? '$(2 + 3) \\cdot 4$: önce parantez, sonuç $20$.' : '$2 + 3 \\cdot 4$: önce çarpma, sonuç $14$.'),
+      },
       rule: 'Parantezin içi önce yapılır. Parantez, işlem sırasını değiştirir.',
     },
     {
       k: 'explain',
       text: 'Çarpma ile bölme aynı düzeydedir. Hangisi solda ise o önce yapılır.\n\n$24 \\div 4 \\cdot 2$: önce $24 \\div 4 = 6$, sonra $6 \\cdot 2 = 12$. Toplama ve çıkarma da böyledir: $10 - 4 + 3 = 9$.',
+      viz: {
+        t: 'table',
+        head: ['İşlem', 'Önce (soldaki)', 'Sonra'],
+        rows: [
+          ['$24 \\div 4 \\cdot 2$', { s: '$24 \\div 4 = 6$', tone: 'acc' }, '$6 \\cdot 2 = 12$'],
+          ['$10 - 4 + 3$', { s: '$10 - 4 = 6$', tone: 'acc' }, '$6 + 3 = 9$'],
+        ],
+      },
       rule: 'Aynı düzeydeki işlemler soldan sağa yapılır.',
     },
     {
@@ -360,6 +478,13 @@ const islemOnceligi: Lesson = {
     {
       k: 'example',
       text: '$3 + 2 \\cdot (8 - 5) \\cdot 4 - 10 \\div 5$ işlemini yap.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yapılan işlem', min: 0, max: 6, value: 0 },
+        view: (k) => ({ t: 'tree', root: exTree(EX1, k) }),
+        caption: (k) => EX1_CAP[k],
+        play: true,
+      },
       lines: [
         'Önce parantez: $8 - 5 = 3$. İfade: $3 + 2 \\cdot 3 \\cdot 4 - 10 \\div 5$',
         'Çarpma ve bölme soldan sağa: $2 \\cdot 3 = 6$. İfade: $3 + 6 \\cdot 4 - 10 \\div 5$',
@@ -373,10 +498,18 @@ const islemOnceligi: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Toplama ve çıkarma da soldan sağa yapılır. $12 - 5 + 3 = 7 + 3 = 10$. Önce $5 + 3$ yaparsan $4$ bulursun: yanlış.\n\nBölmede de aynı: $12 \\div 3 \\cdot 2 = 4 \\cdot 2 = 8$. Sonuç $12 \\div 6 = 2$ olamaz.',
+      viz: {
+        t: 'numline',
+        min: 2,
+        max: 14,
+        marks: [{ x: 12, label: '12', tone: 'info' }, { x: 7, label: '7', tone: 'acc' }, { x: 10, label: '10', tone: 'ok' }, { x: 4, label: '4 ✗', tone: 'err' }],
+        jumps: [{ from: 12, to: 7, tone: 'acc' }, { from: 7, to: 10, tone: 'ok' }],
+      },
     },
     {
       k: 'input',
       text: '$4 + 6 \\cdot (7 - 3) \\div 2$ işleminin sonucu kaçtır?',
+      viz: { t: 'tree', root: exTree({ op: '+', o: 4, a: 4, b: { op: '÷', o: 3, a: { op: '·', o: 2, a: 6, b: { op: '−', o: 1, a: 7, b: 3 } }, b: 2 } }, 0) },
       answer: 16,
       hints: ['Önce parantezin içini yap.', 'Parantezden sonra $6 \\cdot 4 \\div 2$ soldan sağa yapılır.'],
       solution: 'Parantez: $7 - 3 = 4$. Sonra $6 \\cdot 4 = 24$, $24 \\div 2 = 12$. En son $4 + 12 = 16$.',
@@ -391,12 +524,37 @@ const islemOnceligi: Lesson = {
     {
       k: 'explain',
       tag: 'kullanim',
-      text: 'Hesap makinesi ve elektronik tablo bu sırayı uygular. Tabloya $=2+3*4$ yazarsan $14$ görürsün.\n\nMarket hesabı da böyledir: $3 \\cdot 20 + 15 = 75$ TL. Üç ürün $20$ TL, kargo $15$ TL.',
+      text: 'Hesap makinesi ve elektronik tablo bu sırayı uygular. Tabloya $=2+3*4$ yazarsan $14$ görürsün.\n\nMarket hesabı da böyledir: $3 \\cdot 20 + 15 = 75$ TL. Üç ürün $20$ TL, kargo $15$ TL. Sürgüyü oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Ürün sayısı', min: 1, max: 10, value: 3 },
+        view: (n) => ({
+          t: 'chart',
+          kind: 'bar',
+          unit: 'TL',
+          yMax: 215,
+          data: [
+            { label: `${n} × 20`, value: 20 * n, tone: 'acc' },
+            { label: 'Kargo', value: 15, tone: 'info' },
+            { label: 'Toplam', value: 20 * n + 15, tone: 'ok' },
+          ],
+        }),
+        caption: (n) => `Önce çarpma: $${n} \\cdot 20 = ${20 * n}$. Sonra $${20 * n} + 15 = ${20 * n + 15}$ TL.`,
+        play: true,
+      },
     },
     {
       k: 'explain',
       tag: 'ozet',
       text: '- Önce parantez, sonra çarpma ve bölme, sonra toplama ve çıkarma.\n- Aynı düzeyde soldan sağa git.\n- Sıra anlaşması, herkesin aynı sonucu bulmasını sağlar.\n\nKarıştırma: $2 + 3 \\cdot 4$ ile $(2 + 3) \\cdot 4$ farklıdır.',
+      viz: {
+        t: 'table',
+        head: ['İşlem', 'Önce', 'Sonuç'],
+        rows: [
+          ['$2 + 3 \\cdot 4$', 'çarpma', { s: '$14$', tone: 'vio' }],
+          ['$(2 + 3) \\cdot 4$', 'parantez', { s: '$20$', tone: 'info' }],
+        ],
+      },
     },
   ],
   gens: [
@@ -476,7 +634,13 @@ const usGiris: Lesson = {
     {
       k: 'explain',
       text: 'Bir sayıyı kendisiyle çarpmak için $a \\cdot a$ yerine $a^2$ yazılır. "$a$ kare" diye okunur.\n\n$5^2 = 5 \\cdot 5 = 25$. Kenarı $a$ olan karenin alanı $a^2$\'dir.',
-      viz: { t: 'grid', w: 4, h: 4, rects: [{ x: 0, y: 0, w: 4, h: 4, tone: 'ok', label: '4² = 16' }] },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Kenar $a$', min: 1, max: 10, value: 5 },
+        view: (a) => ({ t: 'grid', w: a, h: a, rects: [{ x: 0, y: 0, w: a, h: a, tone: 'ok', label: `${a}² = ${a * a}` }] }),
+        caption: (a) => `Kenarı $${a}$ olan karede $${a}$ sıra, her sırada $${a}$ kare: $${a}^2 = ${a} \\cdot ${a} = ${a * a}$.`,
+        play: true,
+      },
       rule: '$a^2 = a \\cdot a$. Kenarı $a$ olan karenin alanı $a^2$\'dir.',
     },
     {
@@ -488,6 +652,7 @@ const usGiris: Lesson = {
     {
       k: 'quiz',
       text: '$4^3$ kaçtır?',
+      viz: { t: 'solid', kind: 'cube', labels: { w: '4', d: '4', h: '4' } },
       options: ['$12$', '$16$', '$64$', '$81$'],
       answer: 2,
       why: '$4^3 = 4 \\cdot 4 \\cdot 4 = 16 \\cdot 4 = 64$. $12$ yanıtı $4 \\cdot 3$ işleminden, $81$ yanıtı $3^4$ işleminden gelir.',
@@ -495,12 +660,28 @@ const usGiris: Lesson = {
     {
       k: 'explain',
       text: 'Genel yazılış $a^n$ biçimindedir. $a$ sayısına **taban**, $n$ sayısına **üs** denir. Üs, tabanın kaç kez çarpılacağını söyler.\n\nÖrnek: $2^5$ içinde taban $2$, üs $5$.',
-      viz: { t: 'formula', tex: '2^5 = 2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 2 = 32' },
+      viz: {
+        t: 'dyn',
+        param: { label: 'Üs $n$', min: 1, max: 5, value: 5 },
+        view: (n) => ({ t: 'formula', tex: `2^{${n}} = ${Array(n).fill('2').join(' \\cdot ')} = ${2 ** n}`, note: `Taban 2, üs ${n}: ${n} tane 2 çarpılır.` }),
+        caption: (n) => `Üs $${n}$ olunca $2$ sayısı $${n}$ kez yazılıp çarpılır.`,
+        play: true,
+      },
       rule: '$a^n$: taban $a$, kendisiyle $n$ kez çarpılır. $2^5 = 2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 2 = 32$.',
     },
     {
       k: 'example',
       text: '$3^4$ kaçtır?',
+      viz: {
+        t: 'chart',
+        kind: 'bar',
+        data: [
+          { label: '3¹', value: 3 },
+          { label: '3²', value: 9 },
+          { label: '3³', value: 27 },
+          { label: '3⁴', value: 81, tone: 'ok' },
+        ],
+      },
       lines: ['Taban $3$, üs $4$. $3$\'ü $4$ kez çarpacağız.', '$3 \\cdot 3 = 9$', '$9 \\cdot 3 = 27$', '$27 \\cdot 3 = 81$', '$3^4 = 81$'],
     },
     {
@@ -530,15 +711,21 @@ const usGiris: Lesson = {
       text: '$2$\'nin kuvvetleri çok hızlı büyür. Üs bir artınca sayı iki katına çıkar. Sürgüyü oynat.',
       viz: {
         t: 'dyn',
-        param: { label: 'Üs', min: 1, max: 10, value: 4 },
-        view: (v) => ({ t: 'chart', kind: 'bar', data: Array.from({ length: v }, (_, i) => ({ label: `${i + 1}`, value: 2 ** (i + 1) })) }),
+        param: { label: 'Üs', min: 1, max: 5, value: 4 },
+        view: (v) => ({ t: 'chart', kind: 'bar', yMax: 32, data: Array.from({ length: v }, (_, i) => ({ label: `${i + 1}`, value: 2 ** (i + 1) })) }),
         caption: (v) => `$2^{${v}} = ${tex(2 ** v)}$`,
+        play: true,
       },
       rule: '$2$\'nin kuvvetleri her adımda iki katına çıkar: $2, 4, 8, 16, 32, \\dots$',
     },
     {
       k: 'input',
       text: '$2^6$ kaçtır?',
+      viz: {
+        t: 'table',
+        head: ['Kuvvet', 'Değer'],
+        rows: [['$2^1$', '$2$'], ['$2^2$', '$4$'], ['$2^3$', '$8$'], ['$2^4$', '$16$'], ['$2^5$', '$32$'], ['$2^6$', { s: '?', tone: 'warn' }]],
+      },
       answer: 64,
       hints: ['$2$\'yi $6$ kez çarp.', '$2, 4, 8, 16, 32, \\dots$ sayılarını say.'],
       solution: '$2^1 = 2$, $2^2 = 4$, $2^3 = 8$, $2^4 = 16$, $2^5 = 32$. $2^6 = 64$.',
@@ -554,6 +741,16 @@ const usGiris: Lesson = {
       k: 'explain',
       tag: 'kullanim',
       text: 'Bilgisayarda $1$ kilobayt, $2^{10} = 1024$ bayttır. Bir kilometre $10^3$ metredir.\n\nOda alanı m² (metrekare), su deposu hacmi m³ (metreküp) olarak yazılır. İkisi de üstür.',
+      viz: {
+        t: 'table',
+        head: ['Ölçü', 'Üslü yazılış'],
+        rows: [
+          ['$1$ kilobayt', '$2^{10} = 1024$ bayt'],
+          ['$1$ km', '$10^3 = 1000$ m'],
+          ['oda alanı', 'm² = m · m'],
+          ['depo hacmi', 'm³ = m · m · m'],
+        ],
+      },
     },
     {
       k: 'explain',
@@ -605,7 +802,14 @@ const usGiris: Lesson = {
         const a = r.int(2, 15);
         return numQ({
           text: `Kenarı $${a}$ cm olan karenin alanı kaç cm²'dir?`,
-          viz: { t: 'grid', w: 4, h: 4, rects: [{ x: 0, y: 0, w: 4, h: 4, tone: 'info', label: `${a} cm` }] },
+          viz: {
+            t: 'geo',
+            pts: { A: [0, 0], B: [4, 0], C: [4, 4], D: [0, 4] },
+            polys: [{ p: 'ABCD', fill: 'info' }],
+            segs: [{ s: 'AB', label: `${a} cm`, tick: 1 }, { s: 'BC', tick: 1 }, { s: 'CD', tick: 1 }, { s: 'DA', tick: 1 }],
+            rights: ['DAB'],
+            noName: ['A', 'B', 'C', 'D'],
+          },
           ans: a * a,
           unit: 'cm²',
           wrong: [4 * a, 2 * a, a + a * 2, a * a + a],
