@@ -1358,6 +1358,13 @@ for (const [x, y, z] of TRIPLES)
   }
 const SHARED = [...LEG.entries()].filter(([l, v]) => v.length >= 2 && l <= 24);
 
+/** a text for a diagonal of a figure centred at E(0, 0): along AC (x axis) at x, or along BD (y axis) at y */
+const dtx = (axis: 'x' | 'y', at: number, size: number, label: string) => ({
+  at: (axis === 'x' ? [r3(at), r3(-0.09 * size)] : [r3(0.09 * size), r3(at)]) as P,
+  s: label,
+  tone: (/^\d/.test(label) ? 'ok' : 'warn') as 'ok' | 'warn',
+});
+
 const eskenar: Lesson = {
   id: 'geo-eskenar-dortgen',
   goal: 'Bu dersten sonra eşkenar dörtgende ve deltoidde köşegen özelliklerini kullanarak açı, kenar ve alan bulabilirsin.',
@@ -1412,7 +1419,7 @@ const eskenar: Lesson = {
     {
       k: 'input',
       text: 'Kenarı $13$, bir köşegeni $24$ olan eşkenar dörtgenin alanı kaçtır?',
-      viz: { t: 'geo', pts: rhPts(12, 5), polys: ['ABCD'], segs: [{ s: 'AC', label: '24' }, { s: 'BD', dash: true }, { s: 'AD', label: '13' }], rights: ['AED'] },
+      viz: { t: 'geo', pts: rhPts(12, 5), polys: ['ABCD'], segs: [{ s: 'AC' }, { s: 'BD', dash: true }, { s: 'AD', label: '13' }], texts: [dtx('x', 6, 12, '24')], rights: ['AED'] },
       answer: 120,
       hints: ['Köşegenin yarısı $12$, kenar $13$: öbür yarı Pisagor ile çıkar.', 'Öbür yarı $5$, yani öbür köşegen $10$.'],
       solution: '$\\sqrt{13^2 - 12^2} = 5$; öbür köşegen $10$. Alan $= \\frac{24 \\cdot 10}{2} = 120$.',
@@ -1432,7 +1439,7 @@ const eskenar: Lesson = {
     {
       k: 'quiz',
       text: '$ABCD$ deltoidinde $|AB| = |AD| = 13$, $|CB| = |CD| = 20$ ve $|BD| = 24$ olduğuna göre deltoidin alanı kaçtır?',
-      viz: { t: 'geo', pts: kitePts(5, 12, 16), polys: ['ABCD'], segs: [{ s: 'AC', dash: true }, { s: 'BD', label: '24', dash: true }, { s: 'AB', label: '13' }, { s: 'CB', label: '20' }], rights: ['AED'] },
+      viz: { t: 'geo', pts: kitePts(5, 12, 16), polys: ['ABCD'], segs: [{ s: 'AC', dash: true }, { s: 'BD', dash: true }, { s: 'AB', label: '13' }, { s: 'CB', label: '20' }], texts: [dtx('y', 6, 16, '24')], rights: ['AED'] },
       options: ['$240$', '$504$', '$252$', '$273$', '$156$'],
       answer: 2,
       why: '$|BE| = 12$. $|AE| = \\sqrt{169 - 144} = 5$, $|EC| = \\sqrt{400 - 144} = 16$. $|AC| = 21$; alan $\\frac{21 \\cdot 24}{2} = 252$. $504$: $2$\'ye bölmemek. $240$: kenarı ($20$) köşegen sanmak.',
@@ -1511,7 +1518,7 @@ const eskenar: Lesson = {
         const f = 2 * r.int(2, 10);
         return numQ({
           text: `Köşegenleri $${e}$ ve $${f}$ birim olan eşkenar dörtgenin alanı kaç birimkaredir?`,
-          viz: { t: 'geo', pts: rhPts(e / 2, f / 2), polys: ['ABCD'], segs: [{ s: 'AC', label: `${e}`, dash: true }, { s: 'BD', dash: true }, { s: 'ED', label: `${f / 2}` }], rights: ['AED'] },
+          viz: { t: 'geo', pts: rhPts(e / 2, f / 2), polys: ['ABCD'], segs: [{ s: 'AC', dash: true }, { s: 'BD', dash: true }], texts: [dtx('x', e / 4, e / 2, `${e}`), dtx('y', f / 4, e / 2, `${f}`)], rights: ['AED'] },
           ans: (e * f) / 2,
           wrong: [e * f, (e * f) / 4, e + f, 2 * (e + f)],
           sol: ['Köşegenler dik: alan $\\frac{e \\cdot f}{2}$', `$\\frac{${e} \\cdot ${f}}{2} = ${(e * f) / 2}$`],
@@ -1524,7 +1531,7 @@ const eskenar: Lesson = {
         const byPerim = lv === 3;
         return numQ({
           text: byPerim ? `Çevresi $${4 * s}$ birim ve bir köşegeni $${2 * x}$ birim olan eşkenar dörtgenin alanı kaç birimkaredir?` : `Kenarı $${s}$ birim ve bir köşegeni $${2 * x}$ birim olan eşkenar dörtgenin alanı kaç birimkaredir?`,
-          viz: { t: 'geo', pts: rhPts(x, y), polys: ['ABCD'], segs: [{ s: 'AC', label: `${2 * x}` }, { s: 'BD', dash: true }, { s: 'AD', label: byPerim ? 'a' : `${s}` }], rights: ['AED'] },
+          viz: { t: 'geo', pts: rhPts(x, y), polys: ['ABCD'], segs: [{ s: 'AC' }, { s: 'BD', dash: true }, { s: 'AD', label: byPerim ? 'a' : `${s}` }], texts: [dtx('x', x / 2, Math.max(x, y), `${2 * x}`)], rights: ['AED'] },
           ans: 2 * x * y,
           wrong: [4 * x * y, x * y, 2 * x * s, s * s],
           sol: [...(byPerim ? [`Kenar: $${4 * s} : 4 = ${s}$`] : []), `Köşegenin yarısı $${x}$; öbür yarı $\\sqrt{${s}^2 - ${x}^2} = ${y}$`, `Öbür köşegen $${2 * y}$`, `Alan: $\\frac{${2 * x} \\cdot ${2 * y}}{2} = ${2 * x * y}$`],
@@ -1547,7 +1554,7 @@ const eskenar: Lesson = {
         const p = Math.round(e * 0.3);
         return numQ({
           text: `$ABCD$ deltoidinde köşegenlerin uzunlukları $|AC| = ${e}$ ve $|BD| = ${f}$ birimdir. Deltoidin alanı kaç birimkaredir?`,
-          viz: { t: 'geo', pts: kitePts(p, f / 2, e - p), polys: ['ABCD'], segs: [{ s: 'AC', label: `${e}`, dash: true }, { s: 'BD', dash: true }, { s: 'ED', label: `${f / 2}` }], rights: ['AED'] },
+          viz: { t: 'geo', pts: kitePts(p, f / 2, e - p), polys: ['ABCD'], segs: [{ s: 'AC', dash: true }, { s: 'BD', dash: true }], texts: [dtx('x', (e - p) / 2, e, `${e}`), dtx('y', f / 4, e, `${f}`)], rights: ['AED'] },
           ans: (e * f) / 2,
           wrong: [e * f, (e * f) / 4, e + f, e * (f / 2) + 1].filter(isInt),
           sol: ['Deltoidde köşegenler diktir: alan $\\frac{e \\cdot f}{2}$', `$\\frac{${e} \\cdot ${f}}{2} = ${tex((e * f) / 2)}$`],
@@ -1558,7 +1565,7 @@ const eskenar: Lesson = {
         const [[p, a], [s, c]] = r.shuffle(list).slice(0, 2);
         return numQ({
           text: `$ABCD$ deltoidinde $|AB| = |AD| = ${a}$, $|CB| = |CD| = ${c}$ ve $|BD| = ${2 * q}$ olduğuna göre deltoidin alanı kaç birimkaredir?`,
-          viz: { t: 'geo', pts: kitePts(p, q, s), polys: ['ABCD'], segs: [{ s: 'AC', dash: true }, { s: 'BD', label: `${2 * q}`, dash: true }, { s: 'AB', label: `${a}` }, { s: 'CB', label: `${c}` }], rights: ['AED'] },
+          viz: { t: 'geo', pts: kitePts(p, q, s), polys: ['ABCD'], segs: [{ s: 'AC', dash: true }, { s: 'BD', dash: true }, { s: 'AB', label: `${a}` }, { s: 'CB', label: `${c}` }], texts: [dtx('y', q / 2, p + s, `${2 * q}`)], rights: ['AED'] },
           ans: (p + s) * q,
           wrong: [2 * (p + s) * q, (a + c) * q, a * c, c * q],
           sol: [`$|BE| = ${q}$ ($[AC]$, $[BD]$\'yi ortalar)`, `$|AE| = \\sqrt{${a}^2 - ${q}^2} = ${p}$, $|EC| = \\sqrt{${c}^2 - ${q}^2} = ${s}$`, `$|AC| = ${p + s}$; alan $\\frac{${p + s} \\cdot ${2 * q}}{2} = ${(p + s) * q}$`],
@@ -1596,7 +1603,7 @@ const dikdortgen: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Çerçeve yapan usta, köşelerin dik olup olmadığını iki köşegeni ölçerek denetler. Köşegenler eşitse çerçeve dikdörtgendir.\n\nBu yöntem neden işe yarar? Önce dikdörtgenin köşegenlerine bakalım.',
-      viz: { t: 'geo', pts: rect(8, 5), polys: ['ABCD'], segs: [{ s: 'AC', dash: true, label: '?' }, { s: 'BD', dash: true, label: '?' }], hide: ['A', 'B', 'C', 'D'] },
+      viz: { t: 'geo', pts: rect(8, 5), polys: ['ABCD'], segs: [{ s: 'AC', dash: true }, { s: 'BD', dash: true }], texts: [{ at: [2.3, 0.8], s: '?', tone: 'warn' }, { at: [5.7, 0.8], s: '?', tone: 'warn' }], hide: ['A', 'B', 'C', 'D'] },
     },
     {
       k: 'explain',
@@ -1607,7 +1614,7 @@ const dikdortgen: Lesson = {
     {
       k: 'quiz',
       text: '$ABCD$ dikdörtgeninde köşegenler $E$\'de kesişiyor. $|AE| = x + 3$ ve $|BD| = 3x - 4$ olduğuna göre $|BD|$ kaçtır?',
-      viz: { t: 'geo', pts: { ...rect(8, 5), E: [4, 2.5] }, polys: ['ABCD'], segs: [{ s: 'AE', label: 'x+3' }, { s: 'EC', dash: true }, { s: 'BD', label: '3x−4' }], rights: ['DAB'] },
+      viz: { t: 'geo', pts: { ...rect(8, 5), E: [4, 2.5] }, polys: ['ABCD'], segs: [{ s: 'AE', label: 'x+3' }, { s: 'EC', dash: true }, { s: 'BD' }], texts: [{ at: [6.4, 1.6], s: '3x−4', tone: 'warn' }], rights: ['DAB'] },
       options: ['$13$', '$26$', '$10$', '$20$', '$52$'],
       answer: 1,
       why: 'Köşegenler eşit ve birbirini ortalar: $|BD| = |AC| = 2|AE|$. $3x - 4 = 2x + 6$, $x = 10$, $|BD| = 26$. $13$: $|AE|$\'de kalmak. $10$: $x$\'te kalmak.',
@@ -1638,7 +1645,7 @@ const dikdortgen: Lesson = {
     {
       k: 'input',
       text: 'Köşegeni $10$ cm olan karenin alanı kaç cm²\'dir?',
-      viz: { t: 'geo', pts: rect(4, 4), polys: ['ABCD'], segs: [{ s: 'AC', label: '10', dash: true }, { s: 'BD', dash: true }] },
+      viz: { t: 'geo', pts: rect(4, 4), polys: ['ABCD'], segs: [{ s: 'AC', dash: true }, { s: 'BD', dash: true }], texts: [{ at: [1.6, 0.9], s: '10', tone: 'ok' }] },
       answer: 50,
       unit: 'cm²',
       hints: ['Kenar $a$ ise köşegen $a\\sqrt{2} = 10$.', '$a$\'yı bulmadan $a^2$\'yi bul: iki tarafın karesini al.'],
@@ -1669,7 +1676,7 @@ const dikdortgen: Lesson = {
       when: 'MÖ 1800 – 1600 arası',
       who: 'Babil',
       text: 'YBC 7289 adlı Babil tabletinde bir kare ve iki köşegeni çizilidir. Köşegenin yanına $\\sqrt{2}$ için $1,41421$\'e çok yakın bir değer yazılmıştır.\n\nBabilliler kenarı $1$ olan karenin köşegeninin $\\sqrt{2}$ olduğunu biliyordu.',
-      viz: { t: 'geo', pts: rect(4, 4), polys: ['ABCD'], segs: [{ s: 'AB', label: '1' }, { s: 'AC', label: '√2', dash: true }, { s: 'BD', dash: true }], hide: ['A', 'B', 'C', 'D'] },
+      viz: { t: 'geo', pts: rect(4, 4), polys: ['ABCD'], segs: [{ s: 'AB', label: '1' }, { s: 'AC', dash: true }, { s: 'BD', dash: true }], texts: [{ at: [1.6, 0.9], s: '√2', tone: 'ok' }], hide: ['A', 'B', 'C', 'D'] },
     },
     {
       k: 'explain',
@@ -1793,7 +1800,7 @@ const dikdortgen: Lesson = {
     (r, lv) => {
       const S = rect(4, 4);
       if (lv === 1) {
-        const al = r.int(15, 70);
+        const al = r.int(12, 40);
         const E: P = [4, r3(4 * Math.tan(al * RAD))];
         return numQ({
           text: `$ABCD$ karesinde $E$ noktası $[BC]$ üzerindedir. $${m('BAE')} = ${al}^\\circ$ olduğuna göre $${m('AEC')}$ kaç derecedir?`,
