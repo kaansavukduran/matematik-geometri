@@ -1,5 +1,5 @@
 // İleri · Topoloji ve yeni geometriler
-import type { Lesson } from '../types';
+import type { Geo, Lesson, Plot, Tone } from '../types';
 import { fracQ, mcq, numQ } from '../../core/q';
 import { fr, tex } from '../../core/num';
 
@@ -25,6 +25,77 @@ const LOOPS: Record<string, number> = { A: 1, B: 2, D: 1, O: 1, P: 1, R: 1 };
 const loopsOf = (w: string) => [...w].reduce((s, ch) => s + (LOOPS[ch] ?? 0), 0);
 const WORDS = ['ODA', 'BABA', 'ARABA', 'DOKTOR', 'ROBOT', 'KAPAK', 'DAMLA', 'PARA', 'DERE', 'BAHAR', 'DOLAP', 'PERDE', 'TOPRAK', 'BALON', 'DEFTER', 'RADAR', 'BORAN', 'ODUN'];
 
+type P2 = [number, number];
+type V3 = [number, number, number];
+const TAU = 2 * Math.PI;
+
+// a closed loop that morphs from a square (f = 0) to a circle of about the same area (f = 1)
+const squareToCircle =
+  (f: number) =>
+  (t: number): P2 => {
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    const m = Math.max(Math.abs(c), Math.abs(s));
+    return [((1 - f) * c) / m + f * 1.13 * c, ((1 - f) * s) / m + f * 1.13 * s];
+  };
+
+// a cup (body + handle) stretched step by step into a ring; the hole of the handle stays
+function cupToRing(s: number): Geo {
+  const f = s / 10;
+  return {
+    t: 'geo',
+    pts: { O: [0.5 + f, 0], H: [3, 0] },
+    ellipses: [
+      { c: 'O', rx: 1.6 - 1.1 * f, ry: 1.8 - 1.3 * f, fill: 'acc', tone: 'acc' },
+      { c: 'H', rx: 1 + f, ry: 1 + f, tone: 'acc' },
+      { c: 'H', rx: 0.5 + 0.4 * f, ry: 0.5 + 0.4 * f, tone: 'warn', dash: true },
+    ],
+    hide: ['O', 'H'],
+    texts: [{ at: [3, 0], s: 'delik', tone: 'warn' }],
+  };
+}
+
+// a circle and a segment with k points taken out: the pieces are coloured in turn
+const PIECE: Tone[] = ['acc', 'info', 'vio'];
+function removePoints(k: number): Plot {
+  const curves: NonNullable<Plot['curves']> = [];
+  const pts: NonNullable<Plot['pts']> = [];
+  const cx = -1.5;
+  const r = 1.1;
+  if (k === 0) curves.push({ p: (t) => [cx + r * Math.cos(t), r * Math.sin(t)], t: [0, TAU], tone: 'acc' });
+  for (let i = 0; i < k; i++) {
+    const a = Math.PI / 2 + (TAU * i) / k;
+    const b = Math.PI / 2 + (TAU * (i + 1)) / k;
+    const tone = i === k - 1 && i > 0 && PIECE[i % 3] === 'acc' ? 'ok' : PIECE[i % 3];
+    curves.push({ p: (t) => [cx + r * Math.cos(t), r * Math.sin(t)], t: [a, b], tone });
+    pts.push({ x: cx + r * Math.cos(a), y: r * Math.sin(a), open: true, tone: 'warn' });
+  }
+  const segs: NonNullable<Plot['segs']> = [];
+  const x0 = 0.4;
+  const x1 = 3.6;
+  for (let i = 0; i <= k; i++) {
+    const a = x0 + ((x1 - x0) * i) / (k + 1);
+    const b = x0 + ((x1 - x0) * (i + 1)) / (k + 1);
+    segs.push({ a: [a, 0], b: [b, 0], tone: PIECE[i % 3] });
+    if (i > 0) pts.push({ x: a, y: 0, open: true, tone: 'warn' });
+  }
+  return {
+    t: 'plot',
+    x: [-2.7, 3.7],
+    y: [-1.2, 1.2],
+    equal: true,
+    bare: true,
+    curves,
+    segs,
+    pts,
+  };
+}
+
+// a quadratic Bézier curve from a to b, pulled towards c
+const bez =
+  (a: P2, c: P2, b: P2) =>
+  (t: number): P2 => [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]];
+
 const topoloji: Lesson = {
   id: 'ileri-topoloji',
   goal: 'Topolojik denkliği açıklayabilir, delik sayısı ve "bir nokta silinince kalan parça sayısı" ile iki şeklin farklı olduğunu ispatlayabilirsin.',
@@ -32,20 +103,32 @@ const topoloji: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Elinde yumuşak bir hamurdan yapılmış kulplu bir fincan var. Hamuru koparmadan ve yapıştırmadan yalnız esneterek bir simide çevirebilir misin?\n\nKulpun deliğine dikkat et.',
+      text: 'Elinde yumuşak bir hamurdan yapılmış kulplu bir fincan var. Hamuru koparmadan ve yapıştırmadan yalnız esneterek bir simide çevirebilir misin?\n\nKulpun deliğine dikkat et. Tahtada oynat.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Esnetme', min: 0, max: 10, value: 0 },
+        view: cupToRing,
+        caption: (s) => (s === 0 ? 'Fincan: gövde ve kulp. Kulpta bir delik var.' : s < 10 ? 'Gövde inceliyor, kulp genişliyor. Delik yerinde duruyor.' : 'Simit: gövde, halkanın bir yanı oldu. Delik yine tek.'),
+        play: true,
+      },
     },
     {
       k: 'explain',
       text: '**Topoloji**, şekilleri esnetince, bükünce, büzünce değişmeyen özellikleri inceler. Kesmek, delmek ve yapıştırmak yasaktır.\n\nBöyle bir dönüşümle birbirine çevrilen iki şekle **topolojik olarak denk** denir. Bu gözle kare ile çember aynıdır.',
       rule: 'İki şekil, kesmeden ve yapıştırmadan esneterek birbirine dönüştürülebiliyorsa topolojik olarak denktir.',
       viz: {
-        t: 'geo',
-        pts: { A: [0, 0], B: [3, 0], C: [3, 3], D: [0, 3], O: [7, 1.5], P: [8.6, 1.5] },
-        polys: [{ p: 'ABCD', fill: 'info' }],
-        circles: [{ c: 'O', r: 1.6, fill: 'info' }],
-        hide: ['A', 'B', 'C', 'D', 'O', 'P'],
-        texts: [{ at: [4.9, 1.5], s: '≅' }],
-        note: 'Kare esneyince çember olur: topolojik olarak aynıdırlar.',
+        t: 'dyn',
+        param: { label: 'Esnetme', min: 0, max: 10, value: 0 },
+        view: (s) => ({
+          t: 'plot',
+          x: [-1.6, 1.6],
+          y: [-1.4, 1.4],
+          equal: true,
+          bare: true,
+          curves: [{ p: squareToCircle(s / 10), t: [0, TAU], tone: 'acc' }],
+        }),
+        caption: (s) => (s === 0 ? 'Bir kare.' : s < 10 ? 'Köşeler yuvarlanıyor; hiçbir yer kesilmedi, yapıştırılmadı.' : 'Bir çember: kare ile topolojik olarak denk.'),
+        play: true,
       },
     },
     {
@@ -98,6 +181,18 @@ const topoloji: Lesson = {
       k: 'input',
       text: '$X$ harfinin iki çizgisinin kesiştiği orta noktayı silersen geriye kaç ayrı parça kalır?',
       answer: 4,
+      viz: {
+        t: 'plot',
+        x: [-1.6, 1.6],
+        y: [-1.3, 1.3],
+        equal: true,
+        bare: true,
+        segs: [
+          { a: [-1, -1], b: [1, 1], tone: 'acc' },
+          { a: [-1, 1], b: [1, -1], tone: 'acc' },
+        ],
+        pts: [{ x: 0, y: 0, open: true, tone: 'warn' }],
+      },
       hints: ['Orta noktadan kaç kol çıkıyor?', 'Silinen noktada birleşen her kol artık ayrı bir parçadır.'],
       solution: 'Orta noktadan 4 kol çıkar. Nokta silinince kollar birbirinden ayrılır: $4$ parça. Bu yüzden $X$, $T$ harfine ($3$ kol) denk değildir.',
     },
@@ -105,6 +200,13 @@ const topoloji: Lesson = {
       k: 'explain',
       tag: 'dikkat',
       text: 'Topoloji uzunluk, açı ve eğriliği görmez. Topolojide büyük daire ile küçük kare aynıdır.\n\nAma "aynı görünmek" yetmez. İki şeklin denk olmadığını söylemek için esnetmeyle değişmeyen bir özellik bul: delik sayısı, parça sayısı gibi.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Silinen nokta', min: 0, max: 8, value: 0 },
+        view: removePoints,
+        caption: (k) => (k === 0 ? 'Hiç nokta silinmedi: ikisi de tek parça.' : `$${k}$ nokta silindi: çember $${k}$, doğru parçası $${k + 1}$ parça. Parça sayısı farklı: denk değiller.`),
+        play: true,
+      },
     },
     {
       k: 'quiz',
@@ -119,11 +221,75 @@ const topoloji: Lesson = {
       when: '1736 – 1847',
       who: 'Leonhard Euler ve Johann Listing',
       text: 'Euler, Königsberg köprüleri problemini çözerken uzunlukları attı, yalnız "neresi nereye bağlı" sorusuna baktı. Bu, topolojik düşüncenin ilk örneklerindendir.\n\n"Topoloji" adını Listing kullandı: Yunanca "yer bilgisi".',
+      viz: {
+        t: 'plot',
+        x: [-2.6, 3],
+        y: [-2.6, 2.6],
+        equal: true,
+        bare: true,
+        curves: [
+          { p: bez([-1, 2], [-1.9, 1], [-1, 0]), t: [0, 1], tone: 'acc' },
+          { p: bez([-1, 2], [-0.1, 1], [-1, 0]), t: [0, 1], tone: 'acc' },
+          { p: bez([-1, -2], [-1.9, -1], [-1, 0]), t: [0, 1], tone: 'acc' },
+          { p: bez([-1, -2], [-0.1, -1], [-1, 0]), t: [0, 1], tone: 'acc' },
+        ],
+        segs: [
+          { a: [-1, 2], b: [2, 0], tone: 'acc' },
+          { a: [-1, -2], b: [2, 0], tone: 'acc' },
+          { a: [-1, 0], b: [2, 0], tone: 'acc' },
+        ],
+        pts: [
+          { x: -1, y: 2, tone: 'info' },
+          { x: -1, y: -2, tone: 'info' },
+          { x: -1, y: 0, tone: 'info' },
+          { x: 2, y: 0, tone: 'info' },
+        ],
+        texts: [
+          { at: [-1, 2.4], s: 'kuzey kıyı', tone: 'info' },
+          { at: [-1, -2.4], s: 'güney kıyı', tone: 'info' },
+          { at: [-2, 0], s: 'ada', tone: 'info' },
+          { at: [2.5, 0.35], s: 'doğu', tone: 'info' },
+        ],
+      },
     },
     {
       k: 'explain',
       tag: 'kullanim',
       text: '- Metro haritası topolojiktir: uzaklıklar yanlış, ama hangi durağın hangisine bağlı olduğu doğrudur.\n- Biyologlar DNA ipliklerinin düğümlenmesini topolojiyle inceler.\n- Veri biliminde topolojik veri analizi, veri bulutundaki "delikleri" arar.',
+      viz: {
+        t: 'plot',
+        x: [-5, 4.4],
+        y: [-2.3, 1.5],
+        equal: true,
+        bare: true,
+        curves: [
+          { p: bez([-4.5, 1], [-4, 0], [-3, 0]), t: [0, 1], tone: 'acc' },
+          { p: bez([-3, 0], [-2, -0.6], [-1.2, 0.6]), t: [0, 1], tone: 'acc' },
+          { p: bez([-3.6, -1.4], [-3.8, -0.6], [-3, 0]), t: [0, 1], tone: 'info' },
+          { p: bez([-3, 0], [-2.6, -1.2], [-1.5, -1.1]), t: [0, 1], tone: 'info' },
+        ],
+        segs: [
+          { a: [0.6, 0], b: [3.8, 0], tone: 'acc' },
+          { a: [0.9, -1.3], b: [2.2, 0], tone: 'info' },
+          { a: [2.2, 0], b: [3.5, -1.3], tone: 'info' },
+        ],
+        pts: [
+          { x: -4.5, y: 1, label: 'A' },
+          { x: -3, y: 0, label: 'B' },
+          { x: -1.2, y: 0.6, label: 'C' },
+          { x: 0.6, y: 0, label: 'A' },
+          { x: 2.2, y: 0, label: 'B' },
+          { x: 3.8, y: 0, label: 'C' },
+          { x: -3.6, y: -1.4, label: 'D' },
+          { x: -1.5, y: -1.1, label: 'E' },
+          { x: 0.9, y: -1.3, label: 'D' },
+          { x: 3.5, y: -1.3, label: 'E' },
+        ],
+        texts: [
+          { at: [-3, -2.1], s: 'gerçek yollar' },
+          { at: [2.2, -2.1], s: 'metro haritası' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -239,6 +405,59 @@ const topoloji: Lesson = {
 };
 
 // ---------------------------------------------------------------- Möbius şeridi
+// a strip with k half twists around a circle of radius MR, seen from a little above
+const MR = 1.6;
+const MW = 0.5;
+// angle of the cross-section; an even band starts upright (π/2), so the plain band stands like a bracelet
+const tilt = (u: number, k: number) => (k * u) / 2 + (k % 2 ? 0 : Math.PI / 2);
+const strip3 = (u: number, v: number, k: number, dx = 0): V3 => {
+  const a = tilt(u, k);
+  const r = MR + v * MW * Math.cos(a);
+  return [dx + r * Math.cos(u), r * Math.sin(u), v * MW * Math.sin(a)];
+};
+const look = ([x, y, z]: V3): P2 => [x, 0.5 * y + z];
+type Curve = NonNullable<Plot['curves']>[number];
+// the edges of the strip: one closed curve for an odd k, two for an even k
+function stripEdges(k: number, dx = 0, one: Tone = 'acc', two: Tone = 'info'): Curve[] {
+  if (k % 2) return [{ p: (u) => look(strip3(u, 1, k, dx)), t: [0, 2 * TAU], tone: one }];
+  return [
+    { p: (u) => look(strip3(u, 1, k, dx)), t: [0, TAU], tone: one },
+    { p: (u) => look(strip3(u, -1, k, dx)), t: [0, TAU], tone: two },
+  ];
+}
+// short cross lines from edge to edge, so that the strip reads as a surface
+const rulings = (k: number, dx = 0, n = 28): NonNullable<Plot['segs']> =>
+  Array.from({ length: n }, (_, i) => {
+    const u = (TAU * i) / n;
+    return { a: look(strip3(u, -1, k, dx)), b: look(strip3(u, 1, k, dx)), tone: 'dim' as const };
+  });
+const stripPlot = (k: number, curves: Curve[], extra: Partial<Plot> = {}): Plot => ({
+  t: 'plot',
+  x: [-2.3, 2.3],
+  y: [-1.3, 1.3],
+  equal: true,
+  bare: true,
+  curves,
+  ...extra,
+  segs: [...rulings(k), ...(extra.segs ?? [])],
+});
+
+// an ant walking along the middle line of the Möbius strip; the arrow is the normal of the surface
+function antWalk(s: number): Plot {
+  const u = (s * Math.PI) / 10;
+  const p = strip3(u, 0, 1);
+  const a = tilt(u, 1);
+  const n: V3 = [Math.cos(u) * Math.sin(a), Math.sin(u) * Math.sin(a), -Math.cos(a)];
+  const q: V3 = [p[0] + 0.55 * n[0], p[1] + 0.55 * n[1], p[2] + 0.55 * n[2]];
+  const curves: Curve[] = [...stripEdges(1, 0, 'dim')];
+  if (s > 0) curves.push({ p: (t) => look(strip3(t, 0, 1)), t: [0, u], tone: 'acc' });
+  const [ax, ay] = look(p);
+  return stripPlot(1, curves, {
+    y: [-1.5, 1.5],
+    segs: [{ a: [ax, ay], b: look(q), tone: 'info', arrow: true }],
+    pts: [{ x: ax, y: ay, tone: 'warn' }],
+  });
+}
 const mobius: Lesson = {
   id: 'ileri-mobius',
   goal: 'Möbius şeridinin tek yüzlü ve tek kenarlı olduğunu ispatlayabilir, yarım dönüş sayısına göre şeridin ve kesilmiş şeridin yapısını bulabilirsin.',
@@ -247,6 +466,19 @@ const mobius: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'Uzun bir kâğıt şerit al. Uçlarını düz yapıştırırsan bir bilezik olur: bir iç yüzü, bir dış yüzü vardır.\n\nŞimdi bir ucu **yarım tur** çevir ve öyle yapıştır. Bir karınca bu yeni halkanın "öbür yüzüne" geçmek için kenardan atlamak zorunda mı?',
+      viz: {
+        t: 'plot',
+        x: [-4.4, 4.4],
+        y: [-1.8, 1.2],
+        equal: true,
+        bare: true,
+        curves: [...stripEdges(0, -2.2), ...stripEdges(1, 2.2)],
+        segs: [...rulings(0, -2.2, 20), ...rulings(1, 2.2, 20)],
+        texts: [
+          { at: [-2.2, -1.6], s: 'bilezik' },
+          { at: [2.2, -1.6], s: 'yarım turla' },
+        ],
+      },
     },
     {
       k: 'explain',
@@ -267,25 +499,63 @@ const mobius: Lesson = {
       k: 'explain',
       text: 'Şeridin ortasından kalemi kaldırmadan bir çizgi çek. Çizgi başladığı yere döndüğünde kâğıdın **iki tarafını da** boyamış olur.\n\nDemek ki Möbius şeridinin tek **yüz**ü vardır. Kenarı boyunca yürürsen tek bir **kenar**ı olduğunu da görürsün.',
       rule: 'Möbius şeridinin tek yüzü ve tek kenarı vardır.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yürüyüş', min: 0, max: 40, value: 0 },
+        view: antWalk,
+        caption: (s) =>
+          s === 0
+            ? 'Karınca orta çizgide. Ok, durduğu yüzü gösteriyor.'
+            : s < 20
+              ? 'Birinci tur: karınca kenara hiç dokunmadan yürüyor.'
+              : s === 20
+                ? 'Bir tur bitti: aynı noktanın öbür yüzündesin, ok ters dönmüş.'
+                : s < 40
+                  ? 'İkinci tur: şimdi kâğıdın öbür yüzünü boyuyor.'
+                  : 'İki turda başladığı yere döndü: iki "yüz" aslında tek yüz.',
+        play: true,
+      },
     },
     {
       k: 'quiz',
       text: 'Bir kâğıt şeridin uçları hiç çevrilmeden düz yapıştırılıyor (bilezik). Bu halkanın kaç yüzü ve kaç kenarı vardır?',
       options: ['1 yüz, 1 kenar', '1 yüz, 2 kenar', '2 yüz, 2 kenar', '2 yüz, 1 kenar', '2 yüz, 4 kenar'],
       answer: 2,
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 2], B: [8, 2], C: [8, 0], D: [0, 0] },
+        polys: [{ p: 'ABCD', fill: 'info' }],
+        segs: [
+          { s: 'DA', arrow: true, tone: 'acc' },
+          { s: 'CB', arrow: true, tone: 'acc' },
+        ],
+        note: 'Oklar aynı yönde: şerit çevrilmeden yapıştırılır.',
+      },
       why: 'Bileziğin iç ve dış yüzü ayrıdır: 2 yüz. Üst kenar ve alt kenar iki ayrı çemberdir: 2 kenar. "4 kenar", dikdörtgenin yapıştırılan kenarlarını da saymaktır.',
     },
     {
       k: 'example',
-      text: 'İspat: Möbius şeridinin tek kenarı vardır. Dikdörtgende üst kenar $AB$, alt kenar $DC$. Yapıştırmada $A = C$ ve $B = D$ olur.',
+      text: 'İspat: Möbius şeridinin tek kenarı vardır. Üst kenar $AB$, alt kenar $DC$; yapıştırmada $A = C$, $B = D$.',
       lines: [
-        'Üst kenarda $A$\'dan yürümeye başla ve $B$\'ye var.',
-        'Yapıştırma sonrası $B$ ile $D$ aynı nokta. Yürüyüş $D$\'den alt kenara geçer.',
+        'Üst kenarda $A$\'dan $B$\'ye yürü.',
+        '$B = D$: yürüyüş $D$\'den alt kenara geçer.',
         'Alt kenarda $D$\'den $C$\'ye yürü.',
         '$C$ ile $A$ aynı nokta: başladığın yere döndün.',
-        'Bu tek yürüyüş üst ve alt kenarın ikisini de kapsadı. Demek ki tek kenar var.',
-        'Bilezikte ise $A = D$, $B = C$ olur; $AB$ kendi üstüne kapanır. İki kenar kalır.',
+        'Tek yürüyüş iki kenarı da kapsadı: tek kenar var.',
+        'Bilezikte $A = B$, $D = C$: $AB$ kendine kapanır, iki kenar kalır.',
       ],
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 2], B: [8, 2], C: [8, 0], D: [0, 0] },
+        polys: [{ p: 'ABCD', fill: 'info' }],
+        segs: [
+          { s: 'DA', arrow: true, tone: 'dim' },
+          { s: 'BC', arrow: true, tone: 'dim' },
+          { s: 'AB', arrow: true, tone: 'acc' },
+          { s: 'DC', arrow: true, tone: 'acc' },
+        ],
+        ptTone: { B: 'warn', D: 'warn' },
+      },
     },
     {
       k: 'explain',
@@ -293,12 +563,8 @@ const mobius: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Yarım dönüş', min: 0, max: 6, value: 1 },
-        view: (k) => ({
-          t: 'table',
-          head: ['Yarım dönüş', 'Yüz', 'Kenar', 'Ortadan kesince'],
-          rows: [[`$${k}$`, `$${k % 2 ? 1 : 2}$`, `$${k % 2 ? 1 : 2}$`, k % 2 ? 'tek parça' : 'iki parça']],
-        }),
-        caption: (k) => (k % 2 ? `$${k}$ tek: şerit tek yüzlü, tek kenarlı.` : `$${k}$ çift: şerit iki yüzlü, iki kenarlı.`),
+        view: (k) => stripPlot(k, stripEdges(k)),
+        caption: (k) => (k % 2 ? `$${k}$ tek: tek yüz, tek kenar (tek renk).` : `$${k}$ çift: iki yüz, iki kenar (iki renk).`),
       },
     },
     {
@@ -306,6 +572,7 @@ const mobius: Lesson = {
       text: 'Bir Möbius şeridini makasla tam ortasından, boyunca kesiyorsun. Ne olur?',
       options: ['İki ayrı Möbius şeridi', 'İki ayrı bilezik', 'Tek parça, iki kat uzun, iki yüzlü bir halka', 'Şerit dağılır, halka kalmaz', 'Yarı genişlikte tek bir Möbius şeridi'],
       answer: 2,
+      viz: stripPlot(1, [...stripEdges(1), { p: (u) => look(strip3(u, 0, 1)), t: [0, TAU], tone: 'warn', dash: true }]),
       why: 'Şeridin tek kenarı var. Kesik ikinci bir kenar açar ama şerit ikiye ayrılmaz. Sonuç iki kat uzun, 4 yarım dönüşlü tek halkadır; dönüş sayısı çift olduğu için iki yüzlüdür.',
     },
     {
@@ -317,6 +584,19 @@ const mobius: Lesson = {
       k: 'input',
       text: 'Möbius şeridini ortadan değil, kenarına genişliğin $\\frac{1}{3}$\'ü kadar uzaktan, boyunca kesiyorsun. Makas iki tur atıp başladığı yere döner. Kaç ayrı parça elde edersin?',
       answer: 2,
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 2], B: [8, 2], C: [8, 0], D: [0, 0], E: [0, 4 / 3], F: [8, 4 / 3], G: [0, 2 / 3], H: [8, 2 / 3] },
+        polys: [{ p: 'ABCD', fill: 'info' }],
+        segs: [
+          { s: 'DA', arrow: true, tone: 'acc' },
+          { s: 'BC', arrow: true, tone: 'acc' },
+          { s: 'EF', dash: true, tone: 'warn' },
+          { s: 'GH', dash: true, tone: 'warn' },
+        ],
+        hide: ['E', 'F', 'G', 'H'],
+        note: 'Kesik çizgiler kenarlara genişliğin 1/3\'ü uzaklıkta.',
+      },
       hints: ['Şeridin ortadaki üçte birlik bandı kesikten etkilenir mi?', 'Ortadaki bant ince bir Möbius şeridi olarak kalır. Kenar tarafındaki bant ne olur?'],
       solution: '$2$ parça çıkar: ortadaki üçte birlik bant ince bir Möbius şeridi olarak kalır; kenardaki bant iki kat uzun, iki yüzlü bir halka olur. İki halka birbirine geçmiştir.',
     },
@@ -418,6 +698,92 @@ const mobius: Lesson = {
 
 // ---------------------------------------------------------------- Öklid dışı geometriler
 const deg = (x: number) => `$${tex(x)}^\\circ$`;
+// a sphere of radius 3 seen from a little above (z up, y away from the viewer); hidden parts are dashed
+const EL = (20 * Math.PI) / 180;
+const SR = 3;
+const onScreen = ([x, y, z]: V3): P2 => [x, z * Math.cos(EL) + y * Math.sin(EL)];
+const visible = ([, y, z]: V3) => -y * Math.cos(EL) + z * Math.sin(EL) >= -1e-9;
+// a point of the sphere from latitude and longitude in degrees
+const geoPt = (lat: number, lon: number): V3 => {
+  const a = (lat * Math.PI) / 180;
+  const b = (lon * Math.PI) / 180;
+  return [SR * Math.cos(a) * Math.cos(b), SR * Math.cos(a) * Math.sin(b), SR * Math.sin(a)];
+};
+// a curve on the sphere, cut into visible (solid) and hidden (dashed) pieces
+function sphCurve(f: (t: number) => V3, t0: number, t1: number, tone: Tone): Curve[] {
+  const n = 72;
+  const out: Curve[] = [];
+  let start = t0;
+  let vis = visible(f(t0));
+  for (let i = 1; i <= n; i++) {
+    const t = t0 + ((t1 - t0) * i) / n;
+    const v = visible(f(t));
+    if (v !== vis || i === n) {
+      const end = i === n && v === vis ? t1 : t - (t1 - t0) / (2 * n);
+      out.push({ p: (s) => onScreen(f(s)), t: [start, end], tone, dash: !vis });
+      if (v !== vis && i === n) out.push({ p: (s) => onScreen(f(s)), t: [end, t1], tone, dash: !v });
+      start = end;
+      vis = v;
+    }
+  }
+  return out;
+}
+const outline: Curve = { p: (t) => [SR * Math.cos(t), SR * Math.sin(t)], t: [0, TAU], tone: 'dim' };
+const equator = (tone: Tone) => sphCurve((t) => geoPt(0, t), -180, 180, tone);
+const meridian = (lon: number, tone: Tone, from = -90, to = 90) => sphCurve((t) => geoPt(t, lon), from, to, tone);
+const sphPlot = (curves: Curve[], extra: Partial<Plot> = {}): Plot => ({ t: 'plot', x: [-3.4, 3.4], y: [-3.3, 3.3], equal: true, bare: true, curves: [outline, ...curves], ...extra });
+const sp = (lat: number, lon: number, label?: string, tone?: Tone) => {
+  const [x, y] = onScreen(geoPt(lat, lon));
+  return { x, y, label, tone };
+};
+// a triangle with one vertex at the North Pole and two on the equator, `t` degrees apart
+function poleTriangle(t: number): Plot {
+  const a = -90 - t / 2;
+  const b = -90 + t / 2;
+  const [ax, ay] = onScreen(geoPt(0, a));
+  const [bx, by] = onScreen(geoPt(0, b));
+  return sphPlot([...equator('dim'), ...meridian(a, 'acc', 0, 90), ...meridian(b, 'acc', 0, 90), ...sphCurve((s) => geoPt(0, s), a, b, 'acc')], {
+    pts: [sp(90, 0, 'N'), sp(0, a), sp(0, b)],
+    texts: [
+      { at: [0, 2.15], s: `${t}°`, tone: 'warn' },
+      { at: [ax * 0.72, ay + 0.55], s: '90°' },
+      { at: [bx * 0.72, by + 0.55], s: '90°' },
+    ],
+  });
+}
+
+// Istanbul → New York: the great circle drawn on a flat latitude-longitude map
+const IST = geoPt(41, 29);
+const NYC = geoPt(40.7, -74);
+function greatCircle(t: number): P2 {
+  const dot = (IST[0] * NYC[0] + IST[1] * NYC[1] + IST[2] * NYC[2]) / (SR * SR);
+  const w = Math.acos(dot);
+  const k1 = Math.sin((1 - t) * w) / Math.sin(w);
+  const k2 = Math.sin(t * w) / Math.sin(w);
+  const [x, y, z] = [k1 * IST[0] + k2 * NYC[0], k1 * IST[1] + k2 * NYC[1], k1 * IST[2] + k2 * NYC[2]];
+  return [(Math.atan2(y, x) * 180) / Math.PI, (Math.asin(z / SR) * 180) / Math.PI];
+}
+
+// Poincaré disk: the line L is an arc of the circle around (0, −1.25) with radius 0.75 (it meets the rim at right angles)
+function poincare(th: number): Plot {
+  const a = (th * Math.PI) / 180;
+  const md = th % 180;
+  const meets = md > 53.13 && md < 126.87;
+  return {
+    t: 'plot',
+    x: [-1.2, 1.2],
+    y: [-1.15, 1.15],
+    equal: true,
+    bare: true,
+    curves: [
+      { p: (t) => [Math.cos(t), Math.sin(t)], t: [0, TAU], tone: 'dim' },
+      { p: (t) => [0.75 * Math.cos(t), -1.25 + 0.75 * Math.sin(t)], t: [Math.atan2(0.45, 0.6), Math.atan2(0.45, -0.6)], tone: 'info' },
+    ],
+    texts: [{ at: [0.32, -0.62], s: 'L', tone: 'info' }],
+    segs: [{ a: [Math.cos(a), Math.sin(a)], b: [-Math.cos(a), -Math.sin(a)], tone: meets ? 'err' : 'ok' }],
+    pts: [{ x: 0, y: 0, label: 'P', tone: 'acc' }],
+  };
+}
 const oklidDisi: Lesson = {
   id: 'ileri-oklid-disi',
   goal: 'Paralellik aksiyomunu ve onu değiştiren küresel ve hiperbolik geometrileri açıklayabilir, küre üzerindeki bir üçgenin açı toplamını alanından hesaplayabilirsin.',
@@ -426,36 +792,65 @@ const oklidDisi: Lesson = {
       k: 'explain',
       tag: 'neden',
       text: 'İstanbul\'dan New York\'a uçan bir uçağın rotası düz haritada kuzeye doğru kavis çizer. Pilot neden dümdüz gitmiyor?\n\nAslında dümdüz gidiyor. Yalnız Dünya düz değil; "en kısa yol" kürede başka görünür.',
+      viz: {
+        t: 'plot',
+        x: [-85, 40],
+        y: [30, 64],
+        xLabel: 'boylam',
+        yLabel: 'enlem',
+        curves: [{ p: greatCircle, t: [0, 1], tone: 'acc' }],
+        segs: [{ a: [29, 41], b: [-74, 40.7], tone: 'dim', dash: true }],
+        pts: [
+          { x: 29, y: 41, label: 'İstanbul', tone: 'info' },
+          { x: -74, y: 40.7, label: 'New York', tone: 'info' },
+        ],
+        texts: [
+          { at: [-40, 56.5], s: 'en kısa yol', tone: 'acc' },
+          { at: [-40, 37.5], s: 'haritada düz çizgi', tone: 'dim' },
+        ],
+      },
     },
     {
       k: 'explain',
       text: 'Öklid geometrisini beş temel kabule (**aksiyom**) dayandırdı. Beşincisi, bugünkü biçimiyle **paralellik aksiyomu**dur:\n\nBir doğruya, üzerinde olmayan bir noktadan **tek bir** paralel doğru çizilir.\n\nİki bin yıl boyunca matematikçiler bunu öteki dördünden ispatlamaya çalıştı; başaramadılar.',
       rule: 'Paralellik aksiyomu: bir doğruya dışındaki bir noktadan tam bir paralel çizilir.',
       viz: {
-        t: 'geo',
-        pts: { A: [0, 0], B: [6, 0], P: [3, 2], C: [0, 2], D: [6, 2] },
-        lines: ['AB', { l: 'CD', tone: 'acc' }],
-        hide: ['A', 'B', 'C', 'D'],
+        t: 'dyn',
+        param: { label: 'Eğim açısı', min: -30, max: 30, step: 5, value: -30, unit: '°' },
+        view: (a) => {
+          const m = Math.tan((a * Math.PI) / 180);
+          const x0 = m === 0 ? NaN : -2 / m;
+          return {
+            t: 'plot',
+            x: [-5, 5],
+            y: [-1.5, 4],
+            equal: true,
+            bare: true,
+            fns: [
+              { f: () => 0, tone: 'info' },
+              { f: (x) => 2 + m * x, tone: a === 0 ? 'ok' : 'acc' },
+            ],
+            pts: [{ x: 0, y: 2, label: 'P' }, ...(Math.abs(x0) <= 5 ? [{ x: x0, y: 0, tone: 'err' as const }] : [])],
+          };
+        },
+        caption: (a) => (a === 0 ? 'Eğim $0$: doğru alttakini hiç kesmez. Tek paralel budur.' : `$P$'den geçen doğru alttakini $x \\approx ${tex(Math.round((-20 / Math.tan((a * Math.PI) / 180))) / 10)}$ noktasında keser.`),
+        play: true,
       },
     },
     {
       k: 'explain',
       text: 'Küre üzerinde iki nokta arasındaki en kısa yol, merkezi kürenin merkezi olan bir çemberin yayıdır. Bu çembere **büyük çember** denir; kürenin "doğruları" bunlardır.\n\nEkvator ve boylamlar büyük çemberdir. Her iki büyük çember iki noktada kesişir: kürede paralel doğru **yoktur**.',
       rule: 'Kürede doğruların yerini büyük çemberler alır; iki büyük çember her zaman kesişir, yani paralel yoktur.',
-      viz: {
-        t: 'geo',
-        pts: { O: [0, 0], N: [0, 3], S: [0, -3], E: [-3, 0], W: [3, 0] },
-        circles: [{ c: 'O', r: 3 }],
-        segs: [{ s: 'NS', tone: 'acc' }, { s: 'EW', tone: 'info' }],
-        hide: ['O', 'S', 'E', 'W'],
-        note: 'Ekvator ve bir boylam: iki büyük çember birbirini keser.',
-      },
+      viz: sphPlot([...equator('info'), ...meridian(60, 'acc'), ...meridian(-120, 'acc')], {
+        pts: [sp(0, -120, undefined, 'warn'), { ...sp(0, 60, undefined, 'warn'), open: true }, sp(90, 0, 'N')],
+      }),
     },
     {
       k: 'quiz',
       text: 'Küre üzerinde bir büyük çembere, onun üzerinde olmayan bir noktadan kaç "paralel" büyük çember çizilebilir?',
       options: ['$1$', '$2$', 'Sonsuz tane', '$0$', 'Noktaya bağlı'],
       answer: 3,
+      viz: sphPlot(equator('info'), { pts: [sp(40, -70, 'P', 'warn')] }),
       why: 'Her iki büyük çember kesişir. Demek ki hiç paralel yoktur. "1" Öklid düzlemindeki yanıttır; "sonsuz" hiperbolik geometrinin yanıtıdır.',
     },
     {
@@ -466,8 +861,9 @@ const oklidDisi: Lesson = {
         'Boylamlar ekvatoru dik keser: ekvatordaki iki açı $90^\\circ$ ve $90^\\circ$.',
         'Kutuptaki açı, iki boylam arasındaki farktır: $90^\\circ$.',
         'Toplam: $90^\\circ + 90^\\circ + 90^\\circ = 270^\\circ$',
-        'Öklid\'in "$180^\\circ$" teoremi paralellik aksiyomuna dayanır. Kürede aksiyom bozulunca teorem de bozulur.',
+        'Öklid\'in "$180^\\circ$" teoremi paralellik aksiyomuna dayanır; kürede ikisi de bozulur.',
       ],
+      viz: poleTriangle(90),
     },
     {
       k: 'explain',
@@ -476,12 +872,9 @@ const oklidDisi: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Kutuptaki açı', min: 15, max: 165, step: 15, value: 90, unit: '°' },
-        view: (t) => ({
-          t: 'table',
-          head: ['Açılar', 'Toplam', 'Kürenin payı'],
-          rows: [[`$90^\\circ, 90^\\circ, ${t}^\\circ$`, `$${180 + t}^\\circ$`, `$${fr(t, 720)}$`]],
-        }),
-        caption: (t) => `Fazlalık $${t}^\\circ = 720^\\circ \\cdot ${fr(t, 720)}$`,
+        view: poleTriangle,
+        caption: (t) => `Toplam $${180 + t}^\\circ$, fazlalık $${t}^\\circ$; kürenin payı $${fr(t, 720)}$`,
+        play: true,
       },
     },
     {
@@ -494,7 +887,14 @@ const oklidDisi: Lesson = {
     },
     {
       k: 'explain',
-      text: 'Paralellik aksiyomunu öteki yönde de değiştirebilirsin: bir noktadan **sonsuz çok** paralel geçsin. Bu çelişkisiz geometriye **hiperbolik geometri** denir.\n\nHiperbolik düzlemde üçgenin açıları toplamı $180^\\circ$\'den **küçüktür**.',
+      text: 'Paralellik aksiyomunu öteki yönde de değiştirebilirsin: bir noktadan **sonsuz çok** paralel geçsin. Bu çelişkisiz geometriye **hiperbolik geometri** denir.\n\nHiperbolik düzlemde üçgenin açıları toplamı $180^\\circ$\'den **küçüktür**.\n\nTahtada bir model var: diskin içi düzlemdir, sınıra dik yaylar ve çaplar doğrudur.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Doğrunun açısı', min: 0, max: 180, step: 10, value: 0, unit: '°' },
+        view: poincare,
+        caption: (a) => (a > 53 && a < 127 ? `$${a}^\\circ$: $P$'den geçen bu doğru $L$'yi keser.` : `$${a}^\\circ$: $L$'yi kesmez, bir paralel daha.`),
+        play: true,
+      },
       rule: 'Üçgen açıları toplamı: Öklid düzleminde $= 180^\\circ$, kürede $> 180^\\circ$, hiperbolik düzlemde $< 180^\\circ$.',
     },
     {
@@ -525,6 +925,15 @@ const oklidDisi: Lesson = {
       k: 'explain',
       tag: 'ozet',
       text: '- Paralellik aksiyomu değişince yeni, çelişkisiz geometriler doğar.\n- Kürede paralel yok, açı toplamı $> 180^\\circ$; fazlalık alanla orantılı.\n- Hiperbolik düzlemde sonsuz paralel, açı toplamı $< 180^\\circ$.\n\nKarıştırma: kürede **büyük çember** doğrudur; enlem çemberleri (ekvator dışında) doğru değildir.',
+      viz: {
+        t: 'table',
+        head: ['Geometri', 'Paralel', 'Açı toplamı'],
+        rows: [
+          ['Öklid', '$1$', '$= 180^\\circ$'],
+          ['Küre', '$0$', '$> 180^\\circ$'],
+          ['Hiperbolik', 'sonsuz', '$< 180^\\circ$'],
+        ],
+      },
     },
   ],
   gens: [
@@ -648,9 +1057,9 @@ const oklidDisi: Lesson = {
 
 // ---------------------------------------------------------------- Fraktallar
 // the Koch snowflake as a list of segments
-function kochSegs(level: number): { a: [number, number]; b: [number, number] }[] {
+function kochSegs(level: number, start?: [number, number][]): { a: [number, number]; b: [number, number] }[] {
   const h = Math.sqrt(3) / 2;
-  let pts: [number, number][] = [
+  let pts: [number, number][] = start ?? [
     [0, 0],
     [0.5, h],
     [1, 0],
@@ -678,6 +1087,18 @@ function kochSegs(level: number): { a: [number, number]; b: [number, number] }[]
   return segs;
 }
 
+// one side of the snowflake (the Koch curve) from (0, 0) to (1, 0)
+const kochSide = (level: number) =>
+  kochSegs(level, [
+    [0, 0],
+    [1, 0],
+  ]);
+// total area after n steps, in units of the first triangle's area
+const kochArea = (n: number) => 1 + 0.6 * (1 - (4 / 9) ** n);
+const H3 = Math.sqrt(3) / 2;
+const QUARTER: Tone[] = ['acc', 'info', 'vio', 'ok'];
+const KOCH6 = kochSide(6);
+
 const fraktal: Lesson = {
   id: 'ileri-fraktal',
   goal: 'Koch kar tanesinin çevresinin sonsuz, alanının sonlu olduğunu gösterebilir ve kendine benzer bir şeklin boyutunu hesaplayabilirsin.',
@@ -685,7 +1106,15 @@ const fraktal: Lesson = {
     {
       k: 'explain',
       tag: 'neden',
-      text: 'Bir ülkenin kıyı uzunluğunu ölç. 100 km\'lik cetvelle bir sonuç bulursun. 1 km\'lik cetvel koylara, burunlara girer; sonuç büyür. 1 metrelik cetvelle daha da büyür.\n\nKıyının "gerçek" uzunluğu var mı?',
+      text: 'Bir ülkenin kıyı uzunluğunu ölç. 100 km\'lik cetvelle bir sonuç bulursun. 1 km\'lik cetvel koylara, burunlara girer; sonuç büyür. 1 metrelik cetvelle daha da büyür.\n\nKıyının "gerçek" uzunluğu var mı?\n\nTahtada kıyıya benzeyen bir eğri ve onu $\\frac{1}{3}$\'lük cetvelle ölçen yol var: cetvel kıvrımların üstünden atlar.',
+      viz: {
+        t: 'plot',
+        x: [-0.05, 1.05],
+        y: [-0.08, 0.36],
+        equal: true,
+        bare: true,
+        segs: [...kochSide(4).map((s) => ({ ...s, tone: 'dim' as const })), ...kochSide(1).map((s) => ({ ...s, tone: 'acc' as const }))],
+      },
     },
     {
       k: 'explain',
@@ -694,13 +1123,33 @@ const fraktal: Lesson = {
       viz: {
         t: 'dyn',
         param: { label: 'Adım', min: 0, max: 3, value: 1 },
-        view: (n) => ({ t: 'plot', x: [-0.2, 1.2], y: [-0.4, 1], segs: kochSegs(n).map((s) => ({ ...s, tone: 'acc' as const })) }),
+        view: (n) => ({ t: 'plot', x: [-0.1, 1.1], y: [-0.35, 0.95], equal: true, bare: true, segs: kochSegs(n).map((s) => ({ ...s, tone: 'acc' as const })) }),
         caption: (n) => `${n}. adım: $${3 * 4 ** n}$ kenar, her biri $${fr(1, 3 ** n)}$ uzunlukta`,
       },
     },
     {
       k: 'explain',
       text: 'Her adımda bir kenar yerine $\\frac{1}{3}$ uzunlukta $4$ kenar gelir. Çevre her adımda $\\frac{4}{3}$ ile çarpılır.\n\n$n$ adımdan sonra çevre $P_0 \\cdot \\left(\\frac{4}{3}\\right)^n$ olur. $\\frac{4}{3} > 1$ olduğu için bu sayı sınırsız büyür: kar tanesinin çevresi **sonsuzdur**.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Adım $n$', min: 0, max: 10, value: 0 },
+        view: (n) => ({
+          t: 'plot',
+          x: [-0.5, 10.5],
+          y: [0, 19],
+          xLabel: 'adım',
+          pts: [
+            ...Array.from({ length: n + 1 }, (_, i) => ({ x: i, y: (4 / 3) ** i, tone: 'acc' as const })),
+            ...Array.from({ length: n + 1 }, (_, i) => ({ x: i, y: kochArea(i), tone: 'ok' as const })),
+          ],
+          texts: [
+            { at: [2.5, 14], s: 'çevre (ilkinin katı)', tone: 'acc' },
+            { at: [7.5, 3.2], s: 'alan (ilkinin katı)', tone: 'ok' },
+          ],
+        }),
+        caption: (n) => n === 0 ? 'Başlangıç: çevre ve alan ilk üçgeninki kadar.' : `$n = ${n}$: çevre $\\left(\\frac{4}{3}\\right)^{${n}} \\approx ${tex(Math.round((4 / 3) ** n * 100) / 100)}$ katına çıktı; alan yalnız $${tex(Math.round(kochArea(n) * 100) / 100)}$ katı.`,
+        play: true,
+      },
       rule: 'Koch kar tanesinde $n$. adımdaki çevre: $P_n = P_0 \\cdot \\left(\\frac{4}{3}\\right)^n$; $n$ büyüdükçe sınırsız büyür.',
     },
     {
@@ -714,13 +1163,29 @@ const fraktal: Lesson = {
       k: 'example',
       text: 'İspat: kar tanesinin alanı sonludur. İlk üçgenin alanı $A$ olsun. $\\frac{1}{3}$ ölçekli üçgenin alanı $\\frac{A}{9}$\'dur.',
       lines: [
-        '1. adım: $3$ yeni üçgen, her biri $\\frac{A}{9}$. Eklenen: $\\frac{3A}{9} = \\frac{A}{3}$',
+        '1. adım: $3$ yeni üçgen, her biri $\\frac{A}{9}$; eklenen $\\frac{A}{3}$',
         'Her adımda kenar sayısı $4$ katına çıkar, yeni üçgenin alanı $9$\'da birine iner.',
-        'Eklenen alan her adımda $\\frac{4}{9}$ ile çarpılır: $\\frac{A}{3}, \\; \\frac{A}{3} \\cdot \\frac{4}{9}, \\; \\dots$',
+        'Eklenen alan her adım $\\frac{4}{9}$ ile çarpılır: $\\frac{A}{3}, \\frac{4A}{27}, \\dots$',
         'Geometrik seri: $\\frac{A}{3} \\cdot \\frac{1}{1 - 4/9} = \\frac{A}{3} \\cdot \\frac{9}{5} = \\frac{3A}{5}$',
         'Toplam alan: $A + \\frac{3A}{5} = \\frac{8A}{5}$. Sonlu bir sayı.',
         'Sonsuz uzun bir çizgi, sonlu bir alanı çevreliyor.',
       ],
+      viz: {
+        t: 'geo',
+        pts: { A: [0, 0], B: [3, 0], C: [1.5, 3 * H3], D: [1, 0], E: [2, 0], F: [1.5, -H3], G: [2.5, H3], H: [2, 2 * H3], I: [3, 2 * H3], J: [1, 2 * H3], K: [0.5, H3], L: [0, 2 * H3] },
+        polys: [
+          { p: 'ABC', fill: 'acc' },
+          { p: 'DFE', fill: 'warn' },
+          { p: 'GIH', fill: 'warn' },
+          { p: 'JLK', fill: 'warn' },
+        ],
+        hide: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'],
+        texts: [
+          { at: [1.5, 0.85], s: 'A' },
+          { at: [1.5, -1.25], s: 'her biri A/9', tone: 'warn' },
+        ],
+        note: '1. adım: 3 yeni üçgen eklenir.',
+      },
     },
     {
       k: 'explain',
@@ -741,6 +1206,20 @@ const fraktal: Lesson = {
       k: 'input',
       text: 'Bir şekil kendisinin $4$ kopyasından oluşuyor; her kopya $\\frac{1}{16}$ ölçekli. Bu şeklin boyutu kaçtır?',
       answer: '0,5',
+      viz: {
+        t: 'plot',
+        x: [-0.05, 1.05],
+        y: [-0.35, 0.5],
+        bare: true,
+        segs: [
+          { a: [0, 0.3], b: [1, 0.3], tone: 'dim' },
+          ...[0, 5, 10, 15].map((k) => ({ a: [k / 16, 0] as [number, number], b: [(k + 1) / 16, 0] as [number, number], tone: 'acc' as const })),
+        ],
+        texts: [
+          { at: [0.5, 0.42], s: 'bütünün genişliği' },
+          { at: [0.5, -0.2], s: '4 kopya, her biri 1/16 boyunda' },
+        ],
+      },
       hints: ['$D = \\frac{\\log N}{\\log (1/r)}$ formülünde $N = 4$, $\\frac{1}{r} = 16$.', '$16 = 4^2$. Yani $\\log 16 = 2 \\log 4$.'],
       solution: '$D = \\frac{\\log 4}{\\log 16} = \\frac{\\log 4}{2 \\log 4} = \\frac{1}{2} = 0,5$. Boyutu bir noktadan büyük, bir çizgiden küçük bir "toz"dur.',
     },
@@ -754,6 +1233,14 @@ const fraktal: Lesson = {
       text: 'Koch eğrisi kendisinin $\\frac{1}{3}$ ölçekli $4$ kopyasından oluşur. Boyutu yaklaşık kaçtır?',
       options: ['$\\frac{4}{3}$', '$0,79$', '$1,5$', '$2$', '$1,26$'],
       answer: 4,
+      viz: {
+        t: 'plot',
+        x: [-0.05, 1.05],
+        y: [-0.06, 0.34],
+        equal: true,
+        bare: true,
+        segs: kochSide(3).map((s, i) => ({ ...s, tone: QUARTER[Math.floor(i / 16)] })),
+      },
       why: '$D = \\frac{\\log 4}{\\log 3} \\approx \\frac{0,602}{0,477} \\approx 1,26$. $0,79$ oranı ters çevirmektir; $\\frac{4}{3}$ logaritma almadan bölmektir.',
     },
     {
@@ -761,7 +1248,24 @@ const fraktal: Lesson = {
       tag: 'tarih',
       when: '1904 – 1975',
       who: 'Helge von Koch ve Benoît Mandelbrot',
-      text: 'İsveçli Koch, 1904\'te hiçbir noktasında teğet çizilemeyen bu eğriyi tanımladı. Uzun süre "garip bir örnek" sayıldı.\n\nMandelbrot 1975\'te bu tür şekillere Latince "kırık" anlamındaki sözden **fraktal** adını verdi ve doğada her yerde olduklarını gösterdi.',
+      text: 'İsveçli Koch, 1904\'te hiçbir noktasında teğet çizilemeyen bu eğriyi tanımladı. Uzun süre "garip bir örnek" sayıldı. Tahtada eğrinin köşesine yaklaş: hiç düzleşmez.\n\nMandelbrot 1975\'te bu tür şekillere Latince "kırık" anlamındaki sözden **fraktal** adını verdi ve doğada her yerde olduklarını gösterdi.',
+      viz: {
+        t: 'dyn',
+        param: { label: 'Yakınlaştır', min: 0, max: 16, value: 0 },
+        view: (s) => {
+          const z = 3 ** (-s / 8);
+          return {
+            t: 'plot',
+            x: [-0.05 * z, 1.05 * z],
+            y: [-0.08 * z, 0.36 * z],
+            equal: true,
+            bare: true,
+            segs: KOCH6.filter((g) => Math.max(g.a[0], g.b[0]) <= 1.05 * z && Math.max(g.a[1], g.b[1]) <= 0.36 * z).map((g) => ({ ...g, tone: 'acc' as const })),
+          };
+        },
+        caption: (s) => s === 0 ? 'Koch eğrisi. Sol uçtaki köşeye yaklaşalım.' : `$${tex(Math.round(3 ** (s / 8) * 10) / 10)}$ kat büyütme: ${s % 8 === 0 && s > 0 ? 'şekil başladığı resmin aynısı.' : 'köşe yine kırık, teğet çizilemez.'}`,
+        play: true,
+      },
     },
     {
       k: 'explain',
