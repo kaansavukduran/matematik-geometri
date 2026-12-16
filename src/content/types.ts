@@ -185,10 +185,13 @@ export interface Chart {
   title?: string;
 }
 
+/** a table cell: text, or text with a background colour (a Cayley table's identity, a zero divisor) */
+export type Cell = Md | { s: Md; tone: Tone };
+
 export interface TableViz {
   t: 'table';
   head?: Md[];
-  rows: Md[][];
+  rows: Cell[][];
 }
 
 /** a two-pan balance: a picture of an equation */

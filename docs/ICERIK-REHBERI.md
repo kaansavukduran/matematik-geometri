@@ -89,7 +89,7 @@ Zorunlu olanlar (kod denetler):
 { t: 'ruler', max: 12, from?: 2, to: 9, unit?: 'cm' }
 { t: 'clock', h: 3, m: 30 }
 { t: 'balance', left: 'x + 3', right: '7', tilt?: -1 | 0 | 1 }   // terazi: denklem resmi (düz metin, LaTeX değil)
-{ t: 'table', head?: ['$x$', '$y$'], rows: [['1', '3'], ['2', '5']] }   // hücreler Md
+{ t: 'table', head?: ['$x$', '$y$'], rows: [['1', '3'], ['2', { s: '5', tone: 'ok' }]] }   // hücreler Md; { s, tone } hücreye zemin rengi verir
 { t: 'formula', tex: 'a^2 + b^2 = c^2', note?: 'Dik üçgende' }   // büyük formül
 { t: 'venn', sets: ['A', 'B'], regions: { a: '5', ab: '3', b: '4', out: '2' }, shade: ['ab'] }  // 2 veya 3 küme; bölgeler: a b c ab ac bc abc out
 { t: 'chart', kind: 'bar' | 'line' | 'pie' | 'hist', data: [{ label: 'Elma', value: 5, tone?: 'err' }], unit?, title? }  // tone: tek çubuğu veya noktayı renklendirir (karşılaştırılan çift)

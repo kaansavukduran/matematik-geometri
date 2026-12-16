@@ -43,7 +43,7 @@ export function vizHtml(v: Exclude<Visual, Dyn>): string {
       return tree(v);
     case 'table': {
       const head = v.head ? `<thead><tr>${v.head.map((c) => `<th>${mdInline(c)}</th>`).join('')}</tr></thead>` : '';
-      const body = v.rows.map((r) => `<tr>${r.map((c) => `<td>${mdInline(c)}</td>`).join('')}</tr>`).join('');
+      const body = v.rows.map((r) => `<tr>${r.map((c) => (typeof c === 'string' ? `<td>${mdInline(c)}</td>` : `<td class="td-${c.tone}">${mdInline(c.s)}</td>`)).join('')}</tr>`).join('');
       return `<table class="viz-table">${head}<tbody>${body}</tbody></table>`;
     }
     case 'formula':

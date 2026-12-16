@@ -223,6 +223,14 @@ button.crumb:hover { color: var(--fg); }
 .viz-table { border-collapse: collapse; margin: 0 auto; font-size: 16px; }
 .viz-table th, .viz-table td { border: 1px solid rgba(255,255,255,.24); padding: .375em .75em; text-align: center; }
 .viz-table thead th { background: rgba(255,255,255,.09); }
+.viz-table .td-acc { background: color-mix(in srgb, var(--tone-acc) 26%, transparent); }
+.viz-table .td-ok { background: color-mix(in srgb, var(--tone-ok) 26%, transparent); }
+.viz-table .td-info { background: color-mix(in srgb, var(--tone-info) 26%, transparent); }
+.viz-table .td-warn { background: color-mix(in srgb, var(--tone-warn) 26%, transparent); }
+.viz-table .td-err { background: color-mix(in srgb, var(--tone-err) 26%, transparent); }
+.viz-table .td-vio { background: color-mix(in srgb, var(--tone-vio) 26%, transparent); }
+.viz-table .td-dim { background: color-mix(in srgb, var(--tone-dim) 26%, transparent); }
+.viz-table .td-fg { font-weight: 700; }
 .viz-formula { text-align: center; font-size: 1.45em; }
 .viz-note { font-size: 15px; margin-top: 8px; color: #d9dbe4; }
 /* a drawing in normal text flow (the level check, a dialog) */

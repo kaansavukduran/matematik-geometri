@@ -79,3 +79,11 @@ describe('geo: nokta rengi ve adsız nokta', () => {
     expect(a).toMatch(/>A</);
   });
 });
+
+describe('tablo hücre rengi', () => {
+  it('renkli hücre kendi sınıfını alır', () => {
+    const a = vizHtml({ t: 'table', rows: [['1', { s: '0', tone: 'err' }]] });
+    expect(a).toContain('class="td-err"');
+    expect(a).toContain('>1<');
+  });
+});
