@@ -39,8 +39,10 @@ export function work(theme: string): Work {
 
   const fit = () => {
     root.classList.remove('fit-1', 'fit-2');
+    // a step's text is made smaller when it does not fit, or when it leaves the drawing too little room (phone)
+    const cramped = () => shown !== null && stage.offsetHeight > 0 && stage.offsetHeight < 170 && root.offsetHeight > stage.offsetHeight * 3;
     for (const c of ['fit-1', 'fit-2']) {
-      if (body.scrollHeight <= body.clientHeight + 1) break;
+      if (body.scrollHeight <= body.clientHeight + 1 && !cramped()) break;
       root.classList.add(c);
     }
   };

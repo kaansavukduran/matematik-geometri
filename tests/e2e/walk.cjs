@@ -24,6 +24,7 @@ const KEY = 'matematik-kadikoy:v1';
   const over = [];
   const kinds = { explain: 0, example: 0, quiz: 0, input: 0 };
   let steps = 0;
+  const small = [];
   const measure = async (lesson, step, state) => {
     await page.waitForTimeout(25);
     const m = await page.evaluate(() => {
@@ -40,6 +41,7 @@ const KEY = 'matematik-kadikoy:v1';
         boardWide: (() => { const bb = document.querySelector('.board-body'); return bb && getComputedStyle(bb).display !== 'none' ? bb.scrollWidth - bb.clientWidth : 0; })(),
       };
     });
+    if (m.stage > 0 && m.stage < 160) small.push(`${lesson}:${step}:${m.stage}`);
     if (m.over > 1 || m.wide > 0 || m.err || m.boardWide > 1) over.push({ lesson, step, state, ...m });
   };
   const primary = () => page.locator('.p-actions .btn.primary, .p-actions .kp-go').first();
@@ -85,6 +87,7 @@ const KEY = 'matematik-kadikoy:v1';
   for (const o of over) (byLesson[o.lesson] ??= []).push(`${o.step}:${o.state}${o.over > 1 ? `+${o.over}` : ''}${o.wide > 0 ? ' WIDE' : ''}${o.boardWide > 1 ? ` TAHTA+${o.boardWide}` : ''}${o.err ? ' ERR' : ''}`);
   console.log(`${W}x${H}: ${ids.length} ders, ${steps} adım`, JSON.stringify(kinds));
   console.log(`sığmayan durum: ${over.length}`);
+  console.log(`küçük tahta (<160 px): ${small.length}${small.length ? ' · ' + small.slice(0, 12).join(' ') : ''}`);
   for (const [l, list] of Object.entries(byLesson)) console.log(' ', l, list.join(', '));
   if (errors.length) console.log('HATALAR:', [...new Set(errors)].slice(0, 10).join('\n'));
   process.exit(errors.length ? 1 : 0);
