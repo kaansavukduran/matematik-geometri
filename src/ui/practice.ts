@@ -332,6 +332,7 @@ function reviewRun(app: App, pool: Lesson[]): View {
   const r = rng(seed());
   const right = new Map<string, number>();
   const passed = new Map<string, boolean>();
+  const lastGen = new Map<string, number>();
   const theme = where(pool[0].id)!.stage.id;
   return run({
     app,
@@ -342,8 +343,11 @@ function reviewRun(app: App, pool: Lesson[]): View {
     total: pool.length * PER_LESSON,
     make(k) {
       const l = pool[Math.floor(k / PER_LESSON)];
-      const g = l.gens[(k % PER_LESSON) % l.gens.length === 0 ? r.int(0, l.gens.length - 1) : (r.int(0, l.gens.length - 1) + 1) % l.gens.length];
-      return makeItem(l.id, g, r, 2 as Level, where(l.id)!.stage.options);
+      let gi = r.int(0, l.gens.length - 1);
+      // The two review questions must exercise different generators when possible.
+      if (k % PER_LESSON > 0 && l.gens.length > 1 && gi === lastGen.get(l.id)) gi = (gi + 1) % l.gens.length;
+      lastGen.set(l.id, gi);
+      return makeItem(l.id, l.gens[gi], r, 2 as Level, where(l.id)!.stage.options);
     },
     typed: () => false,
     label: (item) => where(item.lesson)!.lesson.title,
