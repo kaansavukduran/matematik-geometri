@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 0.7.0 · 2026-12-17
+- Düzeltme: KaTeX üsleri artık komşu şıkkın tıklamasını çalamıyor; iki sütunlu şıkların dikey aralığı artırıldı.
+- Telefon: çözüm satırlarının son sığdırma kademesi sıkılaştırıldı; bilinen yedi dikey taşma giderildi.
+- Test: devam eden denemenin soruları, cevapları, işaretleri, sırası ve başlangıç zamanı sayfa yenilemede geri yükleniyor.
+- Tekrar: bir dersin iki sorusu, mümkünse farklı soru üreteçlerinden geliyor.
+- Tarayıcı testleri: temel kullanıcı akışları, erişilebilirlik, taşma ve şık hit-test denetimleri eklendi. `npm run e2e` çalışır durumda.
+- CI/GitHub Pages: birim, içerik, tarayıcı ve audit kontrolleri başarısızsa dağıtım duruyor; mobil ve masaüstü tam ders gezileri zorunlu.
+- PWA: cache adı paket sürümüyle damgalanıyor, yalnız uygulamanın eski cache'leri temizleniyor ve cache yazımı tamamlanmadan yanıt dönmüyor.
+- Bakım: Vitest 4, Playwright ve axe-core eklendi; bütün bağımlılık audit'i temiz. Node 22.12+, `.nvmrc` ve MIT `LICENSE` dosyası eklendi.
+
 ## 0.6.0 · 2026-12-16
 - Menü: sağ üstte üç çizgili menü; içinde Ayarlar ve İlerlemeyi sıfırla. "Kaydı sil" düğmesinin adı "İlerlemeyi sıfırla" oldu.
 - Kademe seçici: her kademenin rengi, simgesi ve ilerleme çubuğu var; telefonda tek düğme ve seçim penceresi.
