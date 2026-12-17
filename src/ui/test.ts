@@ -47,12 +47,27 @@ interface Run {
   startedAt: number;
   limit: number;
   k: number;
+  /** deterministic question source, also used to restore after a reload */
+  preset: Preset;
+  seed: number;
   /** set when the test is over */
   secs?: number;
 }
 
-/** the test in progress stays here when the learner looks at another tab */
+interface SavedRun {
+  v: 1;
+  preset: Preset;
+  seed: number;
+  picks: (number | null)[];
+  flags: boolean[];
+  startedAt: number;
+  k: number;
+}
+
+/** the test in progress survives both tab navigation and a full page reload */
 let live: Run | null = null;
+let restoring: Promise<void> | null = null;
+const LIVE_KEY = 'matematik-kadikoy:live-test:v1';
 
 const idsOf = (p: Part): string[] =>
   stagePlan(p.stage)
@@ -62,8 +77,8 @@ const ready = (p: Preset) => idsOf(p.parts[0]).length > 0;
 const clock = (secs: number) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 const fmtNet = (x: number) => (Math.round(x * 100) / 100).toString().replace('.', ',');
 
-async function build(p: Preset): Promise<Run | null> {
-  const r = rng((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0);
+async function build(p: Preset, seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0): Promise<Run | null> {
+  const r = rng(seed);
   const items: Item[] = [];
   let missing = 0;
   for (const part of p.parts) {
@@ -77,8 +92,51 @@ async function build(p: Preset): Promise<Run | null> {
   // a part without lessons: its questions come from the first part
   if (missing && idsOf(p.parts[0]).length) items.push(...pickItems(await loadLessons(idsOf(p.parts[0])), missing, r, () => stagePlan(p.parts[0].stage).options));
   if (!items.length) return null;
-  return { name: p.name, theme: p.parts[0].stage, per: p.per, items, picks: items.map(() => null), flags: items.map(() => false), startedAt: Date.now(), limit: p.mins * 60, k: 0 };
+  return { name: p.name, theme: p.parts[0].stage, per: p.per, items, picks: items.map(() => null), flags: items.map(() => false), startedAt: Date.now(), limit: p.mins * 60, k: 0, preset: p, seed };
 }
+
+function clearLive() {
+  try { localStorage.removeItem(LIVE_KEY); } catch { /* storage may be disabled */ }
+}
+
+function saveLive(run: Run) {
+  if (run.secs !== undefined) return clearLive();
+  const data: SavedRun = { v: 1, preset: run.preset, seed: run.seed, picks: run.picks, flags: run.flags, startedAt: run.startedAt, k: run.k };
+  try { localStorage.setItem(LIVE_KEY, JSON.stringify(data)); } catch { /* the in-memory run still works */ }
+}
+
+function validPreset(p: Preset): boolean {
+  return !!p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.desc === 'string' && Number.isFinite(p.mins) && p.mins > 0 && p.mins <= 600 && Number.isFinite(p.per) && p.per >= 0 && p.per <= 4 && Array.isArray(p.parts) && p.parts.length > 0 && p.parts.length <= 4 && p.parts.every((x) => PLAN.some((s) => s.id === x.stage) && Number.isInteger(x.n) && x.n > 0 && x.n <= 100 && (x.file === undefined || typeof x.file === 'string'));
+}
+
+async function restoreLive(): Promise<void> {
+  let data: SavedRun;
+  try {
+    const raw = localStorage.getItem(LIVE_KEY);
+    if (!raw) return;
+    data = JSON.parse(raw) as SavedRun;
+  } catch { return; }
+  if (data?.v !== 1 || !validPreset(data.preset) || !Number.isInteger(data.seed) || !Array.isArray(data.picks) || !Array.isArray(data.flags) || !Number.isFinite(data.startedAt) || data.startedAt <= 0 || data.startedAt > Date.now() + 60_000 || !Number.isInteger(data.k)) {
+    clearLive();
+    return;
+  }
+  const run = await build(data.preset, data.seed);
+  if (!run || run.items.length !== data.picks.length || run.items.length !== data.flags.length) {
+    clearLive();
+    return;
+  }
+  run.picks = run.items.map((it, i) => {
+    const p = data.picks[i];
+    return p === null || (Number.isInteger(p) && p >= 0 && p < it.options.length) ? p : null;
+  });
+  run.flags = data.flags.map(Boolean);
+  run.startedAt = data.startedAt;
+  run.k = Math.max(0, Math.min(run.items.length - 1, data.k));
+  live = run;
+}
+
+// Only touch storage on startup when a saved run actually exists.
+try { if (localStorage.getItem(LIVE_KEY)) restoring = restoreLive().catch(() => { clearLive(); }); } catch { /* storage may be disabled */ }
 
 function score(run: Run) {
   let d = 0;
@@ -102,6 +160,14 @@ function score(run: Run) {
 }
 
 export function testView(app: App, arg: string): View {
+  if (restoring) {
+    const el = h('div', { class: 'view-hold' }, h('p', { class: 'p-note pad' }, 'Kayıtlı test geri yükleniyor…'));
+    void restoring.then(() => {
+      restoring = null;
+      if (location.hash.startsWith('#/test')) app.reload();
+    });
+    return { el, title: 'Test' };
+  }
   if (arg === 'run' && live && live.secs === undefined) return runView(app, live);
   if (arg === 'sonuc' && live && live.secs !== undefined) return resultView(app, live);
   if (arg.startsWith('incele') && live && live.secs !== undefined) return inspectView(app, live);
@@ -116,6 +182,7 @@ function homeView(app: App): View {
     const run = await build(p);
     if (!run) return app.toast('Bu testin soruları henüz hazır değil.');
     live = run;
+    saveLive(run);
     app.go('#/test/run');
   };
 
@@ -207,6 +274,7 @@ function runView(app: App, run: Run): View {
     S.tests = S.tests.slice(-30);
     touchDay();
     save();
+    clearLive();
     if (timeUp) app.toast('Süre bitti. Test kapandı.');
     app.go('#/test/sonuc');
   }
@@ -298,6 +366,7 @@ function runView(app: App, run: Run): View {
     };
     W.body.scrollTop = 0;
     W.fit();
+    saveLive(run);
   }
 
   tick();

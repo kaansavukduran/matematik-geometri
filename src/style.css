@@ -144,8 +144,11 @@ button.crumb:hover { color: var(--fg); }
 .board-body .sol li { background: rgba(0,0,0,.25); border-color: rgba(255,255,255,.12); font-size: 16px; }
 
 .quiz { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.quiz.cols { display: grid; grid-template-columns: 1fr 1fr; }
+.quiz.cols { display: grid; grid-template-columns: 1fr 1fr; row-gap: 12px; }
 .opt { display: flex; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--bg3); border-radius: 9px; padding: 8px 11px; min-height: 44px; cursor: pointer; font-size: 16px; }
+/* A superscript must never steal the click from the option above it. */
+.opt .md { min-width: 0; pointer-events: none; }
+.opt .katex { font-size: 1em; }
 .opt:hover:not(:disabled) { border-color: #59607a; }
 .opt-l { font-weight: 700; color: var(--fg2); font-size: 14px; }
 .opt.picked { border-color: var(--acc); background: #3a2219; }
@@ -499,7 +502,10 @@ dialog.modal::backdrop { background: rgba(0,0,0,.6); }
   .fit-1 .h-title { font-size: 18px; margin-bottom: 6px; }
   .fit-2 .lead { font-size: 14px; line-height: 1.4; }
   .fit-2 .opt { font-size: 14px; }
+  .fit-2 .sol { gap: 3px; margin-top: 6px; }
   .fit-2 .sol li, .fit-2 .hint, .fit-2 .explain, .fit-2 .use { font-size: 13.5px; }
+  .fit-2 .sol li { padding-top: 3px; padding-bottom: 3px; }
+  .fit-2 .sol li::before { top: 4px; }
   .fit-2 .p-body { padding-top: 7px; padding-bottom: 7px; }
   .fit-2 .stage { min-height: 96px; }
 
