@@ -11,7 +11,7 @@ Arayüz [Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) 
 | Öğren | Ders adım adım ilerler: açıklama, çözümlü örnek, seçmeli soru, sayı yazma. Solda metin, sağda tahta (çizim). Defter, dersin kurallarını toplar. |
 | Pratik | Kademe → ünite → ders seç. Sorular her seferinde yeniden üretilir. Üç doğru üst üste gelince sorular zorlaşır. |
 | Tekrar | Bitirilen ders 1, 3, 7, 16 ve 35 gün sonra iki soruyla geri gelir. |
-| Test | Süreli deneme. Sonda net, ünite dökümü ve bütün çözümler. |
+| Test | Süreli deneme. Sonda net, ünite dökümü ve bütün çözümler. Sayfa yenilense bile devam eden test geri yüklenir. |
 | Tarih | Matematiğin tarihi, dönem dönem, bir olay bir ekran. |
 
 ## Kademeler
@@ -30,28 +30,39 @@ Hangi ünitelerin hazır olduğu [PLAN.md](PLAN.md) dosyasındadır. Henüz yaz�
 
 ## Çalıştırma
 
+Gereksinim: **Node.js 22.12 veya üzeri** (`.nvmrc`).
+
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
 npm test           # birim ve içerik testleri
-npm run build      # dist/ klasörüne derler
+npm run check      # STRICT içerik denetimi
+npm run build      # dist/ klasörüne derler ve PWA cache sürümünü damgalar
 ```
 
-Telefon düzeni testi (her dersin her adımı ekrana kaydırmasız sığıyor mu):
+Gerçek tarayıcı testleri:
 
 ```bash
-npm run build && npx vite preview --port 4180 &
-node tests/e2e/walk.cjs http://localhost:4180/ 360 640
+npx playwright install chromium
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173 &
+
+npm run e2e                 # onboarding, ders, pratik, tekrar, test, kayıt, PWA ve erişilebilirlik
+npm run e2e:walk            # 410 dersin bütün adımları, 360×640
+npm run e2e:walk:desktop    # 410 dersin bütün adımları, 1366×768
 ```
+
+Walk testleri metin/tahta taşmasını, KaTeX veya SVG hatasını ve bir şıkkın hit-test alanının başka bir şık tarafından kapatılmasını başarısızlık sayar.
 
 ## GitHub Pages'te yayın
 
-`.github/workflows/pages.yml` her gönderimde testleri çalıştırır, derler ve Pages'e yükler. Bir kez şu ayar gerekir:
+`.github/workflows/pages.yml` her gönderimde birim/içerik testlerini, bağımlılık audit'ini, gerçek tarayıcı akışlarını ve 410 dersin mobil/masaüstü gezisini çalıştırır. Hepsi geçerse siteyi Pages'e yükler. Bir kez şu ayar gerekir:
 
 1. GitHub'da depoyu aç.
 2. **Settings → Pages** sayfasına git.
 3. **Build and deployment → Source** alanında **GitHub Actions** seç.
-4. **Actions** sekmesinde son "Test ve GitHub Pages" çalışmasını aç ve **Re-run all jobs** düğmesine bas.
+
+Sonraki gönderimlerde dağıtım otomatiktir; ayrıca **Re-run all jobs** gerekmez.
 
 Adres: `https://kaansavukduran.github.io/matematik-geometri/`
 
