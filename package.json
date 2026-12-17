@@ -1,17 +1,22 @@
 {
   "name": "matematik-kadikoy",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Matematik Kadıköy: saymaktan ispatlara, Riemann hipotezine; adım adım matematik ve geometri",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p . && vite build",
+    "build": "tsc -p . && vite build && tsx scripts/finish-build.ts",
     "preview": "vite preview",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "check": "vitest run tests/content.test.ts",
-    "e2e": "node tests/e2e/flow.cjs"
+    "check": "STRICT=1 vitest run tests/content.test.ts",
+    "e2e": "node tests/e2e/flow.cjs",
+    "e2e:walk": "node tests/e2e/walk.cjs http://127.0.0.1:4173/ 360 640",
+    "e2e:walk:desktop": "node tests/e2e/walk.cjs http://127.0.0.1:4173/ 1366 768"
   },
   "license": "MIT",
   "dependencies": {
@@ -19,11 +24,13 @@
     "katex": "^0.19.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@types/katex": "^0.16.8",
     "@types/node": "^26.6.12",
+    "playwright": "^1.66.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite": "^6.4.6",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.12"
   }
 }
