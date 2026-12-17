@@ -56,7 +56,7 @@ Walk testleri metin/tahta taşmasını, KaTeX veya SVG hatasını ve bir şıkk�
 
 ## GitHub Pages'te yayın
 
-`.github/workflows/pages.yml` her gönderimde birim/içerik testlerini, bağımlılık audit'ini, gerçek tarayıcı akışlarını ve 410 dersin mobil/masaüstü gezisini çalıştırır. Hepsi geçerse siteyi Pages'e yükler. Bir kez şu ayar gerekir:
+`.github/workflows/pages.yml` her gönderimde `npm ci`, birim/içerik testleri ve üretim derlemesini çalıştırır; bunlar geçerse siteyi Pages'e yükler. STRICT, audit ve gerçek tarayıcı denetimleri yukarıdaki komutlarla yerel olarak çalıştırılabilir. Bir kez şu ayar gerekir:
 
 1. GitHub'da depoyu aç.
 2. **Settings → Pages** sayfasına git.

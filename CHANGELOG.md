@@ -6,7 +6,7 @@
 - Test: devam eden denemenin soruları, cevapları, işaretleri, sırası ve başlangıç zamanı sayfa yenilemede geri yükleniyor.
 - Tekrar: bir dersin iki sorusu, mümkünse farklı soru üreteçlerinden geliyor.
 - Tarayıcı testleri: temel kullanıcı akışları, erişilebilirlik, taşma ve şık hit-test denetimleri eklendi. `npm run e2e` çalışır durumda.
-- CI/GitHub Pages: birim, içerik, tarayıcı ve audit kontrolleri başarısızsa dağıtım duruyor; mobil ve masaüstü tam ders gezileri zorunlu.
+- Doğrulama: STRICT içerik, bağımlılık audit'i, gerçek tarayıcı akışları ve mobil/masaüstü tam ders gezileri yerel komutlarla çalıştırılabiliyor; mevcut Pages iş akışı test veya derleme başarısızsa dağıtımı durduruyor.
 - PWA: cache adı paket sürümüyle damgalanıyor, yalnız uygulamanın eski cache'leri temizleniyor ve cache yazımı tamamlanmadan yanıt dönmüyor.
 - Bakım: Vitest 4, Playwright ve axe-core eklendi; bütün bağımlılık audit'i temiz. Node 22.12+, `.nvmrc` ve MIT `LICENSE` dosyası eklendi.
 
@@ -42,7 +42,7 @@
 - Telefonda kademe seçici ızgara düzeninde.
 
 ## 0.2.0 · 2026-12-15
-- Yeni kademe: **İleri matematik** (12 ünite, 66 ders planı): ispat, sonsuzluk, sayılar kuramı, algoritmalar, çizge kuramı, lineer ve soyut cebir, gerçel ve karmaşık analiz, olasılık, topoloji, çözülen ve çözülemeyen problemler (Fermat, Poincaré, Goldbach, Collatz, Riemann hipotezi, P ve NP, Gödel).
+- Yeni kademe: **İleri matematik** (12 ünite, 66 ders planı): ispat, sonsuzluk, sayılar kuramı, algoritmalar, çizgeler, lineer ve soyut cebir, gerçel ve karmaşık analiz, olasılık, topoloji, çözülen ve çözülemeyen problemler (Fermat, Poincaré, Goldbach, Collatz, Riemann hipotezi, P ve NP, Gödel).
 - Lise kademeleri sınav adıyla değil konuyla adlandırıldı: Lise I, Lise II.
 - Yeni ders: sayı tabanları (ikilik, beşlik, onaltılık).
 - Arayüz: Öğren, Pratik, Tekrar, Test, Tarih, karşılama ve Ayarlar ekranları.
