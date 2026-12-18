@@ -8,6 +8,7 @@ import { enroll } from '../core/review';
 import { keypad, numBox, options, useKeypad, type Options } from './answer';
 import { dialog, type App, type View } from './app';
 import { clear, h, line, text } from './dom';
+import { sfx } from './sfx';
 import { S, save, today, touchDay } from './store';
 import { headRow, work } from './work';
 
@@ -175,7 +176,8 @@ export function learnView(app: App, id: string): View {
     let solved = false;
     const opts: Options = options(step.options, (k) => {
       if (solved) return;
-      if (k === step.answer) return settle(true, [k]);
+      if (k === step.answer) return sfx.ok(), settle(true, [k]);
+      sfx.wrong();
       tries++;
       const b = opts.buttons[k];
       b.classList.add('wrongpick', 'shake');
@@ -246,7 +248,8 @@ export function learnView(app: App, id: string): View {
       const typed = box.value();
       if (!typed) return box.shake();
       const v = judge(typed, step.answer, step.lowest);
-      if (v === 'ok') return solvedView('ok');
+      if (v === 'ok') return sfx.ok(), solvedView('ok');
+      sfx.wrong();
       box.shake();
       if (v === 'bad') clear(fb, h('p', { class: 'fb info' }, 'Bir sayı yaz. Örnek: 12, 2,5 veya 3/4.'));
       else if (v === 'reduce') clear(fb, h('p', { class: 'fb info' }, 'Değer doğru. Şimdi kesri sadeleştir.'));
@@ -291,6 +294,7 @@ export function learnView(app: App, id: string): View {
   }
 
   function doneScreen() {
+    sfx.win();
     const nx = following();
     const ev = eventsOfLesson(id)[0];
     const nw = nx ? where(nx)! : null;
@@ -298,12 +302,12 @@ export function learnView(app: App, id: string): View {
       W.body,
       h(
         'div',
-        { class: 'done-box' },
+        { class: 'done-box done-pop' },
         h('div', { class: 'big-ok', 'aria-hidden': 'true' }, '✓'),
         h('h2', {}, 'Ders tamam'),
         h('p', { class: 'done-goal' }, lesson!.goal),
-        h('p', { class: 'p-note' }, 'Bu ders yarın Tekrar bölümüne gelir. Kısa bir tekrar, bilgiyi kalıcı yapar.'),
-        ev ? h('a', { class: 'link', href: `#/tarih/${ev.id}` }, `Bu konunun tarihi: ${ev.title}`) : null,
+        h('p', { class: 'p-note' }, 'Bu ders yarın Tekrar bölümüne gelir. Kuralların da Defterim sayfasına eklendi.'),
+        h('div', { class: 'done-links' }, h('a', { class: 'link', href: '#/defter' }, 'Defterimi aç'), ev ? h('a', { class: 'link', href: `#/tarih/${ev.id}` }, `Bu konunun tarihi: ${ev.title}`) : null),
       ),
     );
     const go = nw ? primary(nw.module === w.module ? 'Sonraki ders' : 'Sonraki ünite', () => app.go(`#/ogren/${nx}`)) : primary('Ders listesi', toMap);

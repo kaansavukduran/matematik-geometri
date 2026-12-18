@@ -8,11 +8,13 @@ Arayüz [Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) 
 
 | Bölüm | Ne yapar |
 |---|---|
-| Öğren | Ders adım adım ilerler: açıklama, çözümlü örnek, seçmeli soru, sayı yazma. Solda metin, sağda tahta (çizim). Defter, dersin kurallarını toplar. |
-| Pratik | Kademe → ünite → ders seç. Sorular her seferinde yeniden üretilir. Üç doğru üst üste gelince sorular zorlaşır. |
+| Öğren | Ders adım adım ilerler: açıklama, çözümlü örnek, seçmeli soru, sayı yazma. Solda metin, sağda tahta (çizim) ve karalama katmanı. |
+| Pratik | Kademe → ünite → ders seç. Sorular her seferinde yeniden üretilir. Üç doğru üst üste gelince sorular zorlaşır, seri rozeti görünür. |
 | Tekrar | Bitirilen ders 1, 3, 7, 16 ve 35 gün sonra iki soruyla geri gelir. |
 | Test | Süreli deneme. Sonda net, ünite dökümü ve bütün çözümler. Sayfa yenilense bile devam eden test geri yüklenir. |
+| Keşfet | Etkileşimli matematik laboratuvarı: canlı fonksiyon grafik çizici (teğet & integral), sürüklenebilir üçgen ve birim çember, Monte Carlo π, iki zar deneyi, Eratosthenes kalburu, asal çarpanlar ve taban çevirici. |
 | Tarih | Matematiğin tarihi, dönem dönem, bir olay bir ekran. |
+| İlerleme & Defterim | 12 haftalık çalışma ısı haritası, testlerden gelen zayıf konular, bitirilen derslerin kural/formül defteri ve `Ctrl+K` / `/` hızlı arama. |
 
 ## Kademeler
 
@@ -20,7 +22,7 @@ Arayüz [Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) 
 |---|---|
 | İlkokul | Sayma, dört işlem, kesirler, ölçme, şekiller, veri |
 | Ortaokul | Çarpanlar, kesirler, tam ve rasyonel sayılar, oran, cebir, üslü ve köklü sayılar, geometri, olasılık |
-| Matematiğin dili | 60 temel sembolün etkileşimli bilgi kartları, aranabilir sözlük, parça parça cümle okuma ve 15 okuma-yazma dersi |
+| Matematiğin dili | 60 temel sembolün aralıklı tekrarlı (SRS) 3B bilgi kartları, aranabilir sözlük, cümle okuma, taşlarla formül kurma, 60 sn Sembol Avı / Zihinden İşlem oyunu ve 15 okuma-yazma dersi |
 | Lise I | Mantık, kümeler, sayılar ve tabanlar, problemler, fonksiyonlar, polinomlar, sayma ve olasılık |
 | Lise II | Trigonometri, logaritma, diziler, limit, türev, integral |
 | Geometri | Üçgenler, dörtgenler, çember, analitik geometri, katı cisimler |

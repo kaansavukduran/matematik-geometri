@@ -1,11 +1,63 @@
-// Matematiğin dili stüdyosu: etkileşimli bilgi kartları (flashcards), aranabilir sözlük ve parça parça cümle okuma.
+// Matematiğin dili stüdyosu: bilgi kartları (SRS), sözlük, cümle okuma, taşlarla formül kurma ve 60 sn hız oyunu.
+import { EVENTS } from '../content/history';
 import { FAMILIES, ROLES, SENTENCES, SYMBOLS, familyOf, symbolOf, type FamilyId, type GrammarRole, type MathSymbol } from '../content/lang';
 import { math } from '../core/md';
+import { dueIds, enroll, grade } from '../core/review';
 import type { App, View } from './app';
 import { clear, h } from './dom';
-import { S, save, touchDay } from './store';
+import { sfx } from './sfx';
+import { S, save, today, touchDay } from './store';
 
-type Mode = 'kartlar' | 'sozluk' | 'cumle';
+type Mode = 'kartlar' | 'sozluk' | 'cumle' | 'yaz' | 'hiz';
+
+const SYM_HISTORY: Record<string, string> = {
+  eq: 'recorde',
+  lt: 'oughtred-harriot',
+  gt: 'oughtred-harriot',
+  le: 'oughtred-harriot',
+  ge: 'oughtred-harriot',
+  equiv: 'gauss-mod',
+  therefore: 'rahn',
+  land: 'boole',
+  lor: 'boole',
+  neg: 'boole',
+  in: 'peano',
+  notin: 'peano',
+  cup: 'peano',
+  cap: 'peano',
+  subset: 'peano',
+  subseteq: 'peano',
+  emptyset: 'cantor',
+  card: 'cantor',
+  nat: 'cantor',
+  complex: 'euler-i',
+  sum: 'euler-sigma',
+  prod: 'euler-sigma',
+  func: 'euler-fx',
+  mapsto: 'euler-fx',
+  abs: 'weierstrass',
+  fact: 'kramp',
+  infty: 'wallis',
+  lim: 'cauchy',
+  dydx: 'leibniz',
+  intop: 'leibniz',
+  fprime: 'lagrange',
+  pi: 'jones-pi',
+  triangle: 'oklid',
+  angle: 'oklid',
+  perp: 'oklid',
+  parallel: 'oklid',
+};
+
+const FAM_LESSON: Record<FamilyId, string> = {
+  karsilastirma: 'dil-esitlik-denklik',
+  mantik: 'dil-niceleyiciler',
+  kumeler: 'dil-kume-aitlik',
+  sayilar: 'dil-sayi-kumeleri',
+  cebir: 'dil-indis-toplam',
+  kalkulus: 'dil-kalkulus-sembol',
+  geometri: 'dil-geometri-sembol',
+};
 
 /** Turkish-friendly search normalisation (İ/i/ı, ş/s, ç/c, ğ/g, ö/o, ü/u). */
 const norm = (s: string): string =>
@@ -25,10 +77,18 @@ const texEl = (src: string, cls = '', display = false): HTMLSpanElement => h('sp
 
 const isKnown = (id: string): boolean => id in S.knownSym;
 const knownCount = (): number => SYMBOLS.filter((s) => isKnown(s.id)).length;
+const isDueSym = (id: string): boolean => {
+  const c = S.symCards[id];
+  return !!c && c.due <= today();
+};
 
 function setKnown(id: string, val: boolean) {
   if (val) S.knownSym[id] = 1;
   else delete S.knownSym[id];
+  const cur = enroll(S.symCards[id], today());
+  S.symCards[id] = grade(cur, val, today());
+  if (val) sfx.ok();
+  else sfx.wrong();
   touchDay();
   save();
 }
@@ -37,11 +97,12 @@ const roleBadge = (role: GrammarRole) => h('span', { class: `l-role lr-${role}` 
 
 export function langView(app: App, arg: string): View {
   const [rawMode = 'kartlar', rawItem = ''] = arg.split('/').filter(Boolean);
-  let mode: Mode = rawMode === 'sozluk' || rawMode === 'cumle' ? rawMode : 'kartlar';
+  let mode: Mode = rawMode === 'sozluk' || rawMode === 'cumle' || rawMode === 'yaz' || rawMode === 'hiz' ? rawMode : 'kartlar';
 
   // shared filter state across mode switches
   let fam: FamilyId | 'all' = 'all';
   let onlyUnknown = false;
+  let onlyDue = false;
   let query = '';
   let order: MathSymbol[] = [...SYMBOLS];
   let cardIdx = 0;
@@ -53,9 +114,18 @@ export function langView(app: App, arg: string): View {
     if (idx >= 0) cardIdx = idx;
   }
 
-  let sentIdx = mode === 'cumle' && rawItem ? Math.max(0, SENTENCES.findIndex((s) => s.id === rawItem)) : 0;
+  let sentIdx = (mode === 'cumle' || mode === 'yaz') && rawItem ? Math.max(0, SENTENCES.findIndex((s) => s.id === rawItem)) : 0;
   let partIdx = 0;
   let hideTranslation = false;
+
+  // cleanup timer for speed game
+  let speedTimer = 0;
+  const stopSpeed = () => {
+    if (speedTimer) {
+      clearInterval(speedTimer);
+      speedTimer = 0;
+    }
+  };
 
   let keys: (e: KeyboardEvent) => boolean = () => false;
 
@@ -81,6 +151,7 @@ export function langView(app: App, arg: string): View {
     return src.filter((s) => {
       if (fam !== 'all' && s.family !== fam) return false;
       if (onlyUnknown && isKnown(s.id)) return false;
+      if (onlyDue && !isDueSym(s.id)) return false;
       if (q) {
         const hay = norm(`${s.name} ${s.read} ${s.meaning} ${s.exTr} ${s.tip ?? ''} ${s.keywords} ${familyOf(s.family).title}`);
         if (!hay.includes(q)) return false;
@@ -95,8 +166,10 @@ export function langView(app: App, arg: string): View {
     const pct = Math.round((100 * k) / total);
     const tabs: [Mode, string][] = [
       ['kartlar', 'Bilgi kartları'],
-      ['sozluk', 'Sembol sözlüğü'],
+      ['sozluk', 'Sözlük'],
       ['cumle', 'Cümle okuma'],
+      ['yaz', 'Formül kur'],
+      ['hiz', '60 sn Av'],
     ];
     clear(
       head,
@@ -121,6 +194,7 @@ export function langView(app: App, arg: string): View {
                 role: 'tab',
                 'aria-selected': String(mode === id),
                 onclick: () => {
+                  stopSpeed();
                   syncUrl(id);
                   render();
                 },
@@ -156,6 +230,8 @@ export function langView(app: App, arg: string): View {
     const deck = filteredSymbols(order);
     if (cardIdx >= deck.length) cardIdx = Math.max(0, deck.length - 1);
     const unknownInFam = order.filter((s) => (fam === 'all' || s.family === fam) && !isKnown(s.id)).length;
+    const dueInFam = order.filter((s) => (fam === 'all' || s.family === fam) && isDueSym(s.id)).length;
+    const totalDue = dueIds(S.symCards, today()).length;
 
     const filterRow = h(
       'div',
@@ -177,6 +253,7 @@ export function langView(app: App, arg: string): View {
             'aria-pressed': String(onlyUnknown),
             onclick: () => {
               onlyUnknown = !onlyUnknown;
+              if (onlyUnknown) onlyDue = false;
               cardIdx = 0;
               flipped = false;
               renderCards();
@@ -184,6 +261,24 @@ export function langView(app: App, arg: string): View {
           },
           `Sadece bilmediklerim (${unknownInFam})`,
         ),
+        totalDue > 0 || onlyDue
+          ? h(
+              'button',
+              {
+                class: `btn small ${onlyDue ? 'primary' : 'ghost'}`.trim(),
+                type: 'button',
+                'aria-pressed': String(onlyDue),
+                onclick: () => {
+                  onlyDue = !onlyDue;
+                  if (onlyDue) onlyUnknown = false;
+                  cardIdx = 0;
+                  flipped = false;
+                  renderCards();
+                },
+              },
+              `Bugün tekrar (${dueInFam})`,
+            )
+          : null,
         h(
           'button',
           {
@@ -216,8 +311,8 @@ export function langView(app: App, arg: string): View {
           'div',
           { class: 'fc-empty' },
           h('div', { class: 'big-ok', 'aria-hidden': 'true' }, '✓'),
-          h('h2', {}, 'Bu gruptaki tüm sembolleri biliyorsun'),
-          h('p', { class: 'p-note' }, 'Bilmediklerin listesi boş. Tüm kartları gözden geçirebilir veya başka bir aile seçebilirsin.'),
+          h('h2', {}, onlyDue ? 'Bugün tekrar edilecek kart kalmadı' : 'Bu gruptaki tüm sembolleri biliyorsun'),
+          h('p', { class: 'p-note' }, 'Tüm kartları gözden geçirebilir veya başka bir aile seçebilirsin.'),
           h(
             'div',
             { class: 'fc-empty-acts' },
@@ -228,6 +323,7 @@ export function langView(app: App, arg: string): View {
                 type: 'button',
                 onclick: () => {
                   onlyUnknown = false;
+                  onlyDue = false;
                   cardIdx = 0;
                   flipped = false;
                   renderCards();
@@ -235,22 +331,28 @@ export function langView(app: App, arg: string): View {
               },
               'Tüm kartları göster',
             ),
-            h(
-              'button',
-              {
-                class: 'btn ghost',
-                type: 'button',
-                onclick: () => {
-                  for (const s of SYMBOLS) if (fam === 'all' || s.family === fam) delete S.knownSym[s.id];
-                  save();
-                  drawHead();
-                  cardIdx = 0;
-                  flipped = false;
-                  renderCards();
-                },
-              },
-              'Bu grubu sıfırla',
-            ),
+            !onlyDue
+              ? h(
+                  'button',
+                  {
+                    class: 'btn ghost',
+                    type: 'button',
+                    onclick: () => {
+                      for (const s of SYMBOLS)
+                        if (fam === 'all' || s.family === fam) {
+                          delete S.knownSym[s.id];
+                          delete S.symCards[s.id];
+                        }
+                      save();
+                      drawHead();
+                      cardIdx = 0;
+                      flipped = false;
+                      renderCards();
+                    },
+                  },
+                  'Bu grubu sıfırla',
+                )
+              : null,
           ),
         ),
       );
@@ -259,11 +361,17 @@ export function langView(app: App, arg: string): View {
 
     const sym = deck[cardIdx];
     const known = isKnown(sym.id);
+    const srsCard = S.symCards[sym.id];
     const fMeta = familyOf(sym.family);
 
     const flip = () => {
       flipped = !flipped;
-      renderCards(true);
+      sfx.flip();
+      cardBtn.classList.toggle('flipped', flipped);
+      cardBtn.setAttribute('aria-pressed', String(flipped));
+      cardFront.setAttribute('aria-hidden', String(flipped));
+      cardBack.setAttribute('aria-hidden', String(!flipped));
+      flipBtn.textContent = flipped ? 'Ön yüz' : 'Kartı çevir';
     };
     const move = (d: number) => {
       cardIdx = (cardIdx + d + deck.length) % deck.length;
@@ -275,7 +383,7 @@ export function langView(app: App, arg: string): View {
       drawHead();
       flipped = false;
       const nextDeck = filteredSymbols(order);
-      if (onlyUnknown && val) {
+      if ((onlyUnknown || onlyDue) && val) {
         if (cardIdx >= nextDeck.length) cardIdx = 0;
       } else if (nextDeck.length) {
         cardIdx = (cardIdx + 1) % nextDeck.length;
@@ -283,14 +391,17 @@ export function langView(app: App, arg: string): View {
       renderCards(true);
     };
 
+    const boxBadge = srsCard ? h('span', { class: 'fc-box', title: `Aralıklı tekrar kutusu · sonraki: ${srsCard.due}` }, `Kutu ${srsCard.box}/5`) : null;
+
     const cardFront = h(
       'div',
-      { class: 'fc-face fc-front' },
+      { class: 'fc-face fc-front', 'aria-hidden': String(flipped) },
       h(
         'div',
         { class: 'fc-meta' },
         h('span', { class: 'fc-fam' }, fMeta.title),
         roleBadge(sym.role),
+        boxBadge,
         h('span', { class: `fc-state ${known ? 'ok' : ''}`.trim() }, known ? '✓ Biliniyor' : 'Çalışılıyor'),
       ),
       h('div', { class: 'fc-center' }, texEl(sym.tex, 'fc-sym', true)),
@@ -299,7 +410,7 @@ export function langView(app: App, arg: string): View {
 
     const cardBack = h(
       'div',
-      { class: 'fc-face fc-back' },
+      { class: 'fc-face fc-back', 'aria-hidden': String(!flipped) },
       h(
         'div',
         { class: 'fc-meta' },
@@ -324,29 +435,41 @@ export function langView(app: App, arg: string): View {
     const cardBtn = h(
       'button',
       {
-        class: `fc-card ${flipped ? 'flipped' : ''}`.trim(),
+        class: `fc-card fc-3d ${flipped ? 'flipped' : ''}`.trim(),
         type: 'button',
         'aria-pressed': String(flipped),
         onclick: flip,
       },
-      flipped ? cardBack : cardFront,
+      h('span', { class: 'fc-inner' }, cardFront, cardBack),
     );
 
+    const flipBtn = h('button', { class: 'btn', type: 'button', onclick: flip }, flipped ? 'Ön yüz' : 'Kartı çevir');
     const counter = h('p', { class: 'fc-count' }, `Kart ${cardIdx + 1} / ${deck.length}`);
 
     const controls = h(
       'div',
       { class: 'fc-controls' },
       h('button', { class: 'btn ghost', type: 'button', onclick: () => move(-1), 'aria-label': 'Önceki kart' }, '‹ Önceki'),
-      h('button', { class: 'btn', type: 'button', onclick: flip }, flipped ? 'Ön yüz' : 'Kartı çevir'),
+      flipBtn,
       h('button', { class: `btn ${!known ? 'fc-no-on' : ''}`.trim(), type: 'button', onclick: () => mark(false) }, 'Bilmiyorum'),
       h('button', { class: 'btn primary', type: 'button', onclick: () => mark(true) }, 'Biliyorum ✓'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => move(1), 'aria-label': 'Sonraki kart' }, 'Sonraki ›'),
     );
 
+    // Bridge links: related lesson & history event
+    const histId = SYM_HISTORY[sym.id];
+    const histEv = histId ? EVENTS.find((e) => e.id === histId) : null;
+    const lessonId = FAM_LESSON[sym.family];
+    const bridges = h(
+      'div',
+      { class: 'fc-bridges' },
+      h('a', { class: 'btn small ghost', href: `#/ogren/${lessonId}` }, 'İlgili ders ›'),
+      histEv ? h('a', { class: 'btn small ghost', href: `#/tarih/${histEv.id}` }, `Tarihte: ${histEv.title} ›`) : null,
+    );
+
     const kbdHelp = h('p', { class: 'fc-kbd' }, 'Kısayollar: Boşluk kartı çevirir · ← / → geçiş yapar · 1 bilmiyorum · 2 biliyorum');
 
-    clear(main, filterRow, h('div', { class: 'fc-wrap' }, counter, cardBtn, controls, kbdHelp));
+    clear(main, filterRow, h('div', { class: 'fc-wrap' }, counter, cardBtn, controls, bridges, kbdHelp));
 
     keys = (e) => {
       if (e.key === ' ' || e.key === 'Enter') return flip(), true;
@@ -671,14 +794,435 @@ export function langView(app: App, arg: string): View {
     };
   }
 
+  // ---------------------------------------------------------------- Mode 4: Formula Builder (Taşlarla formül kurma)
+  function renderBuilder() {
+    const sent = SENTENCES[sentIdx];
+    const target = sent.parts.map((p) => p.tex);
+
+    // Build tile bank: all required parts + 2 distractor symbols not already in target
+    const usedTex = new Set(target);
+    const distractors = SYMBOLS.filter((s) => !usedTex.has(s.tex))
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 2)
+      .map((s) => ({ tex: s.tex, read: s.read }));
+
+    const bank = [...sent.parts.map((p) => ({ tex: p.tex, read: p.read })), ...distractors].map((t, id) => ({ ...t, id }));
+    // Deterministic-ish shuffle that ensures it isn't already in exact order
+    for (let i = bank.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bank[i], bank[j]] = [bank[j], bank[i]];
+    }
+
+    let picked: number[] = [];
+    let status: 'idle' | 'ok' | 'err' = 'idle';
+
+    const tray = h('div', { class: 'fb-tray', role: 'region', 'aria-label': 'Kurulan formül' });
+    const pool = h('div', { class: 'fb-pool', role: 'group', 'aria-label': 'Sembol taşları' });
+    const msg = h('div', { class: 'fb-msg', role: 'status', 'aria-live': 'polite' });
+
+    const drawTiles = () => {
+      clear(
+        tray,
+        ...(picked.length
+          ? picked.map((id, pos) => {
+              const t = bank.find((x) => x.id === id)!;
+              const wrongPos = status === 'err' && target[pos] !== t.tex;
+              const rightPos = status === 'ok' || (status === 'err' && target[pos] === t.tex);
+              return h(
+                'button',
+                {
+                  class: `fb-tile picked ${wrongPos ? 'err' : rightPos ? 'ok' : ''}`.trim(),
+                  type: 'button',
+                  title: 'Çıkarmak için tıkla',
+                  onclick: () => {
+                    picked.splice(pos, 1);
+                    status = 'idle';
+                    drawTiles();
+                  },
+                },
+                texEl(t.tex),
+                h('span', { class: 'sr-only' }, t.read),
+              );
+            })
+          : [h('span', { class: 'fb-placeholder' }, 'Aşağıdaki taşlara sırayla tıklayarak formülü kur…')]),
+      );
+
+      clear(
+        pool,
+        ...bank.map((t) => {
+          const used = picked.includes(t.id);
+          return h(
+            'button',
+            {
+              class: `fb-tile ${used ? 'used' : ''}`.trim(),
+              type: 'button',
+              disabled: used,
+              onclick: () => {
+                picked.push(t.id);
+                status = 'idle';
+                sfx.flip();
+                drawTiles();
+              },
+            },
+            texEl(t.tex),
+            h('span', { class: 'sr-only' }, t.read),
+          );
+        }),
+      );
+
+      if (status === 'ok') {
+        clear(msg, h('div', { class: 'fb-ok' }, '✓ Doğru! Formülü eksiksiz kurdun.'));
+      } else if (status === 'err') {
+        clear(msg, h('div', { class: 'fb-err' }, 'Henüz tam uymadı. Kırmızı taşları çıkarıp sırayı düzenleyebilirsin.'));
+      } else {
+        clear(msg);
+      }
+    };
+
+    const check = () => {
+      const built = picked.map((id) => bank.find((x) => x.id === id)!.tex);
+      const ok = built.length === target.length && built.every((t, i) => t === target[i]);
+      status = ok ? 'ok' : 'err';
+      if (ok) {
+        sfx.ok();
+        touchDay();
+        save();
+      } else {
+        sfx.wrong();
+      }
+      drawTiles();
+    };
+
+    const goSent = (idx: number) => {
+      sentIdx = (idx + SENTENCES.length) % SENTENCES.length;
+      syncUrl('yaz', SENTENCES[sentIdx].id);
+      renderBuilder();
+    };
+
+    const stage = h(
+      'section',
+      { class: 'fb-wrap' },
+      h(
+        'div',
+        { class: 'sent-head' },
+        h('span', { class: `sl-lv lv-${norm(sent.level)}` }, sent.level),
+        h('h2', { class: 'sent-title' }, sent.title),
+        h('span', { class: 'sent-idx' }, `${sentIdx + 1}/${SENTENCES.length}`),
+      ),
+      h('div', { class: 'fb-prompt' }, h('span', { class: 'fc-rl' }, 'Türkçe cümle'), h('p', { class: 'sf-tr' }, `“${sent.fullTr}”`)),
+      tray,
+      msg,
+      pool,
+      h(
+        'div',
+        { class: 'fb-actions' },
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => goSent(sentIdx - 1) }, '‹ Önceki'),
+        h(
+          'button',
+          {
+            class: 'btn ghost',
+            type: 'button',
+            onclick: () => {
+              picked = [];
+              status = 'idle';
+              drawTiles();
+            },
+          },
+          'Temizle',
+        ),
+        h(
+          'button',
+          {
+            class: 'btn ghost',
+            type: 'button',
+            onclick: () => {
+              const nextIdx = picked.length;
+              if (nextIdx < target.length) {
+                const match = bank.find((b) => b.tex === target[nextIdx] && !picked.includes(b.id));
+                if (match) {
+                  picked.push(match.id);
+                  status = 'idle';
+                  drawTiles();
+                }
+              }
+            },
+          },
+          'İpucu (+1 taş)',
+        ),
+        h('button', { class: 'btn primary', type: 'button', onclick: check }, 'Kontrol et'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => goSent(sentIdx + 1) }, 'Sonraki ›'),
+      ),
+    );
+
+    drawTiles();
+    clear(main, stage);
+    keys = (e) => {
+      if (e.key === 'Enter') return check(), true;
+      if (e.key === 'Backspace' && picked.length) return picked.pop(), (status = 'idle'), drawTiles(), true;
+      return false;
+    };
+  }
+
+  // ---------------------------------------------------------------- Mode 5: 60s Speed Game (Sembol Avı + Zihinden İşlem)
+  type GameKind = 'sembol-avi' | 'zihin';
+  let gameKind: GameKind = 'sembol-avi';
+
+  interface SpeedQ {
+    promptHtml: string;
+    promptText: string;
+    choices: string[];
+    correct: number;
+  }
+
+  function makeSpeedQ(kind: GameKind): SpeedQ {
+    if (kind === 'sembol-avi') {
+      const sym = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+      const others = SYMBOLS.filter((s) => s.id !== sym.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const all = [sym, ...others].sort(() => Math.random() - 0.5);
+      return {
+        promptHtml: math(sym.tex, true),
+        promptText: sym.name,
+        choices: all.map((s) => `${s.name} (“${s.read}”)`),
+        correct: all.indexOf(sym),
+      };
+    }
+    // Zihinden işlem: fast arithmetic, squares, roots, percentages
+    const r = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
+    const kindIdx = r(0, 3);
+    let qTex = '';
+    let ans = 0;
+    if (kindIdx === 0) {
+      const a = r(12, 65);
+      const b = r(9, 48);
+      const add = Math.random() > 0.4;
+      qTex = add ? `${a} + ${b}` : `${a + b} - ${b}`;
+      ans = add ? a + b : a;
+    } else if (kindIdx === 1) {
+      const a = r(4, 15);
+      const b = r(3, 12);
+      qTex = `${a} \\times ${b}`;
+      ans = a * b;
+    } else if (kindIdx === 2) {
+      const a = r(4, 16);
+      if (Math.random() > 0.5) {
+        qTex = `${a}^2`;
+        ans = a * a;
+      } else {
+        qTex = `\\sqrt{${a * a}}`;
+        ans = a;
+      }
+    } else {
+      const pct = [10, 20, 25, 50][r(0, 3)];
+      const base = r(2, 16) * (pct === 25 ? 4 : 10);
+      qTex = `\\%${pct}\\text{ of }${base}`;
+      qTex = `${base}\\text{'in }\\%${pct}\\text{'i}`;
+      ans = (base * pct) / 100;
+    }
+    const opts = new Set<number>([ans]);
+    const offsets = [-10, -5, -3, -2, -1, 1, 2, 3, 5, 10];
+    while (opts.size < 4) {
+      const cand = Math.max(0, ans + offsets[r(0, offsets.length - 1)]);
+      if (cand !== ans) opts.add(cand);
+    }
+    const arr = [...opts].sort(() => Math.random() - 0.5);
+    return {
+      promptHtml: math(qTex, true),
+      promptText: String(ans),
+      choices: arr.map(String),
+      correct: arr.indexOf(ans),
+    };
+  }
+
+  function renderSpeed() {
+    stopSpeed();
+    let state: 'ready' | 'play' | 'done' = 'ready';
+    let left = 60;
+    let score = 0;
+    let run = 0;
+    let bestRun = 0;
+    let answered = 0;
+    let curQ = makeSpeedQ(gameKind);
+    let flash = '';
+
+    const wrap = h('section', { class: 'sp-wrap' });
+
+    const draw = () => {
+      const best = S.best[gameKind] ?? 0;
+      const modeSwitch = h(
+        'div',
+        { class: 'sp-modes', role: 'group', 'aria-label': 'Oyun türü' },
+        h(
+          'button',
+          {
+            class: `fchip ${gameKind === 'sembol-avi' ? 'on' : ''}`.trim(),
+            type: 'button',
+            onclick: () => {
+              stopSpeed();
+              gameKind = 'sembol-avi';
+              state = 'ready';
+              draw();
+            },
+          },
+          'Sembol Avı',
+        ),
+        h(
+          'button',
+          {
+            class: `fchip ${gameKind === 'zihin' ? 'on' : ''}`.trim(),
+            type: 'button',
+            onclick: () => {
+              stopSpeed();
+              gameKind = 'zihin';
+              state = 'ready';
+              draw();
+            },
+          },
+          'Zihinden İşlem',
+        ),
+      );
+
+      if (state === 'ready') {
+        keys = (e) => (e.key === 'Enter' || e.key === ' ' ? (startGame(), true) : false);
+        clear(
+          wrap,
+          modeSwitch,
+          h(
+            'div',
+            { class: 'sp-card sp-intro' },
+            h('h2', {}, gameKind === 'sembol-avi' ? '60 Saniye Sembol Avı' : '60 Saniye Zihinden İşlem'),
+            h('p', { class: 'p-note' }, gameKind === 'sembol-avi' ? 'Ekrana gelen matematik sembolünün doğru adını seç. Üst üste doğru bildikçe seri puanı kazanırsın.' : 'Toplama, çarpma, kare, karekök ve yüzde sorularını 60 saniyede en hızlı şekilde çöz.'),
+            best > 0 ? h('p', { class: 'sp-best' }, `Kişisel rekorun: ${best} puan`) : null,
+            h('button', { class: 'btn primary', type: 'button', onclick: startGame }, 'Başlat (60 sn)'),
+            h('p', { class: 'fc-kbd' }, 'Kısayol: 1–4 tuşlarıyla hızlı seçim yapabilirsin.'),
+          ),
+        );
+        return;
+      }
+
+      if (state === 'done') {
+        keys = (e) => (e.key === 'Enter' ? (startGame(), true) : false);
+        const isRecord = score > 0 && score >= best;
+        clear(
+          wrap,
+          modeSwitch,
+          h(
+            'div',
+            { class: 'sp-card sp-done' },
+            h('div', { class: 'big-ok', 'aria-hidden': 'true' }, isRecord ? '★' : '✓'),
+            h('h2', {}, isRecord ? 'Yeni rekor!' : 'Süre doldu!'),
+            h(
+              'div',
+              { class: 'dash-stats sp-stats' },
+              h('div', { class: 'stat-box' }, h('strong', {}, String(score)), h('span', {}, 'Puan')),
+              h('div', { class: 'stat-box' }, h('strong', {}, String(answered)), h('span', {}, 'Cevaplanan')),
+              h('div', { class: 'stat-box' }, h('strong', {}, `${bestRun}×`), h('span', {}, 'En uzun seri')),
+              h('div', { class: 'stat-box' }, h('strong', {}, String(best)), h('span', {}, 'Rekor')),
+            ),
+            h('button', { class: 'btn primary', type: 'button', onclick: startGame }, 'Tekrar oyna'),
+          ),
+        );
+        return;
+      }
+
+      const pick = (idx: number) => {
+        answered++;
+        if (idx === curQ.correct) {
+          run++;
+          bestRun = Math.max(bestRun, run);
+          score += 10 + Math.min(run - 1, 5) * 2;
+          flash = 'ok';
+          sfx.ok();
+        } else {
+          run = 0;
+          flash = 'err';
+          sfx.wrong();
+        }
+        curQ = makeSpeedQ(gameKind);
+        draw();
+      };
+
+      keys = (e) => {
+        const n = Number(e.key);
+        if (n >= 1 && n <= 4) return pick(n - 1), true;
+        return false;
+      };
+
+      clear(
+        wrap,
+        h(
+          'div',
+          { class: 'sp-hud' },
+          h('span', { class: `timer ${left <= 10 ? 'low' : ''}`.trim() }, `${left} sn`),
+          h('span', { class: 'sp-score' }, `Puan: ${score}`),
+          run >= 2 ? h('span', { class: 'streak-pill' }, `${run}× seri!`) : null,
+          h('button', { class: 'btn small ghost', type: 'button', onclick: finishGame }, 'Bitir'),
+        ),
+        h(
+          'div',
+          { class: `sp-card ${flash ? `sp-f-${flash}` : ''}`.trim() },
+          h('div', { class: 'sp-prompt', html: curQ.promptHtml }),
+          h(
+            'div',
+            { class: 'sp-opts' },
+            ...curQ.choices.map((label, i) =>
+              h(
+                'button',
+                { class: 'opt sp-opt', type: 'button', onclick: () => pick(i) },
+                h('span', { class: 'opt-k' }, String(i + 1)),
+                h('span', {}, label),
+              ),
+            ),
+          ),
+        ),
+      );
+      flash = '';
+    };
+
+    const finishGame = () => {
+      stopSpeed();
+      state = 'done';
+      if (score > (S.best[gameKind] ?? 0)) {
+        S.best[gameKind] = score;
+        sfx.win();
+      }
+      touchDay();
+      save();
+      draw();
+    };
+
+    const startGame = () => {
+      stopSpeed();
+      state = 'play';
+      left = 60;
+      score = 0;
+      run = 0;
+      bestRun = 0;
+      answered = 0;
+      curQ = makeSpeedQ(gameKind);
+      draw();
+      speedTimer = window.setInterval(() => {
+        left--;
+        if (left <= 0) finishGame();
+        else draw();
+      }, 1000);
+    };
+
+    draw();
+    clear(main, wrap);
+  }
+
   function render() {
     drawHead();
     if (mode === 'kartlar') renderCards();
     else if (mode === 'sozluk') renderGlossary();
-    else renderReader();
+    else if (mode === 'cumle') renderReader();
+    else if (mode === 'yaz') renderBuilder();
+    else renderSpeed();
     main.scrollTop = 0;
   }
 
   render();
-  return { el: root, title: 'Matematiğin dili', key: (e) => keys(e) };
+  return { el: root, title: 'Matematiğin dili', destroy: stopSpeed, key: (e) => keys(e) };
 }

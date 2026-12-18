@@ -162,9 +162,11 @@ function dilLauncher(): HTMLElement {
     h(
       'div',
       { class: 'dil-grid' },
-      card('#/dil/kartlar', '∀', 'Bilgi kartları', 'Tıkla veya Boşluk ile çevir, bilmediklerine odaklan.', `${known}/${SYMBOLS.length} sembol biliniyor`),
+      card('#/dil/kartlar', '∀', 'Bilgi kartları', 'Tıkla veya Boşluk ile çevir, aralıklı tekrarla pekiştir.', `${known}/${SYMBOLS.length} sembol biliniyor`),
       card('#/dil/sozluk', '∈', 'Sembol sözlüğü', '7 ailede aranabilir özet tablo ve okunuşlar.', `${SYMBOLS.length} temel sembol`),
       card('#/dil/cumle', '⇒', 'Cümle okuma', 'Formüllerin her parçasına tıklayıp Türkçe oku.', `${SENTENCES.length} etkileşimli cümle`),
+      card('#/dil/yaz', '∑', 'Formül kur', 'Türkçe cümleden sembol taşlarını sıralayıp formül yaz.', `${SENTENCES.length} bulmaca`),
+      card('#/dil/hiz', '⚡', '60 sn Sembol Avı', 'Zamana karşı sembol ve zihinden işlem yarışı.', S.best['sembol-avi'] ? `Rekor: ${S.best['sembol-avi']} puan` : 'Rekorunu kır'),
     ),
   );
 }

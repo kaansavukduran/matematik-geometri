@@ -10,6 +10,7 @@ import { keypad, numBox, options, useKeypad } from './answer';
 import type { App, View } from './app';
 import { clear, h, line, text } from './dom';
 import { picker } from './map';
+import { sfx } from './sfx';
 import { S, save, today, touchDay } from './store';
 import { headRow, work } from './work';
 
@@ -39,6 +40,7 @@ function run(o: RunOpts): View {
   const W = work(o.theme);
   const results: boolean[] = [];
   let k = 0;
+  let streakRun = 0;
   let keys: (e: KeyboardEvent) => boolean = () => false;
 
   const head = (done: number, counter: string) =>
@@ -85,10 +87,18 @@ function run(o: RunOpts): View {
     const settle = (ok: boolean) => {
       done = true;
       results.push(ok);
+      if (ok) {
+        streakRun++;
+        sfx.ok();
+      } else {
+        streakRun = 0;
+        sfx.wrong();
+      }
       o.onAnswer(item, ok, k);
       touchDay();
       save();
-      clear(fb, h('p', { class: `fb ${ok ? 'ok' : 'err'}` }, ok ? 'Doğru!' : 'Yanlış. Doğru cevap: ', ok ? null : line(q.right)), h('ol', { class: 'sol' }, ...q.sol.map((l) => h('li', {}, line(l)))));
+      const streakBadge = streakRun >= 2 ? h('span', { class: 'streak-pill' }, `${streakRun}× seri!`) : null;
+      clear(fb, h('p', { class: `fb ${ok ? 'ok' : 'err'}` }, ok ? 'Doğru!' : 'Yanlış. Doğru cevap: ', ok ? null : line(q.right), streakBadge), h('ol', { class: 'sol' }, ...q.sol.map((l) => h('li', {}, line(l)))));
       nextBtn.disabled = false;
       W.root.classList.remove('typing');
       clear(W.actions, quit, nextBtn);

@@ -1,15 +1,18 @@
-// The shell: top bar, routes (#/ogren, #/pratik, #/tekrar, #/test, #/tarih), dialogs and the toast.
+// The shell: top bar, routes (#/ogren, #/pratik, #/tekrar, #/test, #/lab, #/tarih, #/defter, #/ilerleme), dialogs and the toast.
 import { isAvailable } from '../content';
 import { dueIds } from '../core/review';
 import { clear, h } from './dom';
 import { historyView } from './history';
+import { labView } from './lab';
 import { langView } from './lang';
 import { learnView } from './learn';
 import { mapView } from './map';
+import { notebookView, progressView } from './notebook';
 import { onboarding } from './onboarding';
 import { practiceHome, practiceView, reviewView } from './practice';
+import { openSearch } from './search';
 import { openSettings, resetProgress } from './settings';
-import { S, save, streak, today } from './store';
+import { S, applyPrefs, save, streak, today } from './store';
 import { testView } from './test';
 
 export interface View {
@@ -35,6 +38,7 @@ const TABS: [string, string][] = [
   ['ogren', 'Öğren'],
   ['pratik', 'Pratik'],
   ['test', 'Test'],
+  ['lab', 'Keşfet'],
   ['tarih', 'Tarih'],
 ];
 
@@ -68,6 +72,7 @@ export function confirmBox(o: { title: string; text: string; yes: string; no?: s
 }
 
 export function start(root: HTMLElement) {
+  applyPrefs();
   let view: View | null = null;
   let toastEl: HTMLElement | null = null;
   let toastTimer = 0;
@@ -91,6 +96,14 @@ export function start(root: HTMLElement) {
     reload: route,
   };
 
+  const searchBtn = h(
+    'button',
+    { class: 'btn ghost small search-btn', type: 'button', 'aria-label': 'Ara (Ctrl+K)', title: 'Hızlı arama (Ctrl+K veya /)', onclick: () => openSearch(app) },
+    h('span', { class: 'ico ico-search', 'aria-hidden': 'true' }),
+    h('span', { class: 'search-lbl' }, 'Ara'),
+    h('kbd', { class: 'search-kbd' }, 'Ctrl+K'),
+  );
+
   function drawTop() {
     const tab = location.hash.split('/')[1] || 'ogren';
     const due = dueIds(S.review, today()).filter(isAvailable).length;
@@ -111,16 +124,19 @@ export function start(root: HTMLElement) {
         ),
       ),
       h('span', { class: 'spacer' }),
-      days > 1 ? h('span', { class: 'streak', title: 'Üst üste çalıştığın gün sayısı' }, `${days} gün üst üste`) : null,
+      days > 1 ? h('a', { class: 'streak', href: '#/ilerleme', title: 'Çalışma panosunu aç' }, `${days} gün üst üste`) : null,
+      searchBtn,
       menuBtn,
     );
   }
 
-  // the three-line menu at the top right: settings and the progress reset
+  // the three-line menu at the top right: dashboard, notebook, settings and progress reset
   const menu = h('div', { class: 'menu-pop', id: 'main-menu', popover: 'auto', role: 'menu', 'aria-label': 'Menü' });
   const item = (ico: string, label: string, fn: () => void, cls = '') =>
     h('button', { class: `menu-i ${cls}`.trim(), type: 'button', role: 'menuitem', onclick: () => (menu.hidePopover(), fn()) }, h('span', { class: `ico ico-${ico}`, 'aria-hidden': 'true' }), h('span', {}, label));
   menu.append(
+    item('chart', 'İlerleme panosu', () => app.go('#/ilerleme')),
+    item('book', 'Defterim', () => app.go('#/defter')),
     item('gear', 'Ayarlar', () => openSettings(app)),
     h('hr', { class: 'menu-sep' }),
     item('reset', 'İlerlemeyi sıfırla', () => void resetProgress(app), 'danger'),
@@ -159,8 +175,14 @@ export function start(root: HTMLElement) {
         return reviewView(app);
       case 'test':
         return testView(app, arg);
+      case 'lab':
+        return labView(app, arg);
       case 'tarih':
         return historyView(app, arg);
+      case 'defter':
+        return notebookView(app);
+      case 'ilerleme':
+        return progressView(app);
       default:
         return S.cur && isAvailable(S.cur) ? learnView(app, S.cur) : mapView(app);
     }
@@ -192,11 +214,25 @@ export function start(root: HTMLElement) {
 
   window.addEventListener('hashchange', route);
   window.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.defaultPrevented) return;
+    // Ctrl+K / Cmd+K opens global search anywhere once onboarded
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (S.onboarded && !document.querySelector('dialog[open]')) {
+        e.preventDefault();
+        openSearch(app);
+      }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (document.querySelector('dialog[open]')) return;
     const t = e.target as HTMLElement | null;
     const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
     if (typing) return;
+    if (e.key === '/' && S.onboarded) {
+      e.preventDefault();
+      openSearch(app);
+      return;
+    }
     // Enter and Space on a button or a link do their own work
     if ((e.key === 'Enter' || e.key === ' ') && t && (t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'SUMMARY')) return;
     if (view?.key?.(e)) e.preventDefault();

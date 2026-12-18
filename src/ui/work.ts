@@ -5,6 +5,7 @@ import type { Visual } from '../content/types';
 import { renderViz } from '../viz';
 import { dialog } from './app';
 import { clear, h, narrow } from './dom';
+import { attachScratch } from './scratch';
 
 export interface Work {
   root: HTMLElement;
@@ -30,11 +31,22 @@ export function work(theme: string): Work {
   const barTitle = h('span', { class: 'board-title' });
   const barTools = h('span', { class: 'board-tools' });
   const pane = h('div', { class: 'board-body' });
-  const boardEl = h('div', { class: 'board' }, h('div', { class: 'board-bar' }, barTitle, barTools), pane);
+  const scratchBtn = h('button', { class: 'btn ghost small scratch-toggle', type: 'button', 'aria-pressed': 'false', title: 'Tahta üzerine karalama yap' }, 'Karala');
+  const boardEl = h('div', { class: 'board' }, h('div', { class: 'board-bar' }, barTitle, h('span', { class: 'board-right' }, barTools, scratchBtn)), pane);
   let shown: Visual | null = null;
   // phone: the drawing is small, so a button opens it large
   const zoom = h('button', { class: 'zoom-btn', type: 'button', 'aria-label': 'Çizimi büyüt', onclick: () => shown && dialog('Çizim', h('div', { class: 'zoom-box' }, renderViz(shown))) }, h('span', { class: 'ico ico-zoom', 'aria-hidden': 'true' }));
   const stage = h('section', { class: 'stage', 'aria-label': 'Tahta' }, boardEl, zoom);
+  const scratch = attachScratch(stage);
+  const syncScratch = () => {
+    const on = scratch.isOpen();
+    scratchBtn.classList.toggle('on', on);
+    scratchBtn.setAttribute('aria-pressed', String(on));
+  };
+  scratchBtn.addEventListener('click', () => {
+    scratch.toggle();
+    syncScratch();
+  });
   const root = h('div', { class: `work t-${theme}` }, head, stage, body, actions);
 
   const fit = () => {
@@ -88,6 +100,7 @@ export function work(theme: string): Work {
     destroy() {
       cancelAnimationFrame(raf);
       ro?.disconnect();
+      scratch.destroy();
     },
   };
 }

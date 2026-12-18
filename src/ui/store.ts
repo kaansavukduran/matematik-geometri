@@ -49,14 +49,41 @@ export interface State {
   hist: string | null;
   /** math language flashcards marked as known */
   knownSym: Record<string, 1>;
+  /** spaced repetition cards for math language flashcards */
+  symCards: Record<string, Card>;
+  /** personal best scores for timed games */
+  best: Record<string, number>;
   /** days with at least one finished step */
   days: string[];
   keypad: 'auto' | 'on' | 'off';
+  theme: 'dark' | 'light';
+  fontSize: 'normal' | 'large';
+  sound: boolean;
 }
 
 const KEY = 'matematik-kadikoy:v1';
 
-const fresh = (): State => ({ v: 1, onboarded: false, stage: 'ilkokul', cur: null, prog: {}, done: {}, review: {}, prac: {}, tests: [], seen: {}, hist: null, knownSym: {}, days: [], keypad: 'auto' });
+const fresh = (): State => ({
+  v: 1,
+  onboarded: false,
+  stage: 'ilkokul',
+  cur: null,
+  prog: {},
+  done: {},
+  review: {},
+  prac: {},
+  tests: [],
+  seen: {},
+  hist: null,
+  knownSym: {},
+  symCards: {},
+  best: {},
+  days: [],
+  keypad: 'auto',
+  theme: 'dark',
+  fontSize: 'normal',
+  sound: false,
+});
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const int = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x))) : d);
@@ -92,8 +119,13 @@ export function sanitize(raw: unknown): State {
   if (isObj(raw.seen)) for (const id of Object.keys(raw.seen)) if (/^[\w-]{1,60}$/.test(id)) s.seen[id] = 1;
   if (typeof raw.hist === 'string' && /^[\w-]{1,60}$/.test(raw.hist)) s.hist = raw.hist;
   if (isObj(raw.knownSym)) for (const id of Object.keys(raw.knownSym)) if (/^[\w-]{1,40}$/.test(id)) s.knownSym[id] = 1;
+  if (isObj(raw.symCards)) for (const [id, c] of Object.entries(raw.symCards)) if (/^[\w-]{1,40}$/.test(id) && isObj(c) && isDay(c.due)) s.symCards[id] = { box: int(c.box, 1, 5, 1), due: c.due };
+  if (isObj(raw.best)) for (const [k, v] of Object.entries(raw.best)) if (/^[\w-]{1,30}$/.test(k)) s.best[k] = int(v, 0, 99999, 0);
   if (Array.isArray(raw.days)) s.days = raw.days.filter(isDay).slice(-400);
   if (raw.keypad === 'on' || raw.keypad === 'off') s.keypad = raw.keypad;
+  if (raw.theme === 'light') s.theme = 'light';
+  if (raw.fontSize === 'large') s.fontSize = 'large';
+  if (raw.sound === true) s.sound = true;
   return s;
 }
 
@@ -118,8 +150,16 @@ export function save(): boolean {
   }
 }
 
+export function applyPrefs() {
+  if (typeof document === 'undefined') return;
+  const el = document.documentElement;
+  el.classList.toggle('light', S.theme === 'light');
+  el.classList.toggle('fs-large', S.fontSize === 'large');
+}
+
 export function resetAll() {
   S = fresh();
+  applyPrefs();
   save();
 }
 
@@ -131,6 +171,7 @@ export function importText(t: string): boolean {
     if (!isObj(raw) || raw.app !== 'matematik-kadikoy') return false;
     S = sanitize(raw);
     S.onboarded = true;
+    applyPrefs();
     return save();
   } catch {
     return false;

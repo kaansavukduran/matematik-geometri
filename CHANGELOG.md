@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 0.8.0 · 2026-12-18
+- Hızlı arama (`Ctrl+K` veya `/` veya üst çubuktaki Ara düğmesi): 425 ders, 60 sembol, 16 cümle, tarih olayları ve laboratuvar araçları arasında Türkçe uyumlu anlık arama.
+- İlerleme panosu (`#/ilerleme`) ve Defterim (`#/defter`): 12 haftalık çalışma ısı haritası, testlerden gelen zayıf konular, "bugün şuradan devam et" önerisi ve bitirilen derslerin kural/formül defteri.
+- Görünüm ve ses: Ayarlar'da Koyu / Kâğıt (açık) tema, Rahat / Büyük yazı boyutu ve isteğe bağlı Web Audio ses efektleri.
+- Karalama tahtası: Ders, Pratik, Tekrar ve Test ekranlarında tahta üzerinde renkli kalem, silgi ve geri al destekli karalama katmanı.
+- Matematiğin dili stüdyosu genişledi: bilgi kartlarında 3B çevirme, aralıklı tekrar (SRS kutu sistemi) ve tarih/ders bağlantıları; yeni **Formül kur** (taşlarla formül yazma) ve **60 sn Sembol Avı / Zihinden İşlem** hız oyunu.
+- Keşfet Laboratuvarı (`#/lab`): canlı fonksiyon grafik çizici (türev teğeti ve integral alanı ile), sürüklenebilir üçgen ve birim çember, Monte Carlo π ve iki zar olasılık deneyi, Eratosthenes kalburu, asal çarpan ayrıştırma ve taban çevirici.
+- Pratikte seri rozeti (`3× seri!`) ve ders bitiminde kutlama geri bildirimi.
+
 ## 0.7.0 · 2026-12-17
 - Düzeltme: KaTeX üsleri artık komşu şıkkın tıklamasını çalamıyor; iki sütunlu şıkların dikey aralığı artırıldı.
 - Telefon: çözüm satırlarının son sığdırma kademesi sıkılaştırıldı; bilinen yedi dikey taşma giderildi.
