@@ -20,6 +20,7 @@ Arayüz [Terminal Kadıköy](https://github.com/kaansavukduran/terminalkadikoy) 
 |---|---|
 | İlkokul | Sayma, dört işlem, kesirler, ölçme, şekiller, veri |
 | Ortaokul | Çarpanlar, kesirler, tam ve rasyonel sayılar, oran, cebir, üslü ve köklü sayılar, geometri, olasılık |
+| Matematiğin dili | 60 temel sembolün etkileşimli bilgi kartları, aranabilir sözlük, parça parça cümle okuma ve 15 okuma-yazma dersi |
 | Lise I | Mantık, kümeler, sayılar ve tabanlar, problemler, fonksiyonlar, polinomlar, sayma ve olasılık |
 | Lise II | Trigonometri, logaritma, diziler, limit, türev, integral |
 | Geometri | Üçgenler, dörtgenler, çember, analitik geometri, katı cisimler |
@@ -48,8 +49,8 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4173 &
 
 npm run e2e                 # onboarding, ders, pratik, tekrar, test, kayıt, PWA ve erişilebilirlik
-npm run e2e:walk            # 410 dersin bütün adımları, 360×640
-npm run e2e:walk:desktop    # 410 dersin bütün adımları, 1366×768
+npm run e2e:walk            # 425 dersin bütün adımları, 360×640
+npm run e2e:walk:desktop    # 425 dersin bütün adımları, 1366×768
 ```
 
 Walk testleri metin/tahta taşmasını, KaTeX veya SVG hatasını ve bir şıkkın hit-test alanının başka bir şık tarafından kapatılmasını başarısızlık sayar.

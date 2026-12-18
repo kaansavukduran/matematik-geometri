@@ -1,4 +1,5 @@
 // Ayarlar: progress, the keypad choice, the learner's own data (export, import, reset).
+import { SYMBOLS } from '../content/lang';
 import { PLAN } from '../content/plan';
 import { confirmBox, dialog, type App } from './app';
 import { h } from './dom';
@@ -70,6 +71,7 @@ export function openSettings(app: App) {
   };
 
   const days = streak();
+  const knownSyms = SYMBOLS.filter((s) => s.id in S.knownSym).length;
   const dlg = dialog(
     'Ayarlar',
     h(
@@ -77,7 +79,7 @@ export function openSettings(app: App) {
       { class: 'settings' },
       h('h3', { class: 'set-h' }, 'İlerleme'),
       h('ul', { class: 'st-list' }, ...rows),
-      h('p', { class: 'p-note' }, days > 0 ? `${days} gündür üst üste çalışıyorsun. ${Object.keys(S.review).length} ders tekrar takviminde.` : `${Object.keys(S.review).length} ders tekrar takviminde.`),
+      h('p', { class: 'p-note' }, `${days > 0 ? `${days} gündür üst üste çalışıyorsun. ` : ''}${Object.keys(S.review).length} ders tekrar takviminde · ${knownSyms}/${SYMBOLS.length} sembol kartı biliniyor.`),
       h('h3', { class: 'set-h' }, 'Sayı tuşları'),
       h('p', { class: 'p-note' }, 'Cevap yazarken ekranda çıkan tuş takımı. Otomatik: yalnız dokunmatik ekranda.'),
       pad,

@@ -3,6 +3,7 @@ import { isAvailable } from '../content';
 import { dueIds } from '../core/review';
 import { clear, h } from './dom';
 import { historyView } from './history';
+import { langView } from './lang';
 import { learnView } from './learn';
 import { mapView } from './map';
 import { onboarding } from './onboarding';
@@ -103,7 +104,7 @@ export function start(root: HTMLElement) {
         ...TABS.map(([id, label]) =>
           h(
             'a',
-            { class: `tab ${tab === id || (id === 'pratik' && tab === 'tekrar') ? 'on' : ''}`.trim(), href: `#/${id}`, 'aria-current': tab === id ? 'page' : undefined },
+            { class: `tab ${tab === id || (id === 'pratik' && tab === 'tekrar') || (id === 'ogren' && tab === 'dil') ? 'on' : ''}`.trim(), href: `#/${id}`, 'aria-current': tab === id ? 'page' : undefined },
             label,
             id === 'pratik' && due > 0 ? h('span', { class: 'badge', 'aria-label': `${due} ders tekrar bekliyor` }, String(due)) : null,
           ),
@@ -150,6 +151,8 @@ export function start(root: HTMLElement) {
     switch (sec) {
       case 'ogren':
         return arg && isAvailable(arg) ? learnView(app, arg) : mapView(app);
+      case 'dil':
+        return langView(app, arg);
       case 'pratik':
         return arg ? practiceView(app, arg) : practiceHome(app);
       case 'tekrar':

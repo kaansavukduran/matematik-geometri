@@ -191,6 +191,40 @@ export const PLAN: StagePlan[] = [
     ],
   },
   {
+    id: 'dil',
+    title: 'Matematiğin dili',
+    short: 'Mat. dili',
+    blurb: 'Sembol bilgi kartları, sözlük ve matematik cümlelerini okuma-yazma.',
+    options: 4,
+    modules: [
+      m('01-dilbilgisi', 'Dilbilgisi ve karşılaştırma', [
+        ['dil-yapi-taslari', 'İsimler, fiiller ve bağlaçlar'],
+        ['dil-esitlik-denklik', 'Eşitlik, denklik ve yaklaşıklık'],
+        ['dil-siralama-aralik', 'Sıralama ve aralık okuma'],
+      ]),
+      m('02-mantik-ispat', 'Mantık ve ispat dili', [
+        ['dil-baglaclar', 'Ve, veya, değil, ise, ancak ve ancak'],
+        ['dil-niceleyiciler', 'Her ve en az bir: niceleyiciler'],
+        ['dil-sonuc-ispat', 'O hâlde, çünkü ve ispat akışı'],
+      ]),
+      m('03-kumeler-sayilar', 'Kümeler ve sayı dünyaları', [
+        ['dil-kume-aitlik', 'Eleman, alt küme ve boş küme'],
+        ['dil-kume-islemler', 'Birleşim, kesişim, fark ve ortak özellik'],
+        ['dil-sayi-kumeleri', 'Sayı kümeleri: N, Z, Q, R, C'],
+      ]),
+      m('04-cebir-fonksiyon', 'Cebir, fonksiyon ve sayma', [
+        ['dil-indis-toplam', 'İndis, toplam ve çarpım sembolleri'],
+        ['dil-fonksiyon-okuma', 'Fonksiyon, ok ve eşleme dili'],
+        ['dil-sayma-sinir', 'Mutlak değer, faktöriyel, kombinasyon ve sonsuz'],
+      ]),
+      m('05-geometri-kalkulus', 'Geometri, kalkülüs ve cümleler', [
+        ['dil-geometri-sembol', 'Geometri sembollerini okuma'],
+        ['dil-kalkulus-sembol', 'Değişim ve birikim dili: kalkülüs'],
+        ['dil-cumle-okuma', 'Uzun matematik cümlelerini okuma ve yazma'],
+      ]),
+    ],
+  },
+  {
     id: 'tyt',
     title: 'Lise I: temel matematik',
     short: 'Lise I',

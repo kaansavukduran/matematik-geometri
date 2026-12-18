@@ -47,6 +47,8 @@ export interface State {
   /** history cards that were read, and the last one */
   seen: Record<string, 1>;
   hist: string | null;
+  /** math language flashcards marked as known */
+  knownSym: Record<string, 1>;
   /** days with at least one finished step */
   days: string[];
   keypad: 'auto' | 'on' | 'off';
@@ -54,7 +56,7 @@ export interface State {
 
 const KEY = 'matematik-kadikoy:v1';
 
-const fresh = (): State => ({ v: 1, onboarded: false, stage: 'ilkokul', cur: null, prog: {}, done: {}, review: {}, prac: {}, tests: [], seen: {}, hist: null, days: [], keypad: 'auto' });
+const fresh = (): State => ({ v: 1, onboarded: false, stage: 'ilkokul', cur: null, prog: {}, done: {}, review: {}, prac: {}, tests: [], seen: {}, hist: null, knownSym: {}, days: [], keypad: 'auto' });
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const int = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x))) : d);
@@ -89,6 +91,7 @@ export function sanitize(raw: unknown): State {
       }));
   if (isObj(raw.seen)) for (const id of Object.keys(raw.seen)) if (/^[\w-]{1,60}$/.test(id)) s.seen[id] = 1;
   if (typeof raw.hist === 'string' && /^[\w-]{1,60}$/.test(raw.hist)) s.hist = raw.hist;
+  if (isObj(raw.knownSym)) for (const id of Object.keys(raw.knownSym)) if (/^[\w-]{1,40}$/.test(id)) s.knownSym[id] = 1;
   if (Array.isArray(raw.days)) s.days = raw.days.filter(isDay).slice(-400);
   if (raw.keypad === 'on' || raw.keypad === 'off') s.keypad = raw.keypad;
   return s;

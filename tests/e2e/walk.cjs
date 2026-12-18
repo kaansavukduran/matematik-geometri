@@ -13,7 +13,7 @@ const KEY = 'matematik-kadikoy:v1';
 
 (async () => {
   const ids = JSON.parse(execSync('npx tsx scripts/ids.ts', { encoding: 'utf8' })).filter((id) => id.startsWith(filter));
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : undefined);
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: W < 900, isMobile: W < 900, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);

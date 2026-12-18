@@ -12,7 +12,7 @@ const KEY = 'matematik-kadikoy:v1';
 const LIVE_KEY = 'matematik-kadikoy:live-test:v1';
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : undefined);
   const passed = [];
   const a11y = [];
   try {
@@ -138,6 +138,23 @@ const LIVE_KEY = 'matematik-kadikoy:live-test:v1';
     await page.locator('h1').first().waitFor();
     assert.ok((await page.locator('main').innerText()).length > 100);
     ok('Tarih bölümü');
+
+    await page.goto(base + '#/dil/kartlar');
+    await page.locator('.fc-card').waitFor();
+    await axe('Matematiğin dili: kartlar');
+    await page.locator('.fc-card').click();
+    await page.locator('.fc-name').waitFor();
+    await page.getByRole('button', { name: 'Biliyorum ✓', exact: true }).click();
+    assert.equal(Object.keys((await state()).knownSym).length, 1);
+    await page.getByRole('tab', { name: 'Sembol sözlüğü', exact: true }).click();
+    await page.locator('.dict-in').fill('boş küme');
+    await page.locator('.dict-card').getByText('Boş küme', { exact: true }).waitFor();
+    await axe('Matematiğin dili: sözlük');
+    await page.getByRole('tab', { name: 'Cümle okuma', exact: true }).click();
+    await page.locator('.st-tok').nth(2).click();
+    await page.locator('.sd-read').waitFor();
+    await axe('Matematiğin dili: cümle okuma');
+    ok('Matematiğin dili: kartlar, sözlük ve cümle okuma');
 
     const sw = await page.evaluate(() => fetch('./sw.js').then((r) => r.text()));
     assert.ok(sw.includes(`mk-${version}`));

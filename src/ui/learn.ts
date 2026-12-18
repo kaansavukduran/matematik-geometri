@@ -93,7 +93,10 @@ export function learnView(app: App, id: string): View {
         done: step,
         total,
         counter: finished ? 'Bitti' : `Adım ${step + 1}/${total}`,
-        tools: [h('button', { class: 'btn ghost small nb-btn', type: 'button', onclick: openNotebook }, 'Defter')],
+        tools: [
+          w.stage.id === 'dil' ? h('a', { class: 'btn ghost small', href: '#/dil/kartlar' }, 'Kartlar') : null,
+          h('button', { class: 'btn ghost small nb-btn', type: 'button', onclick: openNotebook }, 'Defter'),
+        ],
       }),
     );
   }

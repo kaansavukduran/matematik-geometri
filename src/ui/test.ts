@@ -30,6 +30,7 @@ interface Preset {
 const PRESETS: Preset[] = [
   { id: 'ilkokul', name: 'İlkokul testi', desc: '10 soru · 15 dakika · yanlış doğruyu götürmez', mins: 15, per: 0, parts: [{ stage: 'ilkokul', n: 10 }] },
   { id: 'ortaokul', name: 'Ortaokul testi', desc: '20 soru · 40 dakika · 3 yanlış 1 doğruyu götürür', mins: 40, per: 3, parts: [{ stage: 'ortaokul', n: 20 }] },
+  { id: 'dil', name: 'Matematiğin dili testi', desc: '15 soru · 20 dakika · yanlış doğruyu götürmez', mins: 20, per: 0, parts: [{ stage: 'dil', n: 15 }] },
   { id: 'universite', name: 'Üniversite matematiği testi', desc: '20 soru · 50 dakika · 4 yanlış 1 doğruyu götürür', mins: 50, per: 4, parts: [{ stage: 'universite', n: 20 }] },
   { id: 'ileri', name: 'İleri matematik testi', desc: '20 soru · 40 dakika · 4 yanlış 1 doğruyu götürür', mins: 40, per: 4, parts: [{ stage: 'ileri', n: 20 }] },
   { id: 'tyt', name: 'TYT Temel Matematik', desc: '40 soru (30 matematik, 10 geometri) · 60 dakika', mins: 60, per: 4, parts: [{ stage: 'tyt', n: 30 }, { stage: 'geometri', n: 10 }] },

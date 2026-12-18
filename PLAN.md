@@ -1,7 +1,7 @@
 # Plan ve durum
 
 Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
-**Toplam: 410/410 ders hazır.**
+**Toplam: 425/425 ders hazır.**
 
 
 ## İlkokul (39/39 ders)
@@ -30,6 +30,14 @@ Bu dosya `npx tsx scripts/status.ts` ile üretilir. ✓ hazır · ○ yazılacak
 - ✓ **Alan, çember ve Pisagor**: Üçgen ve dörtgenlerin alanı · Çember ve π · Dairenin alanı · Pisagor teoremi · Eşlik ve benzerlik · Öteleme, yansıma, dönme
 - ✓ **Geometrik cisimler**: Prizmalar: yüzey alanı ve hacim · Silindir · Piramit, koni ve küre
 - ✓ **Veri ve olasılık**: Ortalama, ortanca, tepe değer · Çizgi ve daire grafiği · Olasılık
+
+## Matematiğin dili (15/15 ders)
+
+- ✓ **Dilbilgisi ve karşılaştırma**: İsimler, fiiller ve bağlaçlar · Eşitlik, denklik ve yaklaşıklık · Sıralama ve aralık okuma
+- ✓ **Mantık ve ispat dili**: Ve, veya, değil, ise, ancak ve ancak · Her ve en az bir: niceleyiciler · O hâlde, çünkü ve ispat akışı
+- ✓ **Kümeler ve sayı dünyaları**: Eleman, alt küme ve boş küme · Birleşim, kesişim, fark ve ortak özellik · Sayı kümeleri: N, Z, Q, R, C
+- ✓ **Cebir, fonksiyon ve sayma**: İndis, toplam ve çarpım sembolleri · Fonksiyon, ok ve eşleme dili · Mutlak değer, faktöriyel, kombinasyon ve sonsuz
+- ✓ **Geometri, kalkülüs ve cümleler**: Geometri sembollerini okuma · Değişim ve birikim dili: kalkülüs · Uzun matematik cümlelerini okuma ve yazma
 
 ## Lise I: temel matematik (67/67 ders)
 

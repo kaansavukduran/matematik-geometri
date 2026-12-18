@@ -1,6 +1,7 @@
 // The lesson map: stage → unit → lesson. Öğren and Pratik use the same picker.
 // Wide screen: three columns. Phone: units first, then the lessons of one unit; each page fits the screen.
 import { availableIds, hasModule, isAvailable } from '../content';
+import { SENTENCES, SYMBOLS } from '../content/lang';
 import { PLAN, stagePlan, where, type ModulePlan, type StagePlan } from '../content/plan';
 import type { StageId } from '../content/types';
 import { dialog, type App, type View } from './app';
@@ -12,6 +13,8 @@ export interface PickerOpts {
   note?: (lessonId: string) => string;
   /** an extra first row in the lesson list (practice: the whole unit, mixed) */
   unitRow?: (stage: StagePlan, mod: ModulePlan) => HTMLElement | null;
+  /** optional interactive strip shown at the top of a stage's units column */
+  stageTop?: (stage: StagePlan) => HTMLElement | null;
   hrefOf: (lessonId: string) => string;
   /** shown under the columns */
   foot?: HTMLElement | null;
@@ -22,7 +25,7 @@ export interface PickerOpts {
 const doneIn = (m: ModulePlan) => m.lessons.filter((l) => isDone(l.id)).length;
 
 /** the sign of each stage: with its colour (style.css, .sc-*) it marks the stage in every list */
-export const STAGE_GLYPH: Record<StageId, string> = { ilkokul: '123', ortaokul: '½', tyt: 'x', ayt: '∫', geometri: '△', ileri: '∞', universite: '∂' };
+export const STAGE_GLYPH: Record<StageId, string> = { ilkokul: '123', ortaokul: '½', dil: '∀', tyt: 'x', ayt: '∫', geometri: '△', ileri: '∞', universite: '∂' };
 
 const bar = (done: number, total: number) => h('span', { class: 'pbar', 'aria-hidden': 'true' }, h('i', { style: `width:${total ? Math.round((100 * done) / total) : 0}%` }));
 
@@ -81,6 +84,7 @@ export function picker(o: PickerOpts): HTMLElement {
     };
     clear(
       modsEl,
+      o.stageTop?.(stage) ?? null,
       h('h2', { class: 'pick-h' }, `${stage.title}: üniteler`),
       h(
         'div',
@@ -142,6 +146,29 @@ export function picker(o: PickerOpts): HTMLElement {
   return root;
 }
 
+function dilLauncher(): HTMLElement {
+  const known = SYMBOLS.filter((s) => s.id in S.knownSym).length;
+  const card = (href: string, glyph: string, title: string, desc: string, meta: string) =>
+    h(
+      'a',
+      { class: 'dil-card', href },
+      h('span', { class: 'dc-g', 'aria-hidden': 'true' }, glyph),
+      h('span', { class: 'dc-b' }, h('span', { class: 'dc-t' }, title), h('span', { class: 'dc-d' }, desc), h('span', { class: 'dc-m' }, meta)),
+    );
+  return h(
+    'section',
+    { class: 'dil-tools', 'aria-label': 'Etkileşimli çalışma araçları' },
+    h('h2', { class: 'pick-h' }, 'Etkileşimli sembol araçları'),
+    h(
+      'div',
+      { class: 'dil-grid' },
+      card('#/dil/kartlar', '∀', 'Bilgi kartları', 'Tıkla veya Boşluk ile çevir, bilmediklerine odaklan.', `${known}/${SYMBOLS.length} sembol biliniyor`),
+      card('#/dil/sozluk', '∈', 'Sembol sözlüğü', '7 ailede aranabilir özet tablo ve okunuşlar.', `${SYMBOLS.length} temel sembol`),
+      card('#/dil/cumle', '⇒', 'Cümle okuma', 'Formüllerin her parçasına tıklayıp Türkçe oku.', `${SENTENCES.length} etkileşimli cümle`),
+    ),
+  );
+}
+
 export function mapView(app: App): View {
   const firstId = S.cur && isAvailable(S.cur) ? S.cur : (availableIds().find((id) => where(id)!.stage.id === S.stage) ?? availableIds()[0]);
   const cur = firstId ? where(firstId) : undefined;
@@ -154,6 +181,6 @@ export function mapView(app: App): View {
         h('button', { class: 'btn primary', type: 'button', onclick: () => app.go(`#/ogren/${cur.lesson.id}`) }, started ? 'Devam et' : 'Başla'),
       )
     : null;
-  const el = picker({ hrefOf: (id) => `#/ogren/${id}`, foot });
+  const el = picker({ hrefOf: (id) => `#/ogren/${id}`, foot, stageTop: (s) => (s.id === 'dil' ? dilLauncher() : null) });
   return { el, title: 'Dersler' };
 }
